@@ -8,4 +8,6 @@ __pycache__/
 .vscode/
 
 # ¡OJO! Evita subir contraseñas reales a internet
-tcg-api/src/main/resources/application.properties
+tcg-api/src/main/resources/application.properties.
+
+*zip

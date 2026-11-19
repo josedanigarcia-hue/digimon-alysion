@@ -9,7 +9,7 @@ def poblar_base_de_datos():
             host='localhost',
             database='alysion_tcg',
             user='root',             # Tu usuario de Workbench
-            password='Hh5478677'   # PON AQUÍ TU CONTRASEÑA DE MYSQL
+            password='Contraseña'   # PON AQUÍ TU CONTRASEÑA DE MYSQL
         )
 
         if conexion.is_connected():
