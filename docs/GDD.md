@@ -21,7 +21,7 @@
 
 ### Pendiente (Requisitos del MVP)
 - [ ] **Modal de detalle de carta:** Vista ampliada al hacer clic (imagen grande, efecto principal, efecto heredado, coste, DP, nivel, rareza y tipo).
-- [ ] **Buscador y filtros combinados:** Filtrar simultáneamente por texto, color, tipo (`Digimon`, `Digi-Egg`, `Tamer`, `Option`), nivel y rareza.
+- [x] **Buscador y filtros combinados:** Filtrar simultáneamente por texto, color, tipo (`Digimon`, `Digi-Egg`, `Tamer`, `Option`), nivel (incluyendo cartas sin nivel), rareza y set.
 - [ ] **Constructor de Mazos (Deck Builder):** Pantalla dividida con catálogo + lista de mazo y validaciones en tiempo real.
 - [ ] **Cuentas de Usuario:** Registro, login (JWT / Spring Security) y persistencia en la nube.
 - [ ] **Gestor de Colección:** Marcar cantidades en propiedad (normal / foil) y ver cartas faltantes por set.

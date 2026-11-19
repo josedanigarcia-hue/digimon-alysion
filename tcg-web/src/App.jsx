@@ -1,50 +1,200 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import FilterBar, { NO_LEVEL_VALUE } from './components/FilterBar';
+
+const INITIAL_FILTERS = {
+  search: '',
+  color: '',
+  cardType: '',
+  level: '',
+  rarity: '',
+  setCode: '',
+};
+
+const RARITY_ORDER = ['c', 'u', 'r', 'sr', 'sec', 'p'];
+const TYPE_ORDER = ['Digi-Egg', 'Digimon', 'Tamer', 'Option'];
+
+function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false) {
+  return [...values].sort((a, b) => {
+    const keyA = caseInsensitive ? a.toLowerCase() : a;
+    const keyB = caseInsensitive ? b.toLowerCase() : b;
+    const indexA = predefinedOrder.indexOf(keyA);
+    const indexB = predefinedOrder.indexOf(keyB);
+
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
 
 function App() {
   const [cards, setCards] = useState([]);
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Se ejecuta una vez al cargar la página para pedir las cartas a Spring Boot
   useEffect(() => {
     fetch('http://localhost:8080/api/cards')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Error HTTP ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => {
-        setCards(data);
-        setLoading(false);
+        setCards(Array.isArray(data) ? data : []);
+        setError(null);
       })
       .catch((err) => {
         console.error('Error conectando con la API:', err);
+        setError('No se pudieron cargar las cartas. Comprueba que la API está ejecutándose en http://localhost:8080.');
+      })
+      .finally(() => {
         setLoading(false);
       });
   }, []);
 
-  // Filtro en tiempo real por nombre o número de carta
-  const filteredCards = cards.filter(
-    (card) =>
-      card.name.toLowerCase().includes(search.toLowerCase()) ||
-      card.cardNumber.toLowerCase().includes(search.toLowerCase())
-  );
+  // Opciones dinámicas calculadas a partir de las cartas cargadas
+  const filterOptions = useMemo(() => {
+    const colorSet = new Set();
+    const typeSet = new Set();
+    const levelSet = new Set();
+    const rarityMap = new Map();
+    const setsMap = new Map();
+    let hasNullLevel = false;
+
+    for (const card of cards) {
+      if (card.color) colorSet.add(card.color);
+      if (card.cardType) typeSet.add(card.cardType);
+
+      if (card.level === null || card.level === undefined) {
+        hasNullLevel = true;
+      } else {
+        levelSet.add(card.level);
+      }
+
+      if (card.rarity) {
+        const normalizedRarity = card.rarity.toLowerCase();
+        if (!rarityMap.has(normalizedRarity)) {
+          rarityMap.set(normalizedRarity, normalizedRarity);
+        }
+      }
+
+      if (card.setCode && !setsMap.has(card.setCode)) {
+        setsMap.set(card.setCode, {
+          setCode: card.setCode,
+          setName: card.setName ?? '',
+        });
+      }
+    }
+
+    return {
+      colors: [...colorSet].sort((a, b) => a.localeCompare(b)),
+      types: sortByPredefinedOrder(typeSet, TYPE_ORDER),
+      levels: [...levelSet].sort((a, b) => a - b),
+      hasNullLevel,
+      rarities: sortByPredefinedOrder(rarityMap.values(), RARITY_ORDER, true),
+      sets: [...setsMap.values()].sort((a, b) => a.setCode.localeCompare(b.setCode)),
+    };
+  }, [cards]);
+
+  // Filtro combinable en tiempo real (lógica AND entre todos los criterios activos)
+  const filteredCards = useMemo(() => {
+    const query = filters.search.trim().toLowerCase();
+
+    return cards.filter((card) => {
+      if (query) {
+        const matchesName = (card.name ?? '').toLowerCase().includes(query);
+        const matchesNumber = (card.cardNumber ?? '').toLowerCase().includes(query);
+        if (!matchesName && !matchesNumber) return false;
+      }
+
+      if (filters.color && card.color !== filters.color) {
+        return false;
+      }
+
+      if (filters.cardType && card.cardType !== filters.cardType) {
+        return false;
+      }
+
+      if (filters.level) {
+        const isNullLevel = card.level === null || card.level === undefined;
+        if (filters.level === NO_LEVEL_VALUE) {
+          if (!isNullLevel) return false;
+        } else if (isNullLevel || String(card.level) !== filters.level) {
+          return false;
+        }
+      }
+
+      if (
+        filters.rarity &&
+        (card.rarity ?? '').toLowerCase() !== filters.rarity.toLowerCase()
+      ) {
+        return false;
+      }
+
+      if (filters.setCode && card.setCode !== filters.setCode) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [cards, filters]);
+
+  const hasActiveFilters = Object.values(filters).some((value) => value !== '');
+
+  const handleFilterChange = (field, value) => {
+    setFilters((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleClearFilters = () => {
+    setFilters(INITIAL_FILTERS);
+  };
 
   return (
     <div className="min-h-screen bg-slate-900 text-white p-6">
-      <header className="max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <header className="max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-2">
         <h1 className="text-3xl font-bold text-blue-400">
           Digimon Alysion DB
         </h1>
-
-        <input
-          type="text"
-          placeholder="Buscar por nombre o código (ej. Agumon, BT1-010)..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full sm:w-96 px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 focus:outline-none focus:border-blue-500"
-        />
+        <p className="text-sm text-slate-400">
+          Galería de cartas y filtros combinables
+        </p>
       </header>
+
+      <FilterBar
+        filters={filters}
+        options={filterOptions}
+        onFilterChange={handleFilterChange}
+        onClearFilters={handleClearFilters}
+        hasActiveFilters={hasActiveFilters}
+        filteredCount={filteredCards.length}
+        totalCount={cards.length}
+      />
 
       <main className="max-w-7xl mx-auto">
         {loading ? (
-          <p className="text-center text-slate-400 mt-10">Cargando cartas desde MySQL...</p>
+          <p className="text-center text-slate-400 mt-10">
+            Cargando cartas desde MySQL...
+          </p>
+        ) : error ? (
+          <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
+            <p className="font-medium">{error}</p>
+          </div>
+        ) : filteredCards.length === 0 ? (
+          <div className="text-center text-slate-400 mt-12 space-y-3">
+            <p>No se encontraron cartas que coincidan con los filtros actuales.</p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+              >
+                Limpiar todos los filtros
+              </button>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {filteredCards.map((card) => (
@@ -60,8 +210,9 @@ function App() {
                 />
                 <div className="p-2 text-center">
                   <p className="text-sm font-semibold truncate">{card.name}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-400 truncate">
                     {card.cardNumber} · {card.color}
+                    {card.rarity ? ` · ${card.rarity.toUpperCase()}` : ''}
                   </p>
                 </div>
               </div>

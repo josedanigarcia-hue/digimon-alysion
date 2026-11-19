@@ -17,8 +17,9 @@ public class Card {
     @Column(name = "card_number", unique = true, nullable = false)
     private String cardNumber;
 
-    @Column(name = "set_id", nullable = false)
-    private Integer setId; 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "set_id", nullable = false)
+    private CardSet cardSet;
 
     @Column(nullable = false)
     private String name;

@@ -1,11 +1,4 @@
 ---
-
-## 2. `.agent/skills/fullstack-feature/SKILL.md`
-
-Asegura que cada vez que añadas una funcionalidad nueva (filtros avanzados, mazos, colección o usuarios), el agente construya todas las capas en orden y te explique el diseño antes de picar código.
-
-```markdown
----
 name: fullstack-feature
 description: Guía paso a paso para diseñar e implementar nuevas funcionalidades Full-Stack en Digimon Alysion manteniendo sincronizados MySQL, Spring Boot (tcg-api) y React (tcg-web).
 ---
