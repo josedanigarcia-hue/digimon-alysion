@@ -1,0 +1,11 @@
+# Dependencias y compilados (pesan cientos de MB y se regeneran solos)
+node_modules/
+target/
+dist/
+
+# Entornos de Python y archivos del IDE
+__pycache__/
+.vscode/
+
+# ¡OJO! Evita subir contraseñas reales a internet
+tcg-api/src/main/resources/application.properties
