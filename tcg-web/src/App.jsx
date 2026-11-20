@@ -1,6 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import FilterBar, { NO_LEVEL_VALUE } from './components/FilterBar';
 import CardDetailModal from './components/CardDetailModal';
+import CardCatalog from './components/CardCatalog';
+import DeckPanel from './components/DeckPanel';
+import { useDeckBuilder } from './hooks/useDeckBuilder';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -31,9 +34,12 @@ function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false)
 function App() {
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [viewMode, setViewMode] = useState('gallery');
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const deckBuilder = useDeckBuilder(cards);
 
   // Se ejecuta una vez al cargar la página para pedir las cartas a Spring Boot
   useEffect(() => {
@@ -154,9 +160,17 @@ function App() {
     [filteredCards, selectedCardId]
   );
 
-  const selectedCard = selectedIndex >= 0 ? filteredCards[selectedIndex] : null;
-  const hasPrev = selectedIndex > 0;
-  const hasNext = selectedIndex >= 0 && selectedIndex < filteredCards.length - 1;
+  // Si la carta abierta desde el panel del mazo está oculta por los filtros, la buscamos en cards
+  const selectedCard = useMemo(() => {
+    if (selectedCardId === null) return null;
+    if (selectedIndex >= 0) return filteredCards[selectedIndex];
+    return cards.find((card) => card.id === selectedCardId) ?? null;
+  }, [cards, filteredCards, selectedCardId, selectedIndex]);
+
+  const isSelectedInFiltered = selectedIndex >= 0;
+  const hasPrev = isSelectedInFiltered && selectedIndex > 0;
+  const hasNext =
+    isSelectedInFiltered && selectedIndex < filteredCards.length - 1;
 
   const handleFilterChange = (field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
@@ -165,6 +179,10 @@ function App() {
   const handleClearFilters = () => {
     setFilters(INITIAL_FILTERS);
   };
+
+  const handleInspectCard = useCallback((card) => {
+    setSelectedCardId(card.id);
+  }, []);
 
   const handleCloseModal = useCallback(() => {
     setSelectedCardId(null);
@@ -182,15 +200,61 @@ function App() {
     }
   }, [filteredCards, selectedIndex]);
 
+  const totalDeckCards = deckBuilder.mainCount + deckBuilder.eggCount;
+
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-6">
-      <header className="max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-2">
-        <h1 className="text-3xl font-bold text-blue-400">
-          Digimon Alysion DB
-        </h1>
-        <p className="text-sm text-slate-400">
-          Galería de cartas y filtros combinables
-        </p>
+    <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-6">
+      <header className="max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div className="text-center sm:text-left">
+          <h1 className="text-3xl font-bold text-blue-400">
+            Digimon Alysion DB
+          </h1>
+          <p className="text-sm text-slate-400">
+            {viewMode === 'gallery'
+              ? 'Galería de cartas y filtros combinables'
+              : 'Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle'}
+          </p>
+        </div>
+
+        {/* Selector de modo: Galería / Deck Builder */}
+        <nav
+          aria-label="Modo de vista"
+          className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode('gallery')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              viewMode === 'gallery'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Galería
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('builder')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
+              viewMode === 'builder'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            <span>Deck Builder</span>
+            {totalDeckCards > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
+                  viewMode === 'builder'
+                    ? 'bg-blue-800 text-blue-100'
+                    : 'bg-slate-700 text-blue-300'
+                }`}
+              >
+                {deckBuilder.mainCount}/50
+              </span>
+            )}
+          </button>
+        </nav>
       </header>
 
       <FilterBar
@@ -212,9 +276,69 @@ function App() {
           <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
             <p className="font-medium">{error}</p>
           </div>
+        ) : viewMode === 'builder' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
+            <div className="order-1 lg:order-2 lg:col-span-4">
+              <DeckPanel
+                activeDeck={deckBuilder.activeDeck}
+                savedDecks={deckBuilder.savedDecks}
+                eggEntries={deckBuilder.eggEntries}
+                mainEntries={deckBuilder.mainEntries}
+                eggCount={deckBuilder.eggCount}
+                mainCount={deckBuilder.mainCount}
+                isDeckValid={deckBuilder.isDeckValid}
+                feedback={deckBuilder.feedback}
+                onDismissFeedback={deckBuilder.dismissFeedback}
+                canAddCard={deckBuilder.canAddCard}
+                getDeckCounts={deckBuilder.getDeckCounts}
+                onAddCard={deckBuilder.addCard}
+                onRemoveCard={deckBuilder.removeCard}
+                onInspectCard={handleInspectCard}
+                onDeckNameChange={deckBuilder.setDeckName}
+                onSaveDeck={deckBuilder.saveDeck}
+                onCreateNewDeck={deckBuilder.createNewDeck}
+                onClearDeck={deckBuilder.clearDeck}
+                onLoadDeck={deckBuilder.loadDeck}
+                onDeleteSavedDeck={deckBuilder.deleteSavedDeck}
+              />
+            </div>
+
+            <div className="order-2 lg:order-1 lg:col-span-8">
+              {filteredCards.length === 0 ? (
+                <div className="text-center text-slate-400 mt-12 space-y-3">
+                  <p>
+                    No se encontraron cartas que coincidan con los filtros
+                    actuales.
+                  </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={handleClearFilters}
+                      className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+                    >
+                      Limpiar todos los filtros
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <CardCatalog
+                  cards={filteredCards}
+                  mode="builder"
+                  onInspectCard={handleInspectCard}
+                  onAddCard={deckBuilder.addCard}
+                  onRemoveCard={deckBuilder.removeCard}
+                  getCardQuantity={deckBuilder.getCardQuantity}
+                  canAddCard={deckBuilder.canAddCard}
+                />
+              )}
+            </div>
+          </div>
         ) : filteredCards.length === 0 ? (
           <div className="text-center text-slate-400 mt-12 space-y-3">
-            <p>No se encontraron cartas que coincidan con los filtros actuales.</p>
+            <p>
+              No se encontraron cartas que coincidan con los filtros actuales.
+            </p>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -226,30 +350,11 @@ function App() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {filteredCards.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => setSelectedCardId(card.id)}
-                className="text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
-              >
-                <img
-                  src={card.imageUrl}
-                  alt={card.name}
-                  loading="lazy"
-                  className="w-full h-auto"
-                />
-                <div className="p-2 text-center">
-                  <p className="text-sm font-semibold truncate">{card.name}</p>
-                  <p className="text-xs text-slate-400 truncate">
-                    {card.cardNumber} · {card.color}
-                    {card.rarity ? ` · ${card.rarity.toUpperCase()}` : ''}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
+          <CardCatalog
+            cards={filteredCards}
+            mode="gallery"
+            onInspectCard={handleInspectCard}
+          />
         )}
       </main>
 
@@ -261,8 +366,8 @@ function App() {
           onNext={handleNextCard}
           hasPrev={hasPrev}
           hasNext={hasNext}
-          currentPosition={selectedIndex + 1}
-          totalCount={filteredCards.length}
+          currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
+          totalCount={isSelectedInFiltered ? filteredCards.length : 1}
         />
       )}
     </div>
