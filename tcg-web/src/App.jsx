@@ -288,8 +288,15 @@ function App() {
                 eggCount={deckBuilder.eggCount}
                 mainCount={deckBuilder.mainCount}
                 isDeckValid={deckBuilder.isDeckValid}
+                isLoadingDecks={deckBuilder.isLoadingDecks}
+                loadingDeckId={deckBuilder.loadingDeckId}
+                isSaving={deckBuilder.isSaving}
+                deletingDeckId={deckBuilder.deletingDeckId}
+                apiError={deckBuilder.apiError}
                 feedback={deckBuilder.feedback}
+                onDismissError={deckBuilder.dismissError}
                 onDismissFeedback={deckBuilder.dismissFeedback}
+                onReloadDecks={deckBuilder.reloadDecks}
                 canAddCard={deckBuilder.canAddCard}
                 getDeckCounts={deckBuilder.getDeckCounts}
                 onAddCard={deckBuilder.addCard}

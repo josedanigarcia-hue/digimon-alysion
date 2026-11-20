@@ -90,8 +90,15 @@ function DeckPanel({
   eggCount,
   mainCount,
   isDeckValid,
+  isLoadingDecks,
+  loadingDeckId,
+  isSaving,
+  deletingDeckId,
+  apiError,
   feedback,
+  onDismissError,
   onDismissFeedback,
+  onReloadDecks,
   canAddCard,
   getDeckCounts,
   onAddCard,
@@ -105,7 +112,7 @@ function DeckPanel({
   onDeleteSavedDeck,
 }) {
   const [mobileOpen, setMobileOpen] = useState(true);
-  const [savedOpen, setSavedOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(true);
 
   // Agrupa el Main Deck por tipo manteniendo el orden Digimon -> Tamer -> Option
   const mainGroups = useMemo(() => {
@@ -153,19 +160,30 @@ function DeckPanel({
       <div className={`${mobileOpen ? 'block' : 'hidden'} lg:block p-4 space-y-4`}>
         {/* Nombre editable del mazo */}
         <div>
-          <label
-            htmlFor="deck-name-input"
-            className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1"
-          >
-            Nombre del mazo
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label
+              htmlFor="deck-name-input"
+              className="block text-xs font-medium uppercase tracking-wider text-slate-400"
+            >
+              Nombre del mazo
+            </label>
+            <span
+              className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                activeDeck.id != null
+                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
+                  : 'bg-slate-900 text-slate-400 border-slate-700'
+              }`}
+            >
+              {activeDeck.id != null ? `MySQL #${activeDeck.id}` : 'Sin guardar'}
+            </span>
+          </div>
           <input
             id="deck-name-input"
             type="text"
             value={activeDeck.name}
             onChange={(event) => onDeckNameChange(event.target.value)}
             placeholder="Ej. Red Aggro BT-01"
-            maxLength={50}
+            maxLength={100}
             className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
           />
         </div>
@@ -175,26 +193,59 @@ function DeckPanel({
           <button
             type="button"
             onClick={onSaveDeck}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+            disabled={isSaving}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
           >
-            Guardar
+            {isSaving
+              ? 'Guardando...'
+              : activeDeck.id != null
+                ? 'Actualizar'
+                : 'Guardar'}
           </button>
           <button
             type="button"
             onClick={onCreateNewDeck}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 transition-colors cursor-pointer"
+            disabled={isSaving}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             Nuevo
           </button>
           <button
             type="button"
             onClick={onClearDeck}
-            disabled={totalCards === 0}
+            disabled={totalCards === 0 || isSaving}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             Limpiar
           </button>
         </div>
+
+        {/* Error de API / Validación del servidor */}
+        {apiError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2 px-3 py-2 rounded-lg border bg-red-950/70 border-red-700/70 text-red-200 text-xs"
+          >
+            <div className="space-y-1">
+              <p>{apiError}</p>
+              <button
+                type="button"
+                onClick={onReloadDecks}
+                className="underline text-red-300 hover:text-white cursor-pointer"
+              >
+                Reintentar conexión
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissError}
+              aria-label="Cerrar error"
+              className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Aviso discreto (límite alcanzado / guardado / cargado) */}
         {feedback && (
@@ -347,27 +398,47 @@ function DeckPanel({
           </div>
         </div>
 
-        {/* Mazos guardados en localStorage */}
+        {/* Mazos guardados en MySQL */}
         <div className="pt-3 border-t border-slate-700/80">
-          <button
-            type="button"
-            onClick={() => setSavedOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer"
-          >
-            <span>Mazos guardados ({savedDecks.length})</span>
-            <span>{savedOpen ? '▲' : '▼'}</span>
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSavedOpen((prev) => !prev)}
+              className="flex-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer"
+            >
+              <span>Mazos guardados ({savedDecks.length})</span>
+              <span>{savedOpen ? '▲' : '▼'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onReloadDecks}
+              disabled={isLoadingDecks}
+              title="Recargar mazos desde MySQL"
+              aria-label="Recargar mazos desde MySQL"
+              className="px-2 py-0.5 rounded text-xs text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+            >
+              ↻
+            </button>
+          </div>
 
           {savedOpen && (
             <div className="mt-2.5 space-y-2 max-h-48 overflow-y-auto pr-0.5">
-              {savedDecks.length === 0 ? (
+              {isLoadingDecks ? (
+                <p className="text-xs text-slate-400 italic">
+                  Cargando mazos desde MySQL...
+                </p>
+              ) : savedDecks.length === 0 ? (
                 <p className="text-xs text-slate-500 italic">
-                  Todavía no has guardado ningún mazo en este navegador.
+                  Todavía no hay mazos guardados en la base de datos.
                 </p>
               ) : (
                 savedDecks.map((deck) => {
-                  const counts = getDeckCounts(deck.entries);
+                  const counts = getDeckCounts(deck);
                   const isCurrent = deck.id === activeDeck.id;
+                  const isLoadingThis = loadingDeckId === deck.id;
+                  const isDeletingThis = deletingDeckId === deck.id;
+                  const isBusy = isLoadingThis || isDeletingThis || isSaving;
 
                   return (
                     <div
@@ -397,17 +468,19 @@ function DeckPanel({
                         <button
                           type="button"
                           onClick={() => onLoadDeck(deck.id)}
-                          className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium transition-colors cursor-pointer"
+                          disabled={isBusy}
+                          className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
-                          Cargar
+                          {isLoadingThis ? '...' : 'Cargar'}
                         </button>
                         <button
                           type="button"
                           onClick={() => onDeleteSavedDeck(deck.id)}
+                          disabled={isBusy}
                           aria-label={`Borrar mazo ${deck.name}`}
-                          className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
-                          Borrar
+                          {isDeletingThis ? '...' : 'Borrar'}
                         </button>
                       </div>
                     </div>

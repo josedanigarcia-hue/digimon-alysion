@@ -1,0 +1,51 @@
+package com.alysion.tcg_api.controller;
+
+import com.alysion.tcg_api.dto.DeckRequestDTO;
+import com.alysion.tcg_api.dto.DeckResponseDTO;
+import com.alysion.tcg_api.service.DeckService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/decks")
+@CrossOrigin(origins = "*")
+public class DeckController {
+
+    @Autowired
+    private DeckService deckService;
+
+    // GET http://localhost:8080/api/decks
+    @GetMapping
+    public List<DeckResponseDTO> getAllDecks() {
+        return deckService.getAllDecks();
+    }
+
+    // GET http://localhost:8080/api/decks/{id}
+    @GetMapping("/{id}")
+    public DeckResponseDTO getDeckById(@PathVariable Integer id) {
+        return deckService.getDeckById(id);
+    }
+
+    // POST http://localhost:8080/api/decks
+    @PostMapping
+    public ResponseEntity<DeckResponseDTO> createDeck(@RequestBody DeckRequestDTO request) {
+        DeckResponseDTO created = deckService.createDeck(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    // PUT http://localhost:8080/api/decks/{id}
+    @PutMapping("/{id}")
+    public DeckResponseDTO updateDeck(@PathVariable Integer id, @RequestBody DeckRequestDTO request) {
+        return deckService.updateDeck(id, request);
+    }
+
+    // DELETE http://localhost:8080/api/decks/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteDeck(@PathVariable Integer id) {
+        deckService.deleteDeck(id);
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -1,75 +1,41 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  fetchDecks,
+  fetchDeckById,
+  createDeck,
+  updateDeck,
+  deleteDeck,
+} from '../services/deckApi';
 
 export const MAX_EGG_CARDS = 5;
 export const MAX_MAIN_CARDS = 50;
 export const MAX_COPIES_PER_CARD = 4;
 
-const SAVED_DECKS_STORAGE_KEY = 'alysion_tcg_saved_decks_v1';
-const ACTIVE_DECK_STORAGE_KEY = 'alysion_tcg_active_deck_v1';
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
 function createEmptyDeck(name = 'Nuevo Mazo') {
   return {
-    id: `deck-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: null,
     name,
     entries: {},
-    updatedAt: new Date().toISOString(),
+    updatedAt: null,
   };
 }
 
-function sanitizeEntries(rawEntries) {
-  if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
-    return {};
-  }
-
-  const clean = {};
-  for (const [cardNumber, qty] of Object.entries(rawEntries)) {
-    const parsedQty = Number(qty);
-    if (cardNumber && Number.isInteger(parsedQty) && parsedQty > 0) {
-      clean[cardNumber] = Math.min(parsedQty, MAX_COPIES_PER_CARD);
+function deckDtoToActiveDeck(deckDto) {
+  const entries = {};
+  for (const item of deckDto.cards ?? []) {
+    if (item.cardNumber && item.quantity > 0) {
+      entries[item.cardNumber] = item.quantity;
     }
   }
-  return clean;
-}
 
-function loadSavedDecksFromStorage() {
-  try {
-    const raw = window.localStorage.getItem(SAVED_DECKS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .filter((deck) => deck && typeof deck === 'object' && typeof deck.id === 'string')
-      .map((deck) => ({
-        id: deck.id,
-        name: typeof deck.name === 'string' && deck.name.trim() ? deck.name : 'Mazo sin nombre',
-        entries: sanitizeEntries(deck.entries),
-        updatedAt: typeof deck.updatedAt === 'string' ? deck.updatedAt : new Date().toISOString(),
-      }));
-  } catch {
-    return [];
-  }
-}
-
-function loadActiveDeckFromStorage() {
-  try {
-    const raw = window.localStorage.getItem(ACTIVE_DECK_STORAGE_KEY);
-    if (!raw) return createEmptyDeck();
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') {
-      return createEmptyDeck();
-    }
-
-    return {
-      id: parsed.id,
-      name: typeof parsed.name === 'string' ? parsed.name : 'Nuevo Mazo',
-      entries: sanitizeEntries(parsed.entries),
-      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
-    };
-  } catch {
-    return createEmptyDeck();
-  }
+  return {
+    id: deckDto.id,
+    name: deckDto.name ?? 'Mazo sin nombre',
+    entries,
+    updatedAt: deckDto.updatedAt ?? null,
+  };
 }
 
 function sortMainEntries(a, b) {
@@ -88,34 +54,64 @@ function sortMainEntries(a, b) {
 }
 
 export function useDeckBuilder(cards) {
-  const [savedDecks, setSavedDecks] = useState(loadSavedDecksFromStorage);
-  const [activeDeck, setActiveDeck] = useState(loadActiveDeckFromStorage);
+  const [savedDecks, setSavedDecks] = useState([]);
+  const [activeDeck, setActiveDeck] = useState(() => createEmptyDeck());
+  const [isLoadingDecks, setIsLoadingDecks] = useState(true);
+  const [loadingDeckId, setLoadingDeckId] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingDeckId, setDeletingDeckId] = useState(null);
+  const [apiError, setApiError] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
-  // Sincroniza los mazos guardados en localStorage
-  useEffect(() => {
+  const reloadDecks = useCallback(async () => {
+    setIsLoadingDecks(true);
+    setApiError(null);
     try {
-      window.localStorage.setItem(SAVED_DECKS_STORAGE_KEY, JSON.stringify(savedDecks));
+      const decks = await fetchDecks();
+      setSavedDecks(Array.isArray(decks) ? decks : []);
     } catch (err) {
-      console.error('No se pudieron guardar los mazos en localStorage:', err);
+      setApiError(err.message || 'No se pudieron cargar los mazos guardados.');
+    } finally {
+      setIsLoadingDecks(false);
     }
-  }, [savedDecks]);
+  }, []);
 
-  // Mantiene el borrador del mazo activo entre recargas
+  // Carga inicial de mazos persistidos en MySQL
   useEffect(() => {
-    try {
-      window.localStorage.setItem(ACTIVE_DECK_STORAGE_KEY, JSON.stringify(activeDeck));
-    } catch (err) {
-      console.error('No se pudo persistir el mazo activo en localStorage:', err);
+    let cancelled = false;
+
+    async function loadInitialDecks() {
+      setIsLoadingDecks(true);
+      try {
+        const decks = await fetchDecks();
+        if (!cancelled) {
+          setSavedDecks(Array.isArray(decks) ? decks : []);
+          setApiError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setApiError(err.message || 'No se pudieron cargar los mazos guardados.');
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingDecks(false);
+        }
+      }
     }
-  }, [activeDeck]);
+
+    loadInitialDecks();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Limpieza automática del aviso discreto
   useEffect(() => {
     if (!feedback) return undefined;
     const timerId = window.setTimeout(() => {
       setFeedback(null);
-    }, 3200);
+    }, 3500);
 
     return () => {
       window.clearTimeout(timerId);
@@ -130,7 +126,11 @@ export function useDeckBuilder(cards) {
     setFeedback(null);
   }, []);
 
-  // Índice O(1) por cardNumber para hidratar { card, quantity } sin recorrer el catálogo
+  const dismissError = useCallback(() => {
+    setApiError(null);
+  }, []);
+
+  // Índice O(1) por cardNumber para hidratar { card, quantity } y traducir a cardId al guardar
   const cardsByNumber = useMemo(() => {
     const map = new Map();
     for (const card of cards) {
@@ -223,7 +223,6 @@ export function useDeckBuilder(cards) {
           ...prev.entries,
           [card.cardNumber]: (prev.entries[card.cardNumber] ?? 0) + 1,
         },
-        updatedAt: new Date().toISOString(),
       }));
       return true;
     },
@@ -245,7 +244,6 @@ export function useDeckBuilder(cards) {
       return {
         ...prev,
         entries: nextEntries,
-        updatedAt: new Date().toISOString(),
       };
     });
   }, []);
@@ -261,76 +259,120 @@ export function useDeckBuilder(cards) {
     setActiveDeck((prev) => ({
       ...prev,
       entries: {},
-      updatedAt: new Date().toISOString(),
     }));
     showFeedback('info', 'Se han quitado todas las cartas del mazo actual.');
   }, [showFeedback]);
 
-  const saveDeck = useCallback(() => {
-    const trimmedName = activeDeck.name.trim() || 'Mazo sin nombre';
-    const deckSnapshot = {
-      id: activeDeck.id,
-      name: trimmedName,
-      entries: { ...activeDeck.entries },
-      updatedAt: new Date().toISOString(),
+  const saveDeck = useCallback(async () => {
+    setIsSaving(true);
+    setApiError(null);
+
+    const payloadCards = [];
+    for (const [cardNumber, quantity] of Object.entries(activeDeck.entries)) {
+      if (quantity <= 0) continue;
+      const card = cardsByNumber.get(cardNumber);
+      if (card) {
+        payloadCards.push({ cardId: card.id, quantity });
+      }
+    }
+
+    const payload = {
+      name: activeDeck.name.trim(),
+      isPublic: false,
+      cards: payloadCards,
     };
 
-    setActiveDeck(deckSnapshot);
-    setSavedDecks((prev) => [
-      deckSnapshot,
-      ...prev.filter((deck) => deck.id !== deckSnapshot.id),
-    ]);
-    showFeedback('success', `Mazo "${trimmedName}" guardado en localStorage.`);
-  }, [activeDeck, showFeedback]);
+    try {
+      const isUpdating = activeDeck.id != null;
+      const savedDto = isUpdating
+        ? await updateDeck(activeDeck.id, payload)
+        : await createDeck(payload);
+
+      setActiveDeck(deckDtoToActiveDeck(savedDto));
+      setSavedDecks((prev) => [
+        savedDto,
+        ...prev.filter((deck) => deck.id !== savedDto.id),
+      ]);
+      showFeedback(
+        'success',
+        isUpdating
+          ? `Mazo "${savedDto.name}" actualizado en MySQL.`
+          : `Mazo "${savedDto.name}" guardado en MySQL.`
+      );
+    } catch (err) {
+      setApiError(err.message || 'No se pudo guardar el mazo.');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeDeck, cardsByNumber, showFeedback]);
 
   const createNewDeck = useCallback(() => {
     setActiveDeck(createEmptyDeck());
-    showFeedback('info', 'Nuevo mazo listo para editar.');
+    setApiError(null);
+    showFeedback('info', 'Nuevo borrador listo para editar.');
   }, [showFeedback]);
 
   const loadDeck = useCallback(
-    (deckId) => {
-      const target = savedDecks.find((deck) => deck.id === deckId);
-      if (!target) return;
+    async (deckId) => {
+      setLoadingDeckId(deckId);
+      setApiError(null);
 
-      setActiveDeck({
-        ...target,
-        entries: { ...target.entries },
-      });
-      showFeedback('info', `Mazo "${target.name}" cargado.`);
+      try {
+        const deckDto = await fetchDeckById(deckId);
+        setActiveDeck(deckDtoToActiveDeck(deckDto));
+        setSavedDecks((prev) =>
+          prev.map((deck) => (deck.id === deckDto.id ? deckDto : deck))
+        );
+        showFeedback('info', `Mazo "${deckDto.name}" cargado desde MySQL.`);
+      } catch (err) {
+        setApiError(err.message || 'No se pudo cargar el mazo seleccionado.');
+      } finally {
+        setLoadingDeckId(null);
+      }
     },
-    [savedDecks, showFeedback]
+    [showFeedback]
   );
 
   const deleteSavedDeck = useCallback(
-    (deckId) => {
+    async (deckId) => {
       const target = savedDecks.find((deck) => deck.id === deckId);
-      setSavedDecks((prev) => prev.filter((deck) => deck.id !== deckId));
-      if (target) {
-        showFeedback('info', `Mazo "${target.name}" eliminado.`);
+      setDeletingDeckId(deckId);
+      setApiError(null);
+
+      try {
+        await deleteDeck(deckId);
+        setSavedDecks((prev) => prev.filter((deck) => deck.id !== deckId));
+        if (activeDeck.id === deckId) {
+          setActiveDeck(createEmptyDeck());
+        }
+        showFeedback(
+          'info',
+          target
+            ? `Mazo "${target.name}" eliminado de MySQL.`
+            : 'Mazo eliminado de MySQL.'
+        );
+      } catch (err) {
+        setApiError(err.message || 'No se pudo eliminar el mazo.');
+      } finally {
+        setDeletingDeckId(null);
       }
     },
-    [savedDecks, showFeedback]
+    [activeDeck.id, savedDecks, showFeedback]
   );
 
-  const getDeckCounts = useCallback(
-    (entries) => {
-      let eggs = 0;
-      let main = 0;
-      for (const [cardNumber, qty] of Object.entries(entries ?? {})) {
-        const card = cardsByNumber.get(cardNumber);
-        if (!card) {
-          main += qty;
-        } else if (card.cardType === 'Digi-Egg') {
-          eggs += qty;
-        } else {
-          main += qty;
-        }
+  const getDeckCounts = useCallback((deckDto) => {
+    let eggs = 0;
+    let main = 0;
+    for (const item of deckDto?.cards ?? []) {
+      const qty = item.quantity ?? 0;
+      if (item.cardType === 'Digi-Egg') {
+        eggs += qty;
+      } else {
+        main += qty;
       }
-      return { eggCount: eggs, mainCount: main };
-    },
-    [cardsByNumber]
-  );
+    }
+    return { eggCount: eggs, mainCount: main };
+  }, []);
 
   return {
     activeDeck,
@@ -340,8 +382,15 @@ export function useDeckBuilder(cards) {
     eggCount,
     mainCount,
     isDeckValid,
+    isLoadingDecks,
+    loadingDeckId,
+    isSaving,
+    deletingDeckId,
+    apiError,
     feedback,
+    dismissError,
     dismissFeedback,
+    reloadDecks,
     getCardQuantity,
     canAddCard,
     getDeckCounts,
