@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import FilterBar, { NO_LEVEL_VALUE } from './components/FilterBar';
+import CardDetailModal from './components/CardDetailModal';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -30,6 +31,7 @@ function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false)
 function App() {
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [selectedCardId, setSelectedCardId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -144,6 +146,18 @@ function App() {
 
   const hasActiveFilters = Object.values(filters).some((value) => value !== '');
 
+  const selectedIndex = useMemo(
+    () =>
+      selectedCardId === null
+        ? -1
+        : filteredCards.findIndex((card) => card.id === selectedCardId),
+    [filteredCards, selectedCardId]
+  );
+
+  const selectedCard = selectedIndex >= 0 ? filteredCards[selectedIndex] : null;
+  const hasPrev = selectedIndex > 0;
+  const hasNext = selectedIndex >= 0 && selectedIndex < filteredCards.length - 1;
+
   const handleFilterChange = (field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
   };
@@ -151,6 +165,22 @@ function App() {
   const handleClearFilters = () => {
     setFilters(INITIAL_FILTERS);
   };
+
+  const handleCloseModal = useCallback(() => {
+    setSelectedCardId(null);
+  }, []);
+
+  const handlePrevCard = useCallback(() => {
+    if (selectedIndex > 0) {
+      setSelectedCardId(filteredCards[selectedIndex - 1].id);
+    }
+  }, [filteredCards, selectedIndex]);
+
+  const handleNextCard = useCallback(() => {
+    if (selectedIndex >= 0 && selectedIndex < filteredCards.length - 1) {
+      setSelectedCardId(filteredCards[selectedIndex + 1].id);
+    }
+  }, [filteredCards, selectedIndex]);
 
   return (
     <div className="min-h-screen bg-slate-900 text-white p-6">
@@ -198,9 +228,11 @@ function App() {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {filteredCards.map((card) => (
-              <div
+              <button
                 key={card.id}
-                className="bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 transition-transform duration-200 cursor-pointer"
+                type="button"
+                onClick={() => setSelectedCardId(card.id)}
+                className="text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
               >
                 <img
                   src={card.imageUrl}
@@ -215,11 +247,24 @@ function App() {
                     {card.rarity ? ` · ${card.rarity.toUpperCase()}` : ''}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
       </main>
+
+      {selectedCard && (
+        <CardDetailModal
+          card={selectedCard}
+          onClose={handleCloseModal}
+          onPrev={handlePrevCard}
+          onNext={handleNextCard}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          currentPosition={selectedIndex + 1}
+          totalCount={filteredCards.length}
+        />
+      )}
     </div>
   );
 }
