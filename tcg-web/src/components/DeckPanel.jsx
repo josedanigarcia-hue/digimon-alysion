@@ -20,12 +20,15 @@ const FEEDBACK_STYLES = {
 function DeckEntryRow({
   entry,
   canAdd,
+  ownedQuantity,
   onAddCard,
   onRemoveCard,
   onInspectCard,
 }) {
   const { card, quantity } = entry;
   const dotColor = COLOR_DOT_STYLES[card.color] ?? 'bg-slate-500';
+  const showMissingBadge = ownedQuantity !== null && ownedQuantity < quantity;
+  const missingCount = showMissingBadge ? quantity - ownedQuantity : 0;
 
   return (
     <li className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/70 hover:border-slate-600 transition-colors">
@@ -49,10 +52,20 @@ function DeckEntryRow({
           <p className="text-sm font-medium text-slate-100 group-hover:text-blue-300 truncate transition-colors">
             {card.name}
           </p>
-          <p className="text-xs text-slate-400 truncate">
-            {card.cardNumber}
-            {card.level != null ? ` · Lv.${card.level}` : ''}
-          </p>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-xs text-slate-400 truncate">
+              {card.cardNumber}
+              {card.level != null ? ` · Lv.${card.level}` : ''}
+            </p>
+            {showMissingBadge && (
+              <span
+                title={`Tienes ${ownedQuantity} de ${quantity} copias en tu colección (faltan ${missingCount})`}
+                className="px-1.5 py-0.2 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300 shrink-0"
+              >
+                {ownedQuantity}/{quantity} · Faltan {missingCount}
+              </span>
+            )}
+          </div>
         </div>
       </button>
 
@@ -84,6 +97,8 @@ function DeckEntryRow({
 
 function DeckPanel({
   isAuthenticated,
+  isLoadingCollection,
+  getOwnedQuantity,
   activeDeck,
   savedDecks,
   eggEntries,
@@ -134,6 +149,21 @@ function DeckPanel({
   const totalCards = eggCount + mainCount;
   const mainProgress = Math.min((mainCount / MAX_MAIN_CARDS) * 100, 100);
   const eggProgress = Math.min((eggCount / MAX_EGG_CARDS) * 100, 100);
+
+  // Cruce con la colección del usuario (solo visible cuando está autenticado y la colección cargó)
+  const showCollectionCheck = isAuthenticated && !isLoadingCollection;
+  const totalMissingCopies = useMemo(() => {
+    if (!showCollectionCheck || !getOwnedQuantity) return 0;
+
+    let missing = 0;
+    for (const entry of eggEntries) {
+      missing += Math.max(0, entry.quantity - getOwnedQuantity(entry.card.id));
+    }
+    for (const entry of mainEntries) {
+      missing += Math.max(0, entry.quantity - getOwnedQuantity(entry.card.id));
+    }
+    return missing;
+  }, [showCollectionCheck, getOwnedQuantity, eggEntries, mainEntries]);
 
   return (
     <aside
@@ -323,6 +353,20 @@ function DeckPanel({
               ? '✓ Mazo válido y listo para jugar'
               : `Faltan ${MAX_MAIN_CARDS - mainCount} cartas en el Main Deck`}
           </div>
+
+          {/* Resumen de sinergia con la colección (solo con sesión activa) */}
+          {showCollectionCheck && totalCards > 0 && (
+            <div
+              className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border text-center ${totalMissingCopies === 0
+                  ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                  : 'bg-amber-950/50 border-amber-600/50 text-amber-200'
+                }`}
+            >
+              {totalMissingCopies === 0
+                ? '✓ ¡Tienes todas las cartas de este mazo!'
+                : `Te faltan ${totalMissingCopies} ${totalMissingCopies === 1 ? 'carta' : 'cartas'} para completar este mazo`}
+            </div>
+          )}
         </div>
 
         {/* Lista de cartas en el mazo (scroll interno en escritorio) */}
@@ -349,6 +393,11 @@ function DeckPanel({
                     key={entry.card.cardNumber}
                     entry={entry}
                     canAdd={canAddCard(entry.card)}
+                    ownedQuantity={
+                      showCollectionCheck && getOwnedQuantity
+                        ? getOwnedQuantity(entry.card.id)
+                        : null
+                    }
                     onAddCard={onAddCard}
                     onRemoveCard={onRemoveCard}
                     onInspectCard={onInspectCard}
@@ -386,6 +435,11 @@ function DeckPanel({
                           key={entry.card.cardNumber}
                           entry={entry}
                           canAdd={canAddCard(entry.card)}
+                          ownedQuantity={
+                            showCollectionCheck && getOwnedQuantity
+                              ? getOwnedQuantity(entry.card.id)
+                              : null
+                          }
                           onAddCard={onAddCard}
                           onRemoveCard={onRemoveCard}
                           onInspectCard={onInspectCard}

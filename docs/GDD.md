@@ -24,7 +24,7 @@
 - [x] **Buscador y filtros combinados:** Filtrar simultáneamente por texto, color, tipo (`Digimon`, `Digi-Egg`, `Tamer`, `Option`), nivel (incluyendo cartas sin nivel), rareza y set.
 - [x] **Constructor de Mazos (Deck Builder):** Pantalla dividida con catálogo + lista de mazo, validaciones en tiempo real (cliente y servidor) y persistencia en MySQL mediante `/api/decks`.
 - [x] **Cuentas de Usuario:** Registro, login con JWT en cookie `HttpOnly` (BCrypt + Spring Security) y conexión completa en `tcg-web` con mazos privados por usuario.
-- [ ] **Gestor de Colección:** Marcar cantidades en propiedad (normal / foil) y ver cartas faltantes por set.
+- [x] **Gestor de Colección:** Marcar cantidades en propiedad (Binder) con sincronización en MySQL, progreso por set, playsets y cruce de cartas faltantes en el Deck Builder.
 - [ ] **Soporte de Alternate Arts:** Extensión del esquema para agrupar artes alternativos cuando se revelen.
 - [ ] **Alojamiento propio de imágenes (Pre-producción):** Descarga local/CDN de imágenes `.webp` para eliminar el *hotlinking* a `digimoncard.io`.
 

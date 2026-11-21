@@ -1,10 +1,12 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import FilterBar, { NO_LEVEL_VALUE } from './components/FilterBar';
 import CardDetailModal from './components/CardDetailModal';
 import CardCatalog from './components/CardCatalog';
 import DeckPanel from './components/DeckPanel';
+import CollectionView from './components/CollectionView';
 import AuthModal from './components/AuthModal';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
+import { useCollection } from './hooks/useCollection';
 import { useAuth } from './context/useAuth';
 
 const INITIAL_FILTERS = {
@@ -49,6 +51,8 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const resetCollectionRef = useRef(null);
+
   const openAuthModal = useCallback((tab = 'login', notice = null) => {
     setAuthModalState({ open: true, tab, notice });
   }, []);
@@ -59,9 +63,10 @@ function App() {
 
   const handleSessionExpired = useCallback(() => {
     clearSession();
+    resetCollectionRef.current?.();
     openAuthModal(
       'login',
-      'Tu sesión ha caducado. Inicia sesión de nuevo para guardar tu mazo sin perder las cartas actuales.'
+      'Tu sesión ha caducado. Inicia sesión de nuevo para continuar sincronizando tus datos.'
     );
   }, [clearSession, openAuthModal]);
 
@@ -78,15 +83,26 @@ function App() {
     onRequireAuth: handleRequireAuth,
   });
 
+  // Instanciado en App para compartir estado entre CollectionView y DeckPanel sin cortar debounces
+  const collection = useCollection(cards, {
+    isAuthenticated,
+    onSessionExpired: handleSessionExpired,
+  });
+
+  useEffect(() => {
+    resetCollectionRef.current = collection.resetCollection;
+  }, [collection.resetCollection]);
+
   const handleLogout = useCallback(async () => {
     setIsLoggingOut(true);
     try {
       await logout();
     } finally {
       deckBuilder.resetForLogout();
+      collection.resetCollection();
       setIsLoggingOut(false);
     }
-  }, [logout, deckBuilder]);
+  }, [logout, deckBuilder, collection]);
 
   // Se ejecuta una vez al cargar la página para pedir las cartas a Spring Boot
   useEffect(() => {
@@ -259,47 +275,69 @@ function App() {
           <p className="text-sm text-slate-400">
             {viewMode === 'gallery'
               ? 'Galería de cartas y filtros combinables'
-              : 'Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle'}
+              : viewMode === 'builder'
+                ? 'Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle'
+                : 'Gestor de colección (Binder) · Control de copias y progreso por set'}
           </p>
         </div>
 
-            {/* Navegación y sesión de usuario */}
+        {/* Navegación y sesión de usuario */}
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3">
-            <nav
-              aria-label="Modo de vista"
-              className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+          <nav
+            aria-label="Modo de vista"
+            className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('gallery')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+                }`}
             >
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('gallery')}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
-                        ? 'bg-blue-600 text-white shadow'
-                        : 'text-slate-300 hover:text-white'
-                      }`}
-                  >
-                    Galería
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('builder')}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer ${viewMode === 'builder'
-                        ? 'bg-blue-600 text-white shadow'
-                        : 'text-slate-300 hover:text-white'
-                      }`}
-                  >
-                    <span>Deck Builder</span>
-                    {totalDeckCards > 0 && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
-                            ? 'bg-blue-800 text-blue-100'
-                            : 'bg-slate-700 text-blue-300'
-                          }`}
-                      >
-                        {deckBuilder.mainCount}/50
-                      </span>
-                    )}
-                  </button>
-                </nav>
+              Galería
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('builder')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'builder'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              <span>Deck Builder</span>
+              {totalDeckCards > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
+                      ? 'bg-blue-800 text-blue-100'
+                      : 'bg-slate-700 text-blue-300'
+                    }`}
+                >
+                  {deckBuilder.mainCount}/50
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('collection')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'collection'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              <span>Mi Colección</span>
+              {isAuthenticated && collection.stats.ownedUniqueCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'collection'
+                      ? 'bg-blue-800 text-blue-100'
+                      : 'bg-slate-700 text-emerald-300'
+                    }`}
+                >
+                  {collection.stats.ownedUniqueCount}/{collection.stats.totalCardsCount}
+                </span>
+              )}
+            </button>
+          </nav>
 
           {/* Controles de cuenta */}
               <div className="flex items-center gap-2">
@@ -343,15 +381,17 @@ function App() {
         </div >
       </header >
 
-      <FilterBar
-        filters={filters}
-        options={filterOptions}
-        onFilterChange={handleFilterChange}
-        onClearFilters={handleClearFilters}
-        hasActiveFilters={hasActiveFilters}
-        filteredCount={filteredCards.length}
-        totalCount={cards.length}
-      />
+      {(viewMode !== 'collection' || isAuthenticated) && (
+        <FilterBar
+          filters={filters}
+          options={filterOptions}
+          onFilterChange={handleFilterChange}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+          filteredCount={filteredCards.length}
+          totalCount={cards.length}
+        />
+      )}
 
       <main className="max-w-7xl mx-auto">
         {loading ? (
@@ -362,12 +402,24 @@ function App() {
           <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
             <p className="font-medium">{error}</p>
           </div>
+        ) : viewMode === 'collection' ? (
+          <CollectionView
+            filteredCards={filteredCards}
+            isAuthenticated={isAuthenticated}
+            collection={collection}
+            hasActiveCatalogFilters={hasActiveFilters}
+            onClearCatalogFilters={handleClearFilters}
+            onInspectCard={handleInspectCard}
+            onOpenAuthModal={openAuthModal}
+          />
         ) : viewMode === 'builder' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
             <div className="order-1 lg:order-2 lg:col-span-4">
               <DeckPanel
                 isAuthenticated={isAuthenticated}
+                isLoadingCollection={collection.isLoading}
+                getOwnedQuantity={collection.getOwnedQuantity}
                 activeDeck={deckBuilder.activeDeck}
                 savedDecks={deckBuilder.savedDecks}
                 eggEntries={deckBuilder.eggEntries}
