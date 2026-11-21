@@ -404,7 +404,10 @@ function App() {
           </div>
         ) : viewMode === 'collection' ? (
           <CollectionView
+            allCards={cards}
             filteredCards={filteredCards}
+            activeSetCode={filters.setCode}
+            onSelectSet={(setCode) => handleFilterChange('setCode', setCode)}
             isAuthenticated={isAuthenticated}
             collection={collection}
             hasActiveCatalogFilters={hasActiveFilters}

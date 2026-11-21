@@ -4,6 +4,11 @@ import {
   MAX_COLLECTION_QTY,
   PLAYSET_QTY,
 } from '../hooks/useCollection';
+import {
+  buildExportPayload,
+  downloadCollectionJson,
+} from '../utils/collectionExportImport';
+import CollectionImportModal from './CollectionImportModal';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'Todas' },
@@ -217,7 +222,10 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
 }
 
 function CollectionView({
+  allCards,
   filteredCards,
+  activeSetCode,
+  onSelectSet,
   isAuthenticated,
   collection,
   hasActiveCatalogFilters,
@@ -226,16 +234,60 @@ function CollectionView({
   onOpenAuthModal,
 }) {
   const [statusFilter, setStatusFilter] = useState('all');
+  const [setsExpanded, setSetsExpanded] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   const {
+    quantitiesByCardId,
     isLoading,
+    isImporting,
     error,
-    stats,
+    stats: globalStats,
     getOwnedQuantity,
     setCardQuantity,
+    importCollection,
     reloadCollection,
     dismissError,
   } = collection;
+
+  // Métricas dinámicas calculadas sobre FilterBar (sin sesgo del filtro de estado)
+  const filteredStats = useMemo(() => {
+    let ownedUniqueCount = 0;
+    let totalCopiesCount = 0;
+    let playsetsCount = 0;
+
+    for (const card of filteredCards) {
+      const owned = getOwnedQuantity(card.id);
+      if (owned > 0) {
+        ownedUniqueCount += 1;
+        totalCopiesCount += owned;
+      }
+      if (owned >= PLAYSET_QTY) {
+        playsetsCount += 1;
+      }
+    }
+
+    const totalCardsCount = filteredCards.length;
+    const completionPercent =
+      totalCardsCount > 0
+        ? Math.round((ownedUniqueCount / totalCardsCount) * 100)
+        : 0;
+
+    return {
+      ownedUniqueCount,
+      totalCardsCount,
+      completionPercent,
+      totalCopiesCount,
+      playsetsCount,
+    };
+  }, [filteredCards, getOwnedQuantity]);
+
+  const activeSetSummary = useMemo(() => {
+    if (!activeSetCode) return null;
+    return (
+      globalStats.setProgress.find((s) => s.setCode === activeSetCode) ?? null
+    );
+  }, [globalStats.setProgress, activeSetCode]);
 
   const { visibleCards, statusCounts } = useMemo(() => {
     const counts = {
@@ -265,6 +317,16 @@ function CollectionView({
     return { visibleCards: result, statusCounts: counts };
   }, [filteredCards, getOwnedQuantity, statusFilter]);
 
+  const handleExportJson = () => {
+    const payload = buildExportPayload(allCards, quantitiesByCardId);
+    downloadCollectionJson(payload);
+  };
+
+  const handleToggleSetCard = (setCode) => {
+    if (!onSelectSet) return;
+    onSelectSet(activeSetCode === setCode ? '' : setCode);
+  };
+
   if (!isAuthenticated) {
     return (
       <section className="max-w-2xl mx-auto mt-8 p-6 sm:p-8 rounded-2xl bg-slate-800/80 border border-slate-700 shadow-xl text-center space-y-5">
@@ -286,8 +348,8 @@ function CollectionView({
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
             Lleva el control exacto de cuántas copias tienes de cada carta,
-            consulta tu porcentaje de completado por expansión, identifica tus
-            playsets (4+) y descubre automáticamente qué cartas te faltan en el
+            consulta tu porcentaje de completado por expansión, exporta o
+            importa copias de seguridad y descubre qué cartas te faltan en el
             Deck Builder.
           </p>
         </div>
@@ -314,74 +376,133 @@ function CollectionView({
 
   return (
     <div className="space-y-6">
-      {/* Panel de progreso general y por expansión */}
+      {/* Panel de progreso dinámico + acciones Export/Import + expansiones colapsables */}
       <section
         aria-label="Resumen de progreso de colección"
         className="rounded-xl bg-slate-800/80 border border-slate-700/80 p-4 sm:p-5 shadow-lg space-y-4"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold text-white">
-              Progreso de tu Colección
-            </h2>
-            <p className="text-xs text-slate-400">
-              Haz clic en una carta o usa − / + para actualizar tus copias al
-              instante.
-            </p>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-white">
+                Progreso de tu Colección
+              </h2>
+              {hasActiveCatalogFilters && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-950/80 text-blue-300 border border-blue-600/60">
+                  Mostrando progreso filtrado
+                </span>
+              )}
+            </div>
+
+            {hasActiveCatalogFilters ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span>
+                  Global:{' '}
+                  <strong className="text-slate-200">
+                    {globalStats.ownedUniqueCount}/{globalStats.totalCardsCount}
+                  </strong>{' '}
+                  únicas ({globalStats.completionPercent}%) ·{' '}
+                  {globalStats.totalCopiesCount} copias
+                </span>
+                <button
+                  type="button"
+                  onClick={onClearCatalogFilters}
+                  className="text-blue-400 hover:text-blue-300 underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">
+                Haz clic en una carta o usa − / + para actualizar tus copias al
+                instante.
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={reloadCollection}
-            disabled={isLoading}
-            className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
-          >
-            {isLoading ? 'Sincronizando...' : '↻ Sincronizar'}
-          </button>
+
+          {/* Botones Exportar, Importar y Sincronizar */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportJson}
+              disabled={globalStats.ownedUniqueCount === 0}
+              title={
+                globalStats.ownedUniqueCount === 0
+                  ? 'Añade al menos 1 carta antes de exportar'
+                  : 'Descargar copia de seguridad en JSON'
+              }
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              disabled={isImporting}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              Importar
+            </button>
+            <button
+              type="button"
+              onClick={reloadCollection}
+              disabled={isLoading || isImporting}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+            >
+              {isLoading ? 'Sincronizando...' : '↻ Sincronizar'}
+            </button>
+          </div>
         </div>
 
-        {/* Métricas globales */}
+        {/* Métricas dinámicas sobre las cartas filtradas en FilterBar */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/70 p-3.5 space-y-2">
             <div className="flex items-baseline justify-between">
               <span className="text-xs uppercase tracking-wider text-slate-400">
-                Cartas únicas
+                {hasActiveCatalogFilters
+                  ? 'Cartas únicas (filtro)'
+                  : 'Cartas únicas'}
               </span>
               <span className="text-sm font-bold text-blue-400">
-                {stats.completionPercent}%
+                {filteredStats.completionPercent}%
               </span>
             </div>
             <p className="text-xl font-bold text-white">
-              {stats.ownedUniqueCount}{' '}
+              {filteredStats.ownedUniqueCount}{' '}
               <span className="text-sm font-normal text-slate-400">
-                / {stats.totalCardsCount}
+                / {filteredStats.totalCardsCount}
               </span>
             </p>
             <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
               <div
                 className="h-full bg-blue-500 transition-all duration-300"
-                style={{ width: `${stats.completionPercent}%` }}
+                style={{ width: `${filteredStats.completionPercent}%` }}
               />
             </div>
           </div>
 
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/70 p-3.5 flex flex-col justify-between">
             <span className="text-xs uppercase tracking-wider text-slate-400">
-              Copias totales
+              {hasActiveCatalogFilters
+                ? 'Copias totales (filtro)'
+                : 'Copias totales'}
             </span>
             <p className="text-2xl font-bold text-white mt-1">
-              {stats.totalCopiesCount}
+              {filteredStats.totalCopiesCount}
             </p>
             <p className="text-xs text-slate-400 mt-1">
-              Unidades registradas en tu binder
+              Unidades en propiedad en esta selección
             </p>
           </div>
 
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/70 p-3.5 flex flex-col justify-between">
             <span className="text-xs uppercase tracking-wider text-slate-400">
-              Playsets completos (4+)
+              {hasActiveCatalogFilters
+                ? 'Playsets 4+ (filtro)'
+                : 'Playsets completos (4+)'}
             </span>
             <p className="text-2xl font-bold text-emerald-400 mt-1">
-              {stats.playsetsCount}
+              {filteredStats.playsetsCount}
             </p>
             <p className="text-xs text-slate-400 mt-1">
               Cartas con 4 o más copias listas para mazo
@@ -389,45 +510,93 @@ function CollectionView({
           </div>
         </div>
 
-        {/* Desglose por expansión */}
-        {stats.setProgress.length > 0 && (
-          <div className="pt-2 border-t border-slate-700/70 space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Progreso por expansión
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {stats.setProgress.map((setItem) => (
-                <div
-                  key={setItem.setCode}
-                  className="rounded-lg bg-slate-900/70 border border-slate-700/60 p-3 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-slate-100 truncate">
-                      {setItem.setName
-                        ? `${setItem.setCode} — ${setItem.setName}`
-                        : setItem.setCode}
-                    </span>
-                    <span className="font-bold text-blue-300 shrink-0">
-                      {setItem.percent}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        setItem.percent === 100
-                          ? 'bg-emerald-500'
-                          : 'bg-blue-500'
-                      }`}
-                      style={{ width: `${setItem.percent}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    {setItem.ownedUnique} / {setItem.totalCards} únicas ·{' '}
-                    {setItem.playsets} playsets · {setItem.totalCopies} copias
-                  </p>
-                </div>
-              ))}
+        {/* Bloque compacto y colapsable de Progreso por expansión */}
+        {globalStats.setProgress.length > 0 && (
+          <div className="pt-2 border-t border-slate-700/70 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 min-w-0">
+                <span className="font-semibold text-white">
+                  Expansiones ({globalStats.setProgress.length})
+                </span>
+                {activeSetSummary ? (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-950/80 border border-blue-700/60 text-blue-200 truncate">
+                    Filtro activo: {activeSetSummary.setCode} (
+                    {activeSetSummary.ownedUnique}/{activeSetSummary.totalCards}{' '}
+                    · {activeSetSummary.percent}%)
+                  </span>
+                ) : (
+                  <span className="text-slate-400">
+                    Despliega para ver el detalle o filtrar por expansión
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSetsExpanded((prev) => !prev)}
+                aria-expanded={setsExpanded}
+                className="self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 transition-colors cursor-pointer shrink-0"
+              >
+                {setsExpanded
+                  ? 'Ocultar progreso por expansión ▲'
+                  : 'Ver progreso por expansión ▼'}
+              </button>
             </div>
+
+            {setsExpanded && (
+              <div className="max-h-64 overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {globalStats.setProgress.map((setItem) => {
+                  const isSelectedSet = activeSetCode === setItem.setCode;
+                  return (
+                    <button
+                      key={setItem.setCode}
+                      type="button"
+                      onClick={() => handleToggleSetCard(setItem.setCode)}
+                      title={
+                        isSelectedSet
+                          ? `Quitar filtro de ${setItem.setCode}`
+                          : `Filtrar por ${setItem.setCode}`
+                      }
+                      className={`text-left rounded-lg border p-3 space-y-1.5 transition-colors cursor-pointer ${
+                        isSelectedSet
+                          ? 'bg-blue-950/50 border-blue-500 ring-1 ring-blue-500/40'
+                          : 'bg-slate-900/70 border-slate-700/60 hover:border-slate-500'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-100 truncate">
+                          {setItem.setName
+                            ? `${setItem.setCode} — ${setItem.setName}`
+                            : setItem.setCode}
+                        </span>
+                        <span className="font-bold text-blue-300 shrink-0">
+                          {setItem.percent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            setItem.percent === 100
+                              ? 'bg-emerald-500'
+                              : 'bg-blue-500'
+                          }`}
+                          style={{ width: `${setItem.percent}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                        <span>
+                          {setItem.ownedUnique}/{setItem.totalCards} únicas ·{' '}
+                          {setItem.playsets} playsets
+                        </span>
+                        <span className="text-blue-400 font-medium">
+                          {isSelectedSet ? 'Filtrado ✕' : 'Filtrar'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -493,13 +662,16 @@ function CollectionView({
         </div>
 
         <p className="text-xs text-slate-400">
-          Mostrando <span className="font-semibold text-white">{visibleCards.length}</span>{' '}
+          Mostrando{' '}
+          <span className="font-semibold text-white">
+            {visibleCards.length}
+          </span>{' '}
           {visibleCards.length === 1 ? 'carta' : 'cartas'} en el binder
         </p>
       </div>
 
       {/* Grid del Binder */}
-      {isLoading && stats.totalCopiesCount === 0 ? (
+      {isLoading && globalStats.totalCopiesCount === 0 ? (
         <p className="text-center text-slate-400 py-10">
           Cargando tu colección desde MySQL...
         </p>
@@ -542,6 +714,15 @@ function CollectionView({
             />
           ))}
         </div>
+      )}
+
+      {importModalOpen && (
+        <CollectionImportModal
+          catalogCards={allCards}
+          isImporting={isImporting}
+          onImport={importCollection}
+          onClose={() => setImportModalOpen(false)}
+        />
       )}
     </div>
   );

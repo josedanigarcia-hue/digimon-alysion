@@ -1,5 +1,9 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { fetchCollection, updateCardQuantity } from '../services/collectionApi';
+import {
+  fetchCollection,
+  updateCardQuantity,
+  importCollection as importCollectionRequest,
+} from '../services/collectionApi';
 
 export const MIN_COLLECTION_QTY = 0;
 export const MAX_COLLECTION_QTY = 999;
@@ -30,13 +34,15 @@ export function useCollection(
 ) {
   const [quantitiesByCardId, setQuantitiesByCardId] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Referencias para debounce por carta, rollback al último valor confirmado e invalidación de sesión
+  // Referencias para debounce por carta, rollback, invalidación de sesión y barrera de importación
   const timersRef = useRef(new Map());
   const confirmedQuantitiesRef = useRef({});
   const requestVersionRef = useRef(new Map());
   const sessionGenerationRef = useRef(0);
+  const mutationEpochRef = useRef(0);
 
   const clearAllTimers = useCallback(() => {
     for (const timerId of timersRef.current.values()) {
@@ -48,12 +54,14 @@ export function useCollection(
   // Limpia timers, refs e invalida cualquier petición en vuelo (usado en logout y 401)
   const resetCollection = useCallback(() => {
     sessionGenerationRef.current += 1;
+    mutationEpochRef.current += 1;
     clearAllTimers();
     confirmedQuantitiesRef.current = {};
     requestVersionRef.current.clear();
     setQuantitiesByCardId({});
     setError(null);
     setIsLoading(false);
+    setIsImporting(false);
   }, [clearAllTimers]);
 
   // Limpieza garantizada al desmontar
@@ -61,6 +69,7 @@ export function useCollection(
     const timersMap = timersRef.current;
     return () => {
       sessionGenerationRef.current += 1;
+      mutationEpochRef.current += 1;
       for (const timerId of timersMap.values()) {
         window.clearTimeout(timerId);
       }
@@ -85,6 +94,7 @@ export function useCollection(
       if (generation !== sessionGenerationRef.current) return;
 
       clearAllTimers();
+      mutationEpochRef.current += 1;
       requestVersionRef.current.clear();
       const map = buildQuantitiesMap(items);
       confirmedQuantitiesRef.current = { ...map };
@@ -159,6 +169,7 @@ export function useCollection(
 
       const nextQty = clampQuantity(rawNextQuantity);
       const generation = sessionGenerationRef.current;
+      const epoch = mutationEpochRef.current;
 
       setError(null);
       setQuantitiesByCardId((prev) => {
@@ -184,11 +195,21 @@ export function useCollection(
 
       const timerId = window.setTimeout(async () => {
         timersRef.current.delete(cardId);
-        if (generation !== sessionGenerationRef.current) return;
+        if (
+          generation !== sessionGenerationRef.current ||
+          epoch !== mutationEpochRef.current
+        ) {
+          return;
+        }
 
         try {
           const response = await updateCardQuantity(cardId, nextQty);
-          if (generation !== sessionGenerationRef.current) return;
+          if (
+            generation !== sessionGenerationRef.current ||
+            epoch !== mutationEpochRef.current
+          ) {
+            return;
+          }
 
           const latestVersion = requestVersionRef.current.get(cardId);
           if (nextVersion !== latestVersion) return;
@@ -212,7 +233,12 @@ export function useCollection(
             return next;
           });
         } catch (err) {
-          if (generation !== sessionGenerationRef.current) return;
+          if (
+            generation !== sessionGenerationRef.current ||
+            epoch !== mutationEpochRef.current
+          ) {
+            return;
+          }
 
           if (err.status === 401) {
             handleUnauthorized();
@@ -242,6 +268,53 @@ export function useCollection(
       timersRef.current.set(cardId, timerId);
     },
     [isAuthenticated, handleUnauthorized]
+  );
+
+  // Importación masiva: cancela debounces pendientes e invalida cualquier PUT en vuelo
+  const importCollection = useCallback(
+    async (mode, items) => {
+      if (!isAuthenticated) {
+        throw new Error('Debes iniciar sesión para importar tu colección.');
+      }
+
+      clearAllTimers();
+      mutationEpochRef.current += 1;
+      requestVersionRef.current.clear();
+
+      const generation = sessionGenerationRef.current;
+      const importEpoch = mutationEpochRef.current;
+
+      setIsImporting(true);
+      setError(null);
+
+      try {
+        const response = await importCollectionRequest(mode, items);
+        if (
+          generation !== sessionGenerationRef.current ||
+          importEpoch !== mutationEpochRef.current
+        ) {
+          return response;
+        }
+
+        const nextMap = buildQuantitiesMap(response?.collection);
+        confirmedQuantitiesRef.current = { ...nextMap };
+        setQuantitiesByCardId(nextMap);
+        return response;
+      } catch (err) {
+        if (generation !== sessionGenerationRef.current) {
+          throw err;
+        }
+        if (err.status === 401) {
+          handleUnauthorized();
+        }
+        throw err;
+      } finally {
+        if (generation === sessionGenerationRef.current) {
+          setIsImporting(false);
+        }
+      }
+    },
+    [isAuthenticated, clearAllTimers, handleUnauthorized]
   );
 
   // Estadísticas globales y progreso por set
@@ -313,10 +386,12 @@ export function useCollection(
   return {
     quantitiesByCardId,
     isLoading,
+    isImporting,
     error,
     stats,
     getOwnedQuantity,
     setCardQuantity,
+    importCollection,
     reloadCollection,
     resetCollection,
     dismissError,

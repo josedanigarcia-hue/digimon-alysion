@@ -1,8 +1,9 @@
 const COLLECTION_API_URL = 'http://localhost:8080/api/collection';
 
-function createApiError(message, status = 0) {
+function createApiError(message, status = 0, fieldErrors = null) {
   const error = new Error(message);
   error.status = status;
+  error.fieldErrors = fieldErrors;
   return error;
 }
 
@@ -39,11 +40,13 @@ async function requestCollectionJson(url, options = {}) {
   }
 
   if (!response.ok) {
+    const fieldErrors =
+      data && data.errors && typeof data.errors === 'object' ? data.errors : null;
     const serverMessage =
       data && typeof data.message === 'string' && data.message.trim()
         ? data.message
         : `Error HTTP ${response.status} al comunicarse con /api/collection.`;
-    throw createApiError(serverMessage, response.status);
+    throw createApiError(serverMessage, response.status, fieldErrors);
   }
 
   return data;
@@ -63,5 +66,12 @@ export function updateCardQuantity(cardId, quantity) {
 export function removeCardFromCollection(cardId) {
   return requestCollectionJson(`${COLLECTION_API_URL}/${cardId}`, {
     method: 'DELETE',
+  });
+}
+
+export function importCollection(mode, items) {
+  return requestCollectionJson(`${COLLECTION_API_URL}/import`, {
+    method: 'POST',
+    body: JSON.stringify({ mode, items }),
   });
 }
