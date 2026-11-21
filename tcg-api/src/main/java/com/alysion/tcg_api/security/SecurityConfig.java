@@ -88,6 +88,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/cards/**").permitAll()
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/public/decks",
+                                "/api/public/decks/*"
+                        ).permitAll()
+                        .requestMatchers("/api/public/decks/**").authenticated()
+                        .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
                                 "/api/auth/login",

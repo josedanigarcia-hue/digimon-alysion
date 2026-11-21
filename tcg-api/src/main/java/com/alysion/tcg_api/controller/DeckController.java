@@ -2,8 +2,10 @@ package com.alysion.tcg_api.controller;
 
 import com.alysion.tcg_api.dto.DeckRequestDTO;
 import com.alysion.tcg_api.dto.DeckResponseDTO;
+import com.alysion.tcg_api.dto.DeckVisibilityRequestDTO;
 import com.alysion.tcg_api.security.AuthenticatedUser;
 import com.alysion.tcg_api.service.DeckService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +54,16 @@ public class DeckController {
             @RequestBody DeckRequestDTO request,
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
         return deckService.updateDeck(id, request, currentUser.id());
+    }
+
+    // PUT http://localhost:8080/api/decks/{id}/visibility
+    @PutMapping("/{id}/visibility")
+    public DeckResponseDTO updateDeckVisibility(
+            @PathVariable Integer id,
+            @Valid @RequestBody DeckVisibilityRequestDTO request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return deckService.updateDeckVisibility(id, request.isPublic(), currentUser.id());
     }
 
     // DELETE http://localhost:8080/api/decks/{id}

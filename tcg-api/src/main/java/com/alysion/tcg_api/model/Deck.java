@@ -29,6 +29,9 @@ public class Deck {
     @Column(name = "is_public", nullable = false)
     private Boolean isPublic = false;
 
+    @Column(name = "share_code", nullable = false, unique = true, length = 32)
+    private String shareCode;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

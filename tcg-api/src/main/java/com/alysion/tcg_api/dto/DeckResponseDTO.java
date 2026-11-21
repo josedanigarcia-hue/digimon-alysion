@@ -9,11 +9,17 @@ public record DeckResponseDTO(
         Integer userId,
         String name,
         Boolean isPublic,
+        String shareCode,
+        long voteCount,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         List<DeckCardResponseDTO> cards
 ) {
     public static DeckResponseDTO from(Deck deck) {
+        return from(deck, 0L);
+    }
+
+    public static DeckResponseDTO from(Deck deck, long voteCount) {
         List<DeckCardResponseDTO> cardItems = deck.getDeckCards() == null
                 ? List.of()
                 : deck.getDeckCards()
@@ -26,6 +32,8 @@ public record DeckResponseDTO(
                 deck.getUser() != null ? deck.getUser().getId() : null,
                 deck.getName(),
                 deck.getIsPublic(),
+                deck.getShareCode(),
+                voteCount,
                 deck.getCreatedAt(),
                 deck.getUpdatedAt(),
                 cardItems

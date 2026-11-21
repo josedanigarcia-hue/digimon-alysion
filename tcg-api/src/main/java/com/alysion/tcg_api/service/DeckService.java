@@ -11,11 +11,14 @@ import com.alysion.tcg_api.model.DeckCard;
 import com.alysion.tcg_api.model.User;
 import com.alysion.tcg_api.repository.CardRepository;
 import com.alysion.tcg_api.repository.DeckRepository;
+import com.alysion.tcg_api.repository.DeckVoteRepository;
 import com.alysion.tcg_api.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,9 +32,16 @@ public class DeckService {
     private static final int MAX_COPIES_PER_CARD_NUMBER = 4;
     private static final int MAX_DIGI_EGGS = 5;
     private static final int MAX_MAIN_DECK = 50;
+    private static final int SHARE_CODE_BYTES = 12; // 12 bytes -> 16 caracteres Base64 URL-safe
+    private static final int MAX_SHARE_CODE_RETRIES = 5;
+
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Autowired
     private DeckRepository deckRepository;
+
+    @Autowired
+    private DeckVoteRepository deckVoteRepository;
 
     @Autowired
     private CardRepository cardRepository;
@@ -42,25 +52,50 @@ public class DeckService {
     private record ValidatedCardEntry(Card card, int quantity) {
     }
 
-    @Transactional(readOnly = true)
+    public String generateUniqueShareCode() {
+        byte[] randomBytes = new byte[SHARE_CODE_BYTES];
+        for (int attempt = 0; attempt < MAX_SHARE_CODE_RETRIES; attempt++) {
+            secureRandom.nextBytes(randomBytes);
+            String candidate = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+            if (!deckRepository.existsByShareCode(candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("No se pudo generar un shareCode único tras varios intentos.");
+    }
 
+    @Transactional(readOnly = true)
     public List<DeckResponseDTO> getAllDecks(Integer userId) {
-        return deckRepository.findByUserIdOrderByUpdatedAtDesc(userId)
+        List<Deck> decks = deckRepository.findByUserIdOrderByUpdatedAtDesc(userId);
+        if (decks.isEmpty()) {
+            return List.of();
+        }
+
+        List<Integer> deckIds = decks.stream()
+                .map(Deck::getId)
+                .toList();
+
+        Map<Integer, Long> voteCountsByDeckId = deckVoteRepository.countVotesByDeckIds(deckIds)
                 .stream()
-                .map(DeckResponseDTO::from)
+                .collect(Collectors.toMap(
+                        DeckVoteRepository.DeckVoteCountProjection::getDeckId,
+                        DeckVoteRepository.DeckVoteCountProjection::getVoteCount
+                ));
+
+        return decks.stream()
+                .map(deck -> DeckResponseDTO.from(deck, voteCountsByDeckId.getOrDefault(deck.getId(), 0L)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-
     public DeckResponseDTO getDeckById(Integer id, Integer userId) {
         Deck deck = deckRepository.findDetailedByIdAndUserId(id, userId)
                 .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
-        return DeckResponseDTO.from(deck);
+        long voteCount = deckVoteRepository.countByIdDeckId(deck.getId());
+        return DeckResponseDTO.from(deck, voteCount);
     }
 
     @Transactional
-
     public DeckResponseDTO createDeck(DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
@@ -72,6 +107,7 @@ public class DeckService {
         deck.setUser(owner);
         deck.setName(normalizedName);
         deck.setIsPublic(Boolean.TRUE.equals(request.isPublic()));
+        deck.setShareCode(generateUniqueShareCode());
 
         // Guardamos primero el Deck para obtener su id AUTO_INCREMENT antes de enlazar
         // la PK compuesta de deck_cards
@@ -83,11 +119,10 @@ public class DeckService {
         }
 
         Deck savedDeck = deckRepository.save(persistedDeck);
-        return DeckResponseDTO.from(savedDeck);
+        return DeckResponseDTO.from(savedDeck, 0L);
     }
 
     @Transactional
-
     public DeckResponseDTO updateDeck(Integer id, DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
@@ -125,7 +160,20 @@ public class DeckService {
         }
 
         Deck updatedDeck = deckRepository.save(deck);
-        return DeckResponseDTO.from(updatedDeck);
+        long voteCount = deckVoteRepository.countByIdDeckId(updatedDeck.getId());
+        return DeckResponseDTO.from(updatedDeck, voteCount);
+    }
+
+    @Transactional
+    public DeckResponseDTO updateDeckVisibility(Integer id, Boolean isPublic, Integer userId) {
+        Deck deck = deckRepository.findDetailedByIdAndUserId(id, userId)
+                .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
+
+        deck.setIsPublic(Boolean.TRUE.equals(isPublic));
+        deck.setUpdatedAt(LocalDateTime.now());
+        Deck updatedDeck = deckRepository.save(deck);
+        long voteCount = deckVoteRepository.countByIdDeckId(updatedDeck.getId());
+        return DeckResponseDTO.from(updatedDeck, voteCount);
     }
 
     @Transactional
