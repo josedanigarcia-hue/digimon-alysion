@@ -83,6 +83,7 @@ function DeckEntryRow({
 }
 
 function DeckPanel({
+  isAuthenticated,
   activeDeck,
   savedDecks,
   eggEntries,
@@ -99,6 +100,7 @@ function DeckPanel({
   onDismissError,
   onDismissFeedback,
   onReloadDecks,
+  onOpenAuthModal,
   canAddCard,
   getDeckCounts,
   onAddCard,
@@ -168,13 +170,16 @@ function DeckPanel({
               Nombre del mazo
             </label>
             <span
-              className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
-                activeDeck.id != null
+              className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${activeDeck.id != null
                   ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
                   : 'bg-slate-900 text-slate-400 border-slate-700'
-              }`}
+                }`}
             >
-              {activeDeck.id != null ? `MySQL #${activeDeck.id}` : 'Sin guardar'}
+              {activeDeck.id != null
+                ? `Guardado #${activeDeck.id}`
+                : isAuthenticated
+                  ? 'Sin guardar'
+                  : 'Borrador local'}
             </span>
           </div>
           <input
@@ -251,9 +256,8 @@ function DeckPanel({
         {feedback && (
           <div
             role="status"
-            className={`flex items-start justify-between gap-2 px-3 py-2 rounded-lg border text-xs ${
-              FEEDBACK_STYLES[feedback.type] ?? FEEDBACK_STYLES.info
-            }`}
+            className={`flex items-start justify-between gap-2 px-3 py-2 rounded-lg border text-xs ${FEEDBACK_STYLES[feedback.type] ?? FEEDBACK_STYLES.info
+              }`}
           >
             <span>{feedback.message}</span>
             <button
@@ -289,22 +293,20 @@ function DeckPanel({
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-slate-400">Main Deck</span>
                 <span
-                  className={`font-bold ${
-                    mainCount === MAX_MAIN_CARDS
+                  className={`font-bold ${mainCount === MAX_MAIN_CARDS
                       ? 'text-emerald-400'
                       : 'text-slate-100'
-                  }`}
+                    }`}
                 >
                   {mainCount}/{MAX_MAIN_CARDS}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-200 ${
-                    mainCount === MAX_MAIN_CARDS
+                  className={`h-full transition-all duration-200 ${mainCount === MAX_MAIN_CARDS
                       ? 'bg-emerald-500'
                       : 'bg-blue-500'
-                  }`}
+                    }`}
                   style={{ width: `${mainProgress}%` }}
                 />
               </div>
@@ -312,11 +314,10 @@ function DeckPanel({
           </div>
 
           <div
-            className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border text-center ${
-              isDeckValid
+            className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border text-center ${isDeckValid
                 ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-300'
                 : 'bg-amber-950/40 border-amber-700/50 text-amber-200'
-            }`}
+              }`}
           >
             {isDeckValid
               ? '✓ Mazo válido y listo para jugar'
@@ -406,85 +407,110 @@ function DeckPanel({
               onClick={() => setSavedOpen((prev) => !prev)}
               className="flex-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer"
             >
-              <span>Mazos guardados ({savedDecks.length})</span>
+              <span>
+                Mazos guardados{isAuthenticated ? ` (${savedDecks.length})` : ''}
+              </span>
               <span>{savedOpen ? '▲' : '▼'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onReloadDecks}
-              disabled={isLoadingDecks}
-              title="Recargar mazos desde MySQL"
-              aria-label="Recargar mazos desde MySQL"
-              className="px-2 py-0.5 rounded text-xs text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
-            >
-              ↻
-            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={onReloadDecks}
+                disabled={isLoadingDecks}
+                title="Recargar mazos desde MySQL"
+                aria-label="Recargar mazos desde MySQL"
+                className="px-2 py-0.5 rounded text-xs text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                ↻
+              </button>
+            )}
           </div>
 
           {savedOpen && (
             <div className="mt-2.5 space-y-2 max-h-48 overflow-y-auto pr-0.5">
-              {isLoadingDecks ? (
-                <p className="text-xs text-slate-400 italic">
-                  Cargando mazos desde MySQL...
+                {!isAuthenticated ? (
+              <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 space-y-2.5">
+                <p className="leading-relaxed">
+                  Inicia sesión para guardar tus mazos en tu cuenta y acceder a ellos desde cualquier sesión.
                 </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuthModal('login')}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors cursor-pointer"
+                  >
+                    Iniciar sesión
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuthModal('register')}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-medium transition-colors cursor-pointer"
+                  >
+                    Crear cuenta
+                  </button>
+                </div>
+              </div>
+              ) : isLoadingDecks ? (
+              <p className="text-xs text-slate-400 italic">
+                Cargando mazos desde MySQL...
+              </p>
               ) : savedDecks.length === 0 ? (
-                <p className="text-xs text-slate-500 italic">
-                  Todavía no hay mazos guardados en la base de datos.
-                </p>
+              <p className="text-xs text-slate-500 italic">
+                Todavía no hay mazos guardados en tu cuenta.
+              </p>
               ) : (
                 savedDecks.map((deck) => {
                   const counts = getDeckCounts(deck);
-                  const isCurrent = deck.id === activeDeck.id;
-                  const isLoadingThis = loadingDeckId === deck.id;
-                  const isDeletingThis = deletingDeckId === deck.id;
-                  const isBusy = isLoadingThis || isDeletingThis || isSaving;
+              const isCurrent = deck.id === activeDeck.id;
+              const isLoadingThis = loadingDeckId === deck.id;
+              const isDeletingThis = deletingDeckId === deck.id;
+              const isBusy = isLoadingThis || isDeletingThis || isSaving;
 
-                  return (
-                    <div
-                      key={deck.id}
-                      className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-                        isCurrent
-                          ? 'bg-blue-950/40 border-blue-600/60'
-                          : 'bg-slate-900/70 border-slate-700/70'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-100 truncate">
-                          {deck.name}
-                          {isCurrent && (
-                            <span className="ml-1.5 text-[10px] uppercase text-blue-400">
-                              (Activo)
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
-                          {counts.eggCount}/{MAX_EGG_CARDS}
-                        </p>
-                      </div>
+              return (
+              <div
+                key={deck.id}
+                className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${isCurrent
+                    ? 'bg-blue-950/40 border-blue-600/60'
+                    : 'bg-slate-900/70 border-slate-700/70'
+                  }`}
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-100 truncate">
+                    {deck.name}
+                    {isCurrent && (
+                      <span className="ml-1.5 text-[10px] uppercase text-blue-400">
+                        (Activo)
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
+                    {counts.eggCount}/{MAX_EGG_CARDS}
+                  </p>
+                </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onLoadDeck(deck.id)}
-                          disabled={isBusy}
-                          className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                          {isLoadingThis ? '...' : 'Cargar'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteSavedDeck(deck.id)}
-                          disabled={isBusy}
-                          aria-label={`Borrar mazo ${deck.name}`}
-                          className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                          {isDeletingThis ? '...' : 'Borrar'}
-                        </button>
-                      </div>
-                    </div>
-                  );
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onLoadDeck(deck.id)}
+                    disabled={isBusy}
+                    className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    {isLoadingThis ? '...' : 'Cargar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSavedDeck(deck.id)}
+                    disabled={isBusy}
+                    aria-label={`Borrar mazo ${deck.name}`}
+                    className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    {isDeletingThis ? '...' : 'Borrar'}
+                  </button>
+                </div>
+              </div>
+              );
                 })
               )}
             </div>

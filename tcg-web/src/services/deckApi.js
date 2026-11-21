@@ -1,19 +1,30 @@
 const DECKS_API_URL = 'http://localhost:8080/api/decks';
 
+function createApiError(message, status = 0) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
 async function requestJson(url, options = {}) {
+  const headers = {
+    Accept: 'application/json',
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...options.headers,
+  };
+
   let response;
   try {
     response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
       ...options,
+      credentials: 'include',
+      headers,
     });
   } catch {
-    throw new Error(
-      'No se pudo conectar con tcg-api en http://localhost:8080. Comprueba que el servidor Spring Boot esté arrancado.'
-    );
+    throw createApiError(
+        'No se pudo conectar con tcg-api en http://localhost:8080. Comprueba que el servidor Spring Boot esté arrancado.',
+        0
+      );
   }
 
   if (response.status === 204) {
@@ -32,7 +43,7 @@ async function requestJson(url, options = {}) {
       data && typeof data.message === 'string' && data.message.trim()
         ? data.message
         : `Error HTTP ${response.status} al comunicarse con /api/decks.`;
-    throw new Error(serverMessage);
+    throw createApiError(serverMessage, response.status);
   }
 
   return data;

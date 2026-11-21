@@ -3,7 +3,9 @@ import FilterBar, { NO_LEVEL_VALUE } from './components/FilterBar';
 import CardDetailModal from './components/CardDetailModal';
 import CardCatalog from './components/CardCatalog';
 import DeckPanel from './components/DeckPanel';
+import AuthModal from './components/AuthModal';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
+import { useAuth } from './context/useAuth';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -32,14 +34,59 @@ function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false)
 }
 
 function App() {
+  const { user, isAuthenticated, isCheckingAuth, logout, clearSession } = useAuth();
+
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [viewMode, setViewMode] = useState('gallery');
   const [selectedCardId, setSelectedCardId] = useState(null);
+  const [authModalState, setAuthModalState] = useState({
+    open: false,
+    tab: 'login',
+    notice: null,
+  });
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const deckBuilder = useDeckBuilder(cards);
+  const openAuthModal = useCallback((tab = 'login', notice = null) => {
+    setAuthModalState({ open: true, tab, notice });
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalState((prev) => ({ ...prev, open: false, notice: null }));
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    clearSession();
+    openAuthModal(
+      'login',
+      'Tu sesión ha caducado. Inicia sesión de nuevo para guardar tu mazo sin perder las cartas actuales.'
+    );
+  }, [clearSession, openAuthModal]);
+
+  const handleRequireAuth = useCallback(
+    (message) => {
+      openAuthModal('login', message);
+    },
+    [openAuthModal]
+  );
+
+  const deckBuilder = useDeckBuilder(cards, {
+    isAuthenticated,
+    onSessionExpired: handleSessionExpired,
+    onRequireAuth: handleRequireAuth,
+  });
+
+  const handleLogout = useCallback(async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      deckBuilder.resetForLogout();
+      setIsLoggingOut(false);
+    }
+  }, [logout, deckBuilder]);
 
   // Se ejecuta una vez al cargar la página para pedir las cartas a Spring Boot
   useEffect(() => {
@@ -216,46 +263,85 @@ function App() {
           </p>
         </div>
 
-        {/* Selector de modo: Galería / Deck Builder */}
-        <nav
-          aria-label="Modo de vista"
-          className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
-        >
-          <button
-            type="button"
-            onClick={() => setViewMode('gallery')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-              viewMode === 'gallery'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            Galería
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('builder')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
-              viewMode === 'builder'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <span>Deck Builder</span>
-            {totalDeckCards > 0 && (
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
-                  viewMode === 'builder'
-                    ? 'bg-blue-800 text-blue-100'
-                    : 'bg-slate-700 text-blue-300'
-                }`}
-              >
-                {deckBuilder.mainCount}/50
-              </span>
-            )}
-          </button>
-        </nav>
-      </header>
+            {/* Navegación y sesión de usuario */}
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3">
+            <nav
+              aria-label="Modo de vista"
+              className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+            >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('gallery')}
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
+                        ? 'bg-blue-600 text-white shadow'
+                        : 'text-slate-300 hover:text-white'
+                      }`}
+                  >
+                    Galería
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('builder')}
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer ${viewMode === 'builder'
+                        ? 'bg-blue-600 text-white shadow'
+                        : 'text-slate-300 hover:text-white'
+                      }`}
+                  >
+                    <span>Deck Builder</span>
+                    {totalDeckCards > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
+                            ? 'bg-blue-800 text-blue-100'
+                            : 'bg-slate-700 text-blue-300'
+                          }`}
+                      >
+                        {deckBuilder.mainCount}/50
+                      </span>
+                    )}
+                  </button>
+                </nav>
+
+          {/* Controles de cuenta */}
+              <div className="flex items-center gap-2">
+                {isCheckingAuth ? (
+                  <span className="text-xs text-slate-400 px-2">
+                    Verificando sesión...
+                  </span>
+                ) : isAuthenticated ? (
+                  <>
+                    <span className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm font-semibold text-blue-300">
+                      @{user.username}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={isLoggingOut}
+                      className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                      {isLoggingOut ? 'Saliendo...' : 'Cerrar sesión'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('login')}
+                      className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
+                    >
+                      Iniciar sesión
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('register')}
+                      className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+                    >
+                      Registrarse
+                    </button>
+                  </>
+                )}
+    </div>
+        </div >
+      </header >
 
       <FilterBar
         filters={filters}
@@ -281,6 +367,7 @@ function App() {
             {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
             <div className="order-1 lg:order-2 lg:col-span-4">
               <DeckPanel
+                isAuthenticated={isAuthenticated}
                 activeDeck={deckBuilder.activeDeck}
                 savedDecks={deckBuilder.savedDecks}
                 eggEntries={deckBuilder.eggEntries}
@@ -297,6 +384,7 @@ function App() {
                 onDismissError={deckBuilder.dismissError}
                 onDismissFeedback={deckBuilder.dismissFeedback}
                 onReloadDecks={deckBuilder.reloadDecks}
+                onOpenAuthModal={openAuthModal}
                 canAddCard={deckBuilder.canAddCard}
                 getDeckCounts={deckBuilder.getDeckCounts}
                 onAddCard={deckBuilder.addCard}
@@ -365,19 +453,31 @@ function App() {
         )}
       </main>
 
-      {selectedCard && (
-        <CardDetailModal
-          card={selectedCard}
-          onClose={handleCloseModal}
-          onPrev={handlePrevCard}
-          onNext={handleNextCard}
-          hasPrev={hasPrev}
-          hasNext={hasNext}
-          currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
-          totalCount={isSelectedInFiltered ? filteredCards.length : 1}
-        />
-      )}
-    </div>
+  {
+    selectedCard && (
+      <CardDetailModal
+        card={selectedCard}
+        onClose={handleCloseModal}
+        onPrev={handlePrevCard}
+        onNext={handleNextCard}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
+        currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
+        totalCount={isSelectedInFiltered ? filteredCards.length : 1}
+      />
+    )
+  }
+
+  {
+    authModalState.open && (
+      <AuthModal
+        initialTab={authModalState.tab}
+        notice={authModalState.notice}
+        onClose={closeAuthModal}
+      />
+    )
+  }
+    </div >
   );
 }
 
