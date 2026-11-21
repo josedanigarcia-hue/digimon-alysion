@@ -1,5 +1,7 @@
 package com.alysion.tcg_api.controller;
 
+import com.alysion.tcg_api.dto.CollectionImportRequestDTO;
+import com.alysion.tcg_api.dto.CollectionImportResponseDTO;
 import com.alysion.tcg_api.dto.CollectionItemResponseDTO;
 import com.alysion.tcg_api.dto.CollectionUpdateRequestDTO;
 import com.alysion.tcg_api.security.AuthenticatedUser;
@@ -48,5 +50,16 @@ public class CollectionController {
     ) {
         collectionService.deleteCardFromCollection(currentUser.id(), cardId);
         return ResponseEntity.noContent().build();
+    }
+
+    // POST http://localhost:8080/api/collection/import
+    @PostMapping("/import")
+    public ResponseEntity<CollectionImportResponseDTO> importCollection(
+            @Valid @RequestBody CollectionImportRequestDTO request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        CollectionImportResponseDTO result =
+                collectionService.importCollection(currentUser.id(), request);
+        return ResponseEntity.ok(result);
     }
 }
