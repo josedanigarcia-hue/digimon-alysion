@@ -71,6 +71,13 @@ export function updateDeck(deckId, payload) {
   });
 }
 
+export function updateDeckVisibility(deckId, isPublic) {
+  return requestJson(`${DECKS_API_URL}/${deckId}/visibility`, {
+    method: 'PUT',
+    body: JSON.stringify({ isPublic }),
+  });
+}
+
 export function deleteDeck(deckId) {
   return requestJson(`${DECKS_API_URL}/${deckId}`, {
     method: 'DELETE',

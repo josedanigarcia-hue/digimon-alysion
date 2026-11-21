@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
@@ -112,6 +112,7 @@ function DeckPanel({
   isLoadingDecks,
   loadingDeckId,
   isSaving,
+  isUpdatingVisibility,
   deletingDeckId,
   apiError,
   feedback,
@@ -127,6 +128,7 @@ function DeckPanel({
   onDeckNameChange,
   onSaveDeck,
   onSaveDeckAsNew,
+  onToggleDeckVisibility,
   onCreateNewDeck,
   onClearDeck,
   onLoadDeck,
@@ -136,6 +138,37 @@ function DeckPanel({
   const [savedOpen, setSavedOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('list');
   const [overwriteModalOpen, setOverwriteModalOpen] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(null);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyShareLink = async () => {
+    if (!activeDeck.shareCode) return;
+    const shareUrl = `${window.location.origin}/?deck=${encodeURIComponent(
+      activeDeck.shareCode
+    )}`;
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopyFeedback('¡Enlace copiado!');
+    } catch {
+      setCopyFeedback('No se pudo copiar');
+    }
+
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyFeedback(null);
+    }, 2500);
+  };
 
   const savedOriginalDeck = useMemo(
     () =>
@@ -304,6 +337,64 @@ function DeckPanel({
             Vaciar cartas
           </button>
         </div>
+
+        {/* Control de visibilidad Privado / Público y enlace compartible (solo en mazos guardados) */}
+        {isAuthenticated && activeDeck.id != null && (
+          <div className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Visibilidad
+              </span>
+
+              <div
+                role="group"
+                aria-label="Visibilidad del mazo"
+                className="inline-flex rounded-lg bg-slate-950 border border-slate-700 p-0.5"
+              >
+                <button
+                  type="button"
+                  disabled={isUpdatingVisibility || isSaving}
+                  onClick={() => onToggleDeckVisibility?.(false)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
+                    !activeDeck.isPublic
+                      ? 'bg-slate-700 text-white shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Privado
+                </button>
+                <button
+                  type="button"
+                  disabled={isUpdatingVisibility || isSaving}
+                  onClick={() => onToggleDeckVisibility?.(true)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
+                    activeDeck.isPublic
+                      ? 'bg-emerald-600 text-white shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Público
+                </button>
+              </div>
+            </div>
+
+            {activeDeck.isPublic && activeDeck.shareCode && (
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+                <span className="text-[11px] text-emerald-300 truncate">
+                  Visible en Comunidad
+                  {activeDeck.voteCount > 0 ? ` · ♥ ${activeDeck.voteCount}` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-950/70 hover:bg-emerald-800/70 text-emerald-200 border border-emerald-600/60 transition-colors cursor-pointer shrink-0"
+                >
+                  {copyFeedback || 'Copiar enlace'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Error de API / Validación del servidor */}
         {apiError && (
@@ -631,18 +722,31 @@ function DeckPanel({
                   }`}
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-100 truncate">
-                    {deck.name}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="font-semibold text-slate-100 truncate">
+                      {deck.name}
+                    </p>
                     {isCurrent && (
-                      <span className="ml-1.5 text-[10px] uppercase text-blue-400">
+                      <span className="text-[10px] uppercase text-blue-400 shrink-0">
                         (Activo)
                       </span>
                     )}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
-                    {counts.eggCount}/{MAX_EGG_CARDS}
-                  </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                    <p className="text-[11px] text-slate-400">
+                      Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
+                      {counts.eggCount}/{MAX_EGG_CARDS}
+                    </p>
+                    {deck.isPublic ? (
+                      <span className="px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-700/60 text-[10px] font-semibold text-emerald-300">
+                        Público{deck.voteCount > 0 ? ` · ♥ ${deck.voteCount}` : ''}
+                      </span>
+                    ) : (
+                      <span className="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-[10px] font-medium text-slate-400">
+                        Privado
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">

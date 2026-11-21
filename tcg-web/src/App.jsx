@@ -4,6 +4,8 @@ import CardDetailModal from './components/CardDetailModal';
 import CardCatalog from './components/CardCatalog';
 import DeckPanel from './components/DeckPanel';
 import CollectionView from './components/CollectionView';
+import CommunityView from './components/CommunityView';
+import PublicDeckDetailView from './components/PublicDeckDetailView';
 import AuthModal from './components/AuthModal';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
 import { useCollection } from './hooks/useCollection';
@@ -35,12 +37,23 @@ function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false)
   });
 }
 
+function getShareCodeFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('deck');
+  return code && code.trim() ? code.trim() : null;
+}
+
 function App() {
   const { user, isAuthenticated, isCheckingAuth, logout, clearSession } = useAuth();
 
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [viewMode, setViewMode] = useState('gallery');
+  const [selectedShareCode, setSelectedShareCode] = useState(() =>
+    getShareCodeFromUrl()
+  );
+  const [viewMode, setViewMode] = useState(() =>
+    getShareCodeFromUrl() ? 'community' : 'gallery'
+  );
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [authModalState, setAuthModalState] = useState({
     open: false,
@@ -92,6 +105,61 @@ function App() {
   useEffect(() => {
     resetCollectionRef.current = collection.resetCollection;
   }, [collection.resetCollection]);
+
+  // Sincronización con los botones Atrás / Adelante del navegador para ?deck=<shareCode>
+  useEffect(() => {
+    const handlePopState = () => {
+      const urlShareCode = getShareCodeFromUrl();
+      setSelectedShareCode(urlShareCode);
+      if (urlShareCode) {
+        setViewMode('community');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  const clearDeckParamFromUrl = useCallback(() => {
+    if (getShareCodeFromUrl()) {
+      window.history.pushState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  const handleSelectViewMode = useCallback(
+    (nextMode) => {
+      clearDeckParamFromUrl();
+      setSelectedShareCode(null);
+      setViewMode(nextMode);
+    },
+    [clearDeckParamFromUrl]
+  );
+
+  const handleOpenPublicDeck = useCallback((shareCode) => {
+    const encoded = encodeURIComponent(shareCode);
+    const nextUrl = `${window.location.pathname}?deck=${encoded}`;
+    window.history.pushState({ deck: shareCode }, '', nextUrl);
+    setSelectedShareCode(shareCode);
+    setViewMode('community');
+  }, []);
+
+  const handleBackToCommunity = useCallback(() => {
+    clearDeckParamFromUrl();
+    setSelectedShareCode(null);
+    setViewMode('community');
+  }, [clearDeckParamFromUrl]);
+
+  const handleClonedPublicDeck = useCallback(
+    (clonedDto) => {
+      deckBuilder.applyClonedDeck(clonedDto);
+      clearDeckParamFromUrl();
+      setSelectedShareCode(null);
+      setViewMode('builder');
+    },
+    [deckBuilder, clearDeckParamFromUrl]
+  );
 
   const handleLogout = useCallback(async () => {
     setIsLoggingOut(true);
@@ -277,7 +345,9 @@ function App() {
               ? 'Galería de cartas y filtros combinables'
               : viewMode === 'builder'
                 ? 'Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle'
-                : 'Gestor de colección (Binder) · Control de copias y progreso por set'}
+                : viewMode === 'collection'
+                  ? 'Gestor de colección (Binder) · Control de copias y progreso por set'
+                  : 'Comunidad · Explora, vota y clona mazos compartidos'}
           </p>
         </div>
 
@@ -285,11 +355,11 @@ function App() {
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3">
           <nav
             aria-label="Modo de vista"
-            className="inline-flex rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+            className="inline-flex flex-wrap justify-center rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
           >
             <button
               type="button"
-              onClick={() => setViewMode('gallery')}
+              onClick={() => handleSelectViewMode('gallery')}
               className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
                   ? 'bg-blue-600 text-white shadow'
                   : 'text-slate-300 hover:text-white'
@@ -299,7 +369,7 @@ function App() {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('builder')}
+              onClick={() => handleSelectViewMode('builder')}
               className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'builder'
                   ? 'bg-blue-600 text-white shadow'
                   : 'text-slate-300 hover:text-white'
@@ -319,7 +389,7 @@ function App() {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('collection')}
+              onClick={() => handleSelectViewMode('collection')}
               className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'collection'
                   ? 'bg-blue-600 text-white shadow'
                   : 'text-slate-300 hover:text-white'
@@ -336,6 +406,16 @@ function App() {
                   {collection.stats.ownedUniqueCount}/{collection.stats.totalCardsCount}
                 </span>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectViewMode('community')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'community'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              Comunidad
             </button>
           </nav>
 
@@ -381,7 +461,7 @@ function App() {
         </div >
       </header >
 
-      {(viewMode !== 'collection' || isAuthenticated) && (
+      {viewMode !== 'community' && (viewMode !== 'collection' || isAuthenticated) && (
         <FilterBar
           filters={filters}
           options={filterOptions}
@@ -394,7 +474,29 @@ function App() {
       )}
 
       <main className="max-w-7xl mx-auto">
-        {loading ? (
+        {viewMode === 'community' ? (
+          selectedShareCode ? (
+            <PublicDeckDetailView
+              shareCode={selectedShareCode}
+              catalogCards={cards}
+              isAuthenticated={isAuthenticated}
+              isLoadingCollection={collection.isLoading}
+              getOwnedQuantity={collection.getOwnedQuantity}
+              onBackToCommunity={handleBackToCommunity}
+              onInspectCard={handleInspectCard}
+              onClonedDeck={handleClonedPublicDeck}
+              onRequireAuth={handleRequireAuth}
+              onSessionExpired={handleSessionExpired}
+            />
+          ) : (
+            <CommunityView
+              isAuthenticated={isAuthenticated}
+              onSelectDeck={handleOpenPublicDeck}
+              onRequireAuth={handleRequireAuth}
+              onSessionExpired={handleSessionExpired}
+            />
+          )
+        ) : loading ? (
           <p className="text-center text-slate-400 mt-10">
             Cargando cartas desde MySQL...
           </p>
@@ -433,6 +535,7 @@ function App() {
                 isLoadingDecks={deckBuilder.isLoadingDecks}
                 loadingDeckId={deckBuilder.loadingDeckId}
                 isSaving={deckBuilder.isSaving}
+                isUpdatingVisibility={deckBuilder.isUpdatingVisibility}
                 deletingDeckId={deckBuilder.deletingDeckId}
                 apiError={deckBuilder.apiError}
                 feedback={deckBuilder.feedback}
@@ -448,6 +551,7 @@ function App() {
                 onDeckNameChange={deckBuilder.setDeckName}
                 onSaveDeck={deckBuilder.saveDeck}
                 onSaveDeckAsNew={deckBuilder.saveDeckAsNew}
+                onToggleDeckVisibility={deckBuilder.toggleDeckVisibility}
                 onCreateNewDeck={deckBuilder.createNewDeck}
                 onClearDeck={deckBuilder.clearDeck}
                 onLoadDeck={deckBuilder.loadDeck}
