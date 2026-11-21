@@ -18,31 +18,37 @@ function safePercent(part, total) {
   return Math.round((part / total) * 100);
 }
 
-function parseCardColors(rawColor) {
-  if (typeof rawColor !== 'string' || !rawColor.trim()) {
-    return [{ key: 'Colorless', label: 'Sin color' }];
-  }
+function parseCardColors(rawColor, rawColor2) {
+  const inputs = [rawColor, rawColor2].filter(
+    (value) => typeof value === 'string' && value.trim()
+  );
 
-  const parts = rawColor
-    .split(/[/,|]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  if (parts.length === 0) {
+  if (inputs.length === 0) {
     return [{ key: 'Colorless', label: 'Sin color' }];
   }
 
   const seen = new Set();
   const resolved = [];
-  for (const part of parts) {
-    const official = COLOR_LOOKUP[part.toLowerCase()];
-    const normalized = official ?? { key: part, label: part };
-    if (!seen.has(normalized.key)) {
-      seen.add(normalized.key);
-      resolved.push(normalized);
+
+  for (const input of inputs) {
+    const parts = input
+      .split(/[/,|]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    for (const part of parts) {
+      const official = COLOR_LOOKUP[part.toLowerCase()];
+      const normalized = official ?? { key: part, label: part };
+      if (!seen.has(normalized.key)) {
+        seen.add(normalized.key);
+        resolved.push(normalized);
+      }
     }
   }
-  return resolved;
+
+  return resolved.length > 0
+    ? resolved
+    : [{ key: 'Colorless', label: 'Sin color' }];
 }
 
 export function computeDeckStats(entries) {
@@ -108,8 +114,8 @@ export function computeDeckStats(entries) {
       }
     }
 
-    // Colores del Main Deck
-    const cardColors = parseCardColors(card.color);
+    // Colores del Main Deck (soporta color y futuro color2 sin duplicar)
+    const cardColors = parseCardColors(card.color, card.color2);
     for (const colorInfo of cardColors) {
       const existing = colorMap.get(colorInfo.key);
       if (existing) {

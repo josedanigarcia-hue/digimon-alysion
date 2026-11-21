@@ -15,8 +15,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Bulb",
-        "effect": "Inherited Effect [When Attacking] When you attack an opponent's Digimon, this Digimon gets +1000 DP for the turn.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] When you attack an opponent's Digimon, this Digimon gets +1000 DP for the turn.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-001.webp"
     },
     {
@@ -35,8 +35,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Baby Dragon",
-        "effect": "Inherited Effect [Your Turn] While this Digimon has ＜Piercing＞, it gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While this Digimon has ＜Piercing＞, it gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-002.webp"
     },
     {
@@ -55,8 +55,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Amphibian",
-        "effect": "Inherited Effect [When Attacking] [Once Per Turn] If your opponent has a Digimon with no digivolution cards, ＜Draw 1＞ (Draw 1 card from your deck.).",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] [Once Per Turn] If your opponent has a Digimon with no digivolution cards, ＜Draw 1＞ (Draw 1 card from your deck.).",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-003.webp"
     },
     {
@@ -75,8 +75,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Lesser",
-        "effect": "Inherited Effect [Your Turn] While your opponent has 2 or more Digimon with no digivolution cards in play, this Digimon gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While your opponent has 2 or more Digimon with no digivolution cards in play, this Digimon gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-004.webp"
     },
     {
@@ -95,8 +95,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Lesser",
-        "effect": "Inherited Effect [Your Turn] While you have 6 or more security cards, this Digimon gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While you have 6 or more security cards, this Digimon gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-005.webp"
     },
     {
@@ -115,8 +115,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Mini Angel",
-        "effect": "Inherited Effect [When Attacking] If you have 5 or more security cards, ＜Draw 1＞ (Draw 1 card from your deck.).",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] If you have 5 or more security cards, ＜Draw 1＞ (Draw 1 card from your deck.).",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-006.webp"
     },
     {
@@ -135,8 +135,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Bulb",
-        "effect": "Inherited Effect [When Attacking] If you've digivolved this turn, this Digimon gets +1000 DP for the turn.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] If you've digivolved this turn, this Digimon gets +1000 DP for the turn.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-007.webp"
     },
     {
@@ -155,8 +155,8 @@
         "form": "In-Training",
         "attribute": null,
         "traits": "Lesser",
-        "effect": "Inherited Effect [Your Turn] While your opponent has 2 or more suspended Digimon in play, this Digimon gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While your opponent has 2 or more suspended Digimon in play, this Digimon gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-008.webp"
     },
     {
@@ -235,8 +235,8 @@
         "form": "Rookie",
         "attribute": "Vaccine",
         "traits": "Bird",
-        "effect": "Inherited Effect [Your Turn] When this Digimon is blocked, it gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] When this Digimon is blocked, it gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-012.webp"
     },
     {
@@ -295,8 +295,8 @@
         "form": "Champion",
         "attribute": "Vaccine",
         "traits": "Dinosaur",
-        "effect": "Inherited Effect [Your Turn] This Digimon gets +2000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] This Digimon gets +2000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-015.webp"
     },
     {
@@ -595,8 +595,8 @@
         "form": "Rookie",
         "attribute": "Vaccine",
         "traits": "Sea Beast",
-        "effect": "Inherited Effect [On Deletion] Gain 1 memory.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[On Deletion] Gain 1 memory.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-030.webp"
     },
     {
@@ -655,8 +655,8 @@
         "form": "Champion",
         "attribute": "Vaccine",
         "traits": "Sea Animal",
-        "effect": "Inherited Effect [Your Turn] While your opponent has a Digimon with no digivolution cards in play, this Digimon gets +1000 DP.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While your opponent has a Digimon with no digivolution cards in play, this Digimon gets +1000 DP.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-033.webp"
     },
     {
@@ -675,8 +675,8 @@
         "form": "Champion",
         "attribute": "Vaccine",
         "traits": "Sea Beast",
-        "effect": "Inherited Effect [Your Turn] This Digimon can't be blocked by your opponent's Digimon with no digivolution cards.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] This Digimon can't be blocked by your opponent's Digimon with no digivolution cards.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-034.webp"
     },
     {
@@ -975,8 +975,8 @@
         "form": "Rookie",
         "attribute": "Vaccine",
         "traits": "Beast",
-        "effect": "Inherited Effect [Your Turn] When an opponent's Digimon is deleted by dropping to 0 DP, ＜Draw 1＞ (Draw 1 card from your deck.).",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] When an opponent's Digimon is deleted by dropping to 0 DP, ＜Draw 1＞ (Draw 1 card from your deck.).",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-049.webp"
     },
     {
@@ -1315,8 +1315,8 @@
         "form": "Rookie",
         "attribute": "Vaccine",
         "traits": "Insectoid",
-        "effect": "Inherited Effect [When Attacking] Suspend 1 of your opponent's Digimon with 3000 DP or less.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] Suspend 1 of your opponent's Digimon with 3000 DP or less.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-066.webp"
     },
     {
@@ -1355,8 +1355,8 @@
         "form": "Rookie",
         "attribute": "Data",
         "traits": "Machine",
-        "effect": "Inherited Effect [Your Turn] While this Digimon is level 6 or higher, it gains ＜Security A. +1＞ (This Digimon checks 1 additional security card.)",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] While this Digimon is level 6 or higher, it gains ＜Security A. +1＞ (This Digimon checks 1 additional security card.)",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-068.webp"
     },
     {
@@ -1455,8 +1455,8 @@
         "form": "Champion",
         "attribute": "Vaccine",
         "traits": "Insectoid",
-        "effect": "Inherited Effect [Your Turn] This Digimon gets +1000 DP for every suspended Digimon your opponent has.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] This Digimon gets +1000 DP for every suspended Digimon your opponent has.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-073.webp"
     },
     {
@@ -1515,8 +1515,8 @@
         "form": "Ultimate",
         "attribute": "Vaccine",
         "traits": "Insectoid",
-        "effect": "Inherited Effect [When Attacking] If your opponent has has 2 or more suspended Digimon, gain 1 memory.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] If your opponent has has 2 or more suspended Digimon, gain 1 memory.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-076.webp"
     },
     {
@@ -1535,8 +1535,8 @@
         "form": "Ultimate",
         "attribute": "Virus",
         "traits": "Insectoid",
-        "effect": "Inherited Effect [Your Turn] When this Digimon deletes an opponent's Digimon in battle and survives, gain 1 memory.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[Your Turn] When this Digimon deletes an opponent's Digimon in battle and survives, gain 1 memory.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-077.webp"
     },
     {
@@ -1575,8 +1575,8 @@
         "form": "Ultimate",
         "attribute": "Data",
         "traits": "Fairy",
-        "effect": "Inherited Effect [When Attacking] Suspend 1 of your opponent's Digimon without ＜Blocker＞.",
-        "inherited_effect": null,
+        "effect": null,
+        "inherited_effect": "[When Attacking] Suspend 1 of your opponent's Digimon without ＜Blocker＞.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-079.webp"
     },
     {
@@ -1696,7 +1696,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] All of your red Digimon with 4 or more digivolution cards gain ＜Security A. +1＞ (This Digimon checks 1 additional security card.)",
-        "inherited_effect": "Security Effect [Security] Play this card without paying the cost.",
+        "inherited_effect": "[Security] Play this card without paying the cost.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-085.webp"
     },
     {
@@ -1716,7 +1716,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] When you play a blue Digimon, you can suspend this Tamer to trash the bottom digivolution card of 1 of your opponent's Digimon.",
-        "inherited_effect": "Security Effect [Security] Play this card without paying the cost.",
+        "inherited_effect": "[Security] Play this card without paying the cost.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-086.webp"
     },
     {
@@ -1736,7 +1736,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[On Play] Search your security stack, reveal 1 card among it and add it to your hand. If it's a yellow card, ＜Recovery +1 (Deck)＞. Then, shuffle your security stack.",
-        "inherited_effect": "Security Effect [Security] Play this card without paying the cost.",
+        "inherited_effect": "[Security] Play this card without paying the cost.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-087.webp"
     },
     {
@@ -1756,7 +1756,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] If you have a level 5 or higher green Digimon in play, you can suspend this Tamer to reveal the top card of your deck. If that card is a Digimon card, add it to your hand. Otherwise place it at the bottom of your deck.",
-        "inherited_effect": "Security Effect [Security] Play this card without paying the cost.",
+        "inherited_effect": "[Security] Play this card without paying the cost.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-088.webp"
     },
     {
@@ -1776,7 +1776,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Main] If you have a level 5 or higher green Digimon in play, by suspending this Tamer, hatch 1 Digi-Egg card to an empty space in your breeding area, or move 1 level 3 or higher Digimon from your breeding area to your battle area.",
-        "inherited_effect": "Security Effect [Security] Play this card without paying the cost.",
+        "inherited_effect": "[Security] Play this card without paying the cost.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-089.webp"
     },
     {
@@ -1856,7 +1856,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] 1 of your Digimon gets +2000 DP and ＜Security A. +1＞ for the turn. (This Digimon checks 1 additional security card.)",
-        "inherited_effect": "Security Effect [Security] Add this card to the hand.",
+        "inherited_effect": "[Security] Add this card to the hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-093.webp"
     },
     {
@@ -1876,7 +1876,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Delete 1 of your opponent's Digimon with ＜Blocker＞.",
-        "inherited_effect": "Security Effect [Security] Activate this card's [Main] effects.",
+        "inherited_effect": "[Security] Activate this card's [Main] effects.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-094.webp"
     },
     {
@@ -1896,7 +1896,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Unsuspend 1 of your Digimon. Until the end of your opponent's next turn, that Digimon gains ＜Blocker＞ (This Digimon can block in the blocker timing.)",
-        "inherited_effect": "Security Effect [Security] Unsuspend 1 of your Digimon. That Digimon gains ＜Blocker＞ for the turn. (This Digimon can block in the blocker timing..)",
+        "inherited_effect": "[Security] Unsuspend 1 of your Digimon. That Digimon gains ＜Blocker＞ for the turn. (This Digimon can block in the blocker timing..)",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-095.webp"
     },
     {
@@ -1916,7 +1916,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] 1 of your Digimon gets +3000 DP for the turn.",
-        "inherited_effect": "Security Effect [Security] ＜Draw 1＞ (Draw 1 card from your deck.) Then add this card to its owner's hand.",
+        "inherited_effect": "[Security] ＜Draw 1＞ (Draw 1 card from your deck.) Then add this card to its owner's hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-096.webp"
     },
     {
@@ -1936,7 +1936,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] ＜Draw 1＞ (Draw 1 card from your deck.)",
-        "inherited_effect": "Security Effect [Security] ＜Draw 2＞ (Draw 2 cards from your deck.)",
+        "inherited_effect": "[Security] ＜Draw 2＞ (Draw 2 cards from your deck.)",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-097.webp"
     },
     {
@@ -1956,7 +1956,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] 1 of your Digimon gains ＜Jamming＞ for the turn. (This Digimon can't be deleted in battles against Security Digimon.)",
-        "inherited_effect": "Security Effect [Security] Add this card to the hand.",
+        "inherited_effect": "[Security] Add this card to the hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-098.webp"
     },
     {
@@ -1996,7 +1996,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Until the end of your opponent's next turn, their Digimon with no digivolution cards can't attack.",
-        "inherited_effect": "Security Effect [Security] Your opponent's Digimon with no digivolution cards can't attack for the turn.",
+        "inherited_effect": "[Security] Your opponent's Digimon with no digivolution cards can't attack for the turn.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-100.webp"
     },
     {
@@ -2016,7 +2016,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Trash all digivolution cards under all of your opponent's Digimon.",
-        "inherited_effect": "Security Effect [Security] Activate this card's [Main] effects.",
+        "inherited_effect": "[Security] Activate this card's [Main] effects.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-101.webp"
     },
     {
@@ -2036,7 +2036,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] ＜Draw 1＞ (Draw 1 card from your deck.) for every 2 security cards you have.",
-        "inherited_effect": "Security Effect [Security] Activate this card's [Main] effects.",
+        "inherited_effect": "[Security] Activate this card's [Main] effects.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-102.webp"
     },
     {
@@ -2056,7 +2056,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Until the end of your opponent's next turn, 1 of your Digimon gains ＜Blocker＞ (This Digimon can block in the blocker timing.).",
-        "inherited_effect": "Security Effect [Security] ＜Draw 1＞ (Draw 1 card from your deck.) Then, add this card to your hand.",
+        "inherited_effect": "[Security] ＜Draw 1＞ (Draw 1 card from your deck.) Then, add this card to your hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-103.webp"
     },
     {
@@ -2136,7 +2136,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] ＜Recovery +1 (Deck)＞ (Place the top card of your deck on top of your security stack.)",
-        "inherited_effect": "Security Effect [Security] Activate this card's [Main] effects.",
+        "inherited_effect": "[Security] Activate this card's [Main] effects.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-107.webp"
     },
     {
@@ -2156,7 +2156,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] 1 of your Digimon gets +3000 DP for the turn.",
-        "inherited_effect": "Security Effect [Security] Suspend 1 of your opponent's Digimon. Then add this card to its owner's hand.",
+        "inherited_effect": "[Security] Suspend 1 of your opponent's Digimon. Then add this card to its owner's hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-108.webp"
     },
     {
@@ -2196,7 +2196,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Suspend 1 of your opponent's Digimon.",
-        "inherited_effect": "Security Effect [Security] Suspend all of your opponent's Digimon without ＜Blocker＞.",
+        "inherited_effect": "[Security] Suspend all of your opponent's Digimon without ＜Blocker＞.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-110.webp"
     },
     {
@@ -2216,7 +2216,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Suspend 1 of your opponent's Digimon, or 2 of your opponent's Digimon with 5000 DP or less.",
-        "inherited_effect": "Security Effect [Security] Activate this card's [Main] effects.",
+        "inherited_effect": "[Security] Activate this card's [Main] effects.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-111.webp"
     },
     {
@@ -2236,7 +2236,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] 1 of your Digimon gains the following effect for the turn: \"When this Digimon deletes an opponent's Digimon in battle and survives, unsuspend it.\"",
-        "inherited_effect": "Security Effect [Security] Add this card to the hand.",
+        "inherited_effect": "[Security] Add this card to the hand.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-112.webp"
     },
     {
@@ -2256,7 +2256,7 @@
         "attribute": null,
         "traits": null,
         "effect": "[Main] Until the end of your opponent's next turn, 1 of your opponent's Digimon can't attack or block.",
-        "inherited_effect": "Security Effect [Security] Your opponent's Digimon don't unsuspend during their next unsuspend phase.",
+        "inherited_effect": "[Security] Your opponent's Digimon don't unsuspend during their next unsuspend phase.",
         "image_url": "https://images.digimoncard.io/images/cards/BT1-113.webp"
     },
     {

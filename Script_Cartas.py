@@ -1,6 +1,14 @@
 import json
+import re
 import time
 import requests
+
+INHERITED_PREFIX_RE = re.compile(r"^\s*inherited\s+effect\s*:?\s*", re.IGNORECASE)
+SECURITY_PREFIX_RE = re.compile(r"^\s*security\s+effect\s*:?\s*", re.IGNORECASE)
+SPLIT_SECONDARY_BLOCK_RE = re.compile(
+    r"(?:\r?\n)+\s*(inherited|security)\s+effect\s*:?\s*",
+    re.IGNORECASE,
+)
 
 
 def clean_str(value, max_len=None):
@@ -73,6 +81,38 @@ def extract_form(card):
     return None
 
 
+def strip_secondary_prefix(text):
+    """Elimina prefijos redundantes 'Inherited Effect' o 'Security Effect'."""
+    if not text:
+        return None
+    cleaned = INHERITED_PREFIX_RE.sub("", text).strip()
+    cleaned = SECURITY_PREFIX_RE.sub("", cleaned).strip()
+    return cleaned or None
+
+
+def normalize_effects(raw_effect, raw_inherited):
+    """Separa y limpia effect e inherited_effect para cartas con 'Inherited Effect' o 'Security Effect'."""
+    effect = clean_str(raw_effect)
+    inherited = strip_secondary_prefix(clean_str(raw_inherited))
+
+    if effect:
+        if INHERITED_PREFIX_RE.match(effect) or SECURITY_PREFIX_RE.match(effect):
+            extracted = strip_secondary_prefix(effect)
+            if not inherited and extracted:
+                inherited = extracted
+            effect = None
+        else:
+            split_match = SPLIT_SECONDARY_BLOCK_RE.search(effect)
+            if split_match:
+                main_part = clean_str(effect[: split_match.start()])
+                secondary_part = strip_secondary_prefix(effect[split_match.end() :])
+                effect = main_part
+                if not inherited and secondary_part:
+                    inherited = secondary_part
+
+    return effect, inherited
+
+
 def map_card_record(card):
     """Mapea una carta cruda de digimoncard.io al esquema normalizado de alysion_tcg."""
     evolution_level_raw = card.get("evolution_level")
@@ -100,6 +140,11 @@ def map_card_record(card):
         max_len=120,
     )
 
+    effect, inherited_effect = normalize_effects(
+        card.get("main_effect_without_rules") or card.get("main_effect"),
+        card.get("source_effect"),
+    )
+
     return {
         "card_number": clean_str(card.get("card_number"), max_len=32),
         "name": clean_str(card.get("name")),
@@ -116,11 +161,8 @@ def map_card_record(card):
         "form": extract_form(card),
         "attribute": clean_str(card.get("attribute"), max_len=40),
         "traits": traits,
-        # Usamos el efecto limpio sin texto de reglas extra si existe
-        "effect": clean_str(
-            card.get("main_effect_without_rules") or card.get("main_effect")
-        ),
-        "inherited_effect": clean_str(card.get("source_effect")),
+        "effect": effect,
+        "inherited_effect": inherited_effect,
         "image_url": clean_str(card.get("image_url")),
     }
 

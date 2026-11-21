@@ -2,14 +2,41 @@ import { Fragment, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 const COLOR_BADGE_STYLES = {
-  Red: 'bg-red-500/20 text-red-300 border-red-500/40',
-  Blue: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-  Yellow: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
-  Green: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  Black: 'bg-slate-600/40 text-slate-200 border-slate-400/40',
-  Purple: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-  White: 'bg-slate-100/15 text-slate-100 border-slate-300/40',
+  red: 'bg-red-500/20 text-red-300 border-red-500/40',
+  blue: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+  yellow: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+  green: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+  black: 'bg-zinc-700/90 text-slate-100 border-slate-400/70',
+  purple: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+  white: 'bg-slate-100/15 text-slate-100 border-slate-300/40',
 };
+
+const DEFAULT_COLOR_BADGE_STYLE =
+  'bg-slate-700/80 text-slate-200 border-slate-600';
+
+function getColorBadgeStyle(colorName) {
+  if (!colorName) return DEFAULT_COLOR_BADGE_STYLE;
+  return (
+    COLOR_BADGE_STYLES[colorName.trim().toLowerCase()] ??
+    DEFAULT_COLOR_BADGE_STYLE
+  );
+}
+
+function splitMultiValue(rawText) {
+  if (typeof rawText !== 'string' || !rawText.trim()) return [];
+  const seen = new Set();
+  const result = [];
+  for (const part of rawText.split(/[/,]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
 
 const RARITY_BADGE_STYLES = {
   c: 'bg-slate-700/80 text-slate-200 border-slate-600',
@@ -160,24 +187,40 @@ function CardDetailModal({
     };
   }, [onClose, onPrev, onNext, hasPrev, hasNext]);
 
-  const colorStyle =
-    COLOR_BADGE_STYLES[card.color] ??
-    'bg-slate-700/80 text-slate-200 border-slate-600';
+  const primaryColor = card.color?.trim() || '';
+  const secondaryColor =
+    card.color2?.trim() &&
+    card.color2.trim().toLowerCase() !== primaryColor.toLowerCase()
+      ? card.color2.trim()
+      : '';
+
   const rarityKey = (card.rarity ?? '').toLowerCase();
   const rarityStyle =
     RARITY_BADGE_STYLES[rarityKey] ??
     'bg-slate-700/80 text-slate-200 border-slate-600';
 
-  // Solo incluimos estadísticas presentes (!= null para conservar valores 0 como playCost: 0)
-  const stats = [
-    card.level != null && { label: 'Nivel', value: `Lv.${card.level}` },
-    card.playCost != null && { label: 'Coste', value: card.playCost },
-    card.dp != null && { label: 'DP', value: card.dp.toLocaleString('es-ES') },
-  ].filter(Boolean);
+  const evolutionColors = splitMultiValue(card.evolutionColor);
+  const formText = card.form?.trim() || '';
+  const attributeText = card.attribute?.trim() || '';
+  const traitParts = splitMultiValue(card.traits);
+
+  const showBaseRow =
+    card.level != null || card.dp != null || card.playCost != null;
+  const showEvolutionRow =
+    card.evolutionCost != null ||
+    card.evolutionLevel != null ||
+    evolutionColors.length > 0;
+  const showCharacteristicsRow =
+    Boolean(formText) || Boolean(attributeText) || traitParts.length > 0;
 
   const mainEffect = card.effect?.trim() || '';
   const inheritedEffect = card.inheritedEffect?.trim() || '';
-  const isSecurityBox = inheritedEffect.toLowerCase().startsWith('security effect');
+  const lowerInherited = inheritedEffect.toLowerCase();
+  const isSecurityBox =
+    card.cardType === 'Tamer' ||
+    card.cardType === 'Option' ||
+    lowerInherited.startsWith('security effect') ||
+    lowerInherited.startsWith('[security]');
 
   const setLabel = card.setCode
     ? card.setName
@@ -240,13 +283,21 @@ function CardDetailModal({
                 {card.name}
               </h2>
 
-              {/* Badges de Color, Tipo, Rareza y Set */}
+              {/* Badges de Color (primario y secundario), Tipo, Rareza y Set */}
               <div className="mt-3 flex flex-wrap gap-2">
-                {card.color && (
+                {primaryColor && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${colorStyle}`}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${getColorBadgeStyle(primaryColor)}`}
                   >
-                    {card.color}
+                    {primaryColor}
+                  </span>
+                )}
+
+                {secondaryColor && (
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${getColorBadgeStyle(secondaryColor)}`}
+                  >
+                    {secondaryColor}
                   </span>
                 )}
 
@@ -272,30 +323,121 @@ function CardDetailModal({
               </div>
             </div>
 
-            {/* Fila de estadísticas (solo las disponibles) */}
-            {stats.length > 0 && (
-              <div
-                className={`grid gap-3 ${
-                  stats.length === 1
-                    ? 'grid-cols-1 sm:grid-cols-2'
-                    : stats.length === 2
-                      ? 'grid-cols-2'
-                      : 'grid-cols-3'
-                }`}
-              >
-                {stats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-3.5 py-2.5 text-center"
-                  >
-                    <p className="text-xs uppercase tracking-wider text-slate-400">
-                      {stat.label}
-                    </p>
-                    <p className="mt-0.5 text-lg font-bold text-white">
-                      {stat.value}
-                    </p>
+            {/* Cuadrícula inteligente 3x3 de metadatos Digimon TCG */}
+            {(showBaseRow || showEvolutionRow || showCharacteristicsRow) && (
+              <div className="space-y-2.5">
+                {/* 1ª fila: Nivel | DP | Coste de juego */}
+                {showBaseRow && (
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Nivel
+                      </p>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                        {card.level != null ? `Lv.${card.level}` : '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        DP
+                      </p>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                        {card.dp != null
+                          ? card.dp.toLocaleString('es-ES')
+                          : '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Coste de juego
+                      </p>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                        {card.playCost != null ? card.playCost : '—'}
+                      </p>
+                    </div>
                   </div>
-                ))}
+                )}
+
+                {/* 2ª fila (Evolución): Coste de evolución | Nivel de evolución | Color de evolución */}
+                {showEvolutionRow && (
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Coste de evolución
+                      </p>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                        {card.evolutionCost != null ? card.evolutionCost : '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Nivel de evolución
+                      </p>
+                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                        {card.evolutionLevel != null
+                          ? `Lv.${card.evolutionLevel}`
+                          : '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0 flex flex-col justify-center">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Color de evolución
+                      </p>
+                      {evolutionColors.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+                          {evolutionColors.map((evoColor) => (
+                            <span
+                              key={evoColor}
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getColorBadgeStyle(evoColor)}`}
+                            >
+                              {evoColor}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-0.5 text-base sm:text-lg font-bold text-slate-400">
+                          —
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3ª fila (Características): Forma | Atributo | Naturaleza */}
+                {showCharacteristicsRow && (
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Forma
+                      </p>
+                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                        {formText || '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Atributo
+                      </p>
+                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                        {attributeText || '—'}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                        Naturaleza
+                      </p>
+                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                        {traitParts.length > 0 ? traitParts.join(' / ') : '—'}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
