@@ -3,6 +3,7 @@ import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
 import DeckOverwriteModal from './DeckOverwriteModal';
+import TestHandModal from './TestHandModal';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -138,6 +139,7 @@ function DeckPanel({
   const [savedOpen, setSavedOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('list');
   const [overwriteModalOpen, setOverwriteModalOpen] = useState(false);
+  const [testHandOpen, setTestHandOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -521,37 +523,53 @@ function DeckPanel({
           )}
         </div>
 
-        {/* Selector de pestaña: Lista / Estadísticas */}
-        <div
-          role="tablist"
-          aria-label="Vista del mazo activo"
-          className="grid grid-cols-2 rounded-lg bg-slate-900 border border-slate-700/80 p-1"
-        >
+        {/* Selector de pestaña: Lista / Estadísticas + acceso compacto a Probar mano */}
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Vista del mazo activo"
+            className="flex-1 grid grid-cols-2 rounded-lg bg-slate-900 border border-slate-700/80 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'list'}
+              onClick={() => setActiveTab('list')}
+              className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'list'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Lista
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'stats'}
+              onClick={() => setActiveTab('stats')}
+              className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'stats'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Estadísticas
+            </button>
+          </div>
+
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === 'list'}
-            onClick={() => setActiveTab('list')}
-            className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'list'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            onClick={() => setTestHandOpen(true)}
+            disabled={mainCount < 5}
+            title={
+              mainCount < 5
+                ? 'Añade al menos 5 cartas al Main Deck para probar una mano inicial'
+                : 'Simular mano inicial, mulligan y Security'
+            }
+            className="px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/50 disabled:opacity-35 disabled:hover:bg-indigo-600/90 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
           >
-            Lista
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'stats'}
-            onClick={() => setActiveTab('stats')}
-            className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'stats'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Estadísticas
+            Probar mano
           </button>
         </div>
 
@@ -785,6 +803,15 @@ function DeckPanel({
           onCancel={() => setOverwriteModalOpen(false)}
           onSaveAsNew={handleConfirmSaveAsNew}
           onOverwrite={handleConfirmOverwrite}
+        />
+      )}
+
+      {testHandOpen && (
+        <TestHandModal
+          deckName={activeDeck.name}
+          mainEntries={mainEntries}
+          eggEntries={eggEntries}
+          onClose={() => setTestHandOpen(false)}
         />
       )}
     </aside>

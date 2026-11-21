@@ -7,6 +7,7 @@ import {
 } from '../services/publicDeckApi';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
+import TestHandModal from './TestHandModal';
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
@@ -64,6 +65,7 @@ function PublicDeckDetailView({
   const [error, setError] = useState(null);
   const [isVoting, setIsVoting] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
+  const [testHandOpen, setTestHandOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -124,9 +126,15 @@ function PublicDeckDetailView({
     return map;
   }, [catalogCards]);
 
-  const { allEntries, eggEntries, mainGroups, totalCards } = useMemo(() => {
+  const { allEntries, mainEntries, eggEntries, mainGroups, totalCards } = useMemo(() => {
     if (!deck?.cards) {
-      return { allEntries: [], eggEntries: [], mainGroups: [], totalCards: 0 };
+      return {
+        allEntries: [],
+        mainEntries: [],
+        eggEntries: [],
+        mainGroups: [],
+        totalCards: 0,
+      };
     }
 
     const eggs = [];
@@ -174,6 +182,7 @@ function PublicDeckDetailView({
 
     return {
       allEntries: [...eggs, ...main],
+      mainEntries: main,
       eggEntries: eggs,
       mainGroups: [...groupsMap.values()],
       totalCards: total,
@@ -341,6 +350,20 @@ function PublicDeckDetailView({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTestHandOpen(true)}
+              disabled={deck.mainCount < 5}
+              title={
+                deck.mainCount < 5
+                  ? 'Se necesitan al menos 5 cartas en el Main Deck para simular'
+                  : 'Probar mano inicial con este mazo'
+              }
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              Probar mano
+            </button>
+
             <button
               type="button"
               onClick={handleCopyShareLink}
@@ -590,6 +613,15 @@ function PublicDeckDetailView({
           <DeckStatsPanel stats={deckStats} />
         </aside>
       </div>
+
+      {testHandOpen && (
+        <TestHandModal
+          deckName={deck.name}
+          mainEntries={mainEntries}
+          eggEntries={eggEntries}
+          onClose={() => setTestHandOpen(false)}
+        />
+      )}
     </div>
   );
 }

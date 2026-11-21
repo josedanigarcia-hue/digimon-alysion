@@ -129,6 +129,7 @@ function CardDetailModal({
   hasNext,
   currentPosition,
   totalCount,
+  zIndexClass = 'z-50',
 }) {
   // Bloquea el scroll del fondo mientras el modal está montado y lo restaura al cerrar
   useEffect(() => {
@@ -194,7 +195,7 @@ function CardDetailModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/80 backdrop-blur-sm p-4`}
     >
       <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
         {/* Barra superior con código, posición y botón de cierre */}
