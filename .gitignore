@@ -11,3 +11,4 @@ __pycache__/
 tcg-api/src/main/resources/application.properties
 
 *zip
+cookies*.txt
