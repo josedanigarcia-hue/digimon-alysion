@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   MAX_IMPORT_FILE_BYTES,
   parseAndValidateCollectionJson,
@@ -112,7 +113,7 @@ function CollectionImportModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -429,7 +430,8 @@ function CollectionImportModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

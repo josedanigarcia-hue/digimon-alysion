@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
+import DeckOverwriteModal from './DeckOverwriteModal';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -125,6 +126,7 @@ function DeckPanel({
   onInspectCard,
   onDeckNameChange,
   onSaveDeck,
+  onSaveDeckAsNew,
   onCreateNewDeck,
   onClearDeck,
   onLoadDeck,
@@ -133,6 +135,38 @@ function DeckPanel({
   const [mobileOpen, setMobileOpen] = useState(true);
   const [savedOpen, setSavedOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('list');
+  const [overwriteModalOpen, setOverwriteModalOpen] = useState(false);
+
+  const savedOriginalDeck = useMemo(
+    () =>
+      activeDeck.id == null
+        ? null
+        : savedDecks.find((deck) => deck.id === activeDeck.id) ?? null,
+    [activeDeck.id, savedDecks]
+  );
+
+  const originalDeckName = savedOriginalDeck?.name ?? activeDeck.name;
+  const hasNameChanged =
+    savedOriginalDeck != null &&
+    activeDeck.name.trim() !== savedOriginalDeck.name.trim();
+
+  const handleSaveButtonClick = () => {
+    if (isAuthenticated && activeDeck.id != null) {
+      setOverwriteModalOpen(true);
+      return;
+    }
+    onSaveDeck();
+  };
+
+  const handleConfirmOverwrite = async () => {
+    await onSaveDeck();
+    setOverwriteModalOpen(false);
+  };
+
+  const handleConfirmSaveAsNew = async () => {
+    await onSaveDeckAsNew();
+    setOverwriteModalOpen(false);
+  };
 
   // Estadísticas del mazo memoizadas para evitar recálculos ante renders ajenos
   const deckStats = useMemo(
@@ -209,13 +243,13 @@ function DeckPanel({
               Nombre del mazo
             </label>
             <span
-              className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${activeDeck.id != null
-                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${activeDeck.id != null
+                  ? 'bg-amber-950/60 text-amber-300 border-amber-600/60'
                   : 'bg-slate-900 text-slate-400 border-slate-700'
                 }`}
             >
               {activeDeck.id != null
-                ? `Guardado #${activeDeck.id}`
+                ? `Editando #${activeDeck.id}`
                 : isAuthenticated
                   ? 'Sin guardar'
                   : 'Borrador local'}
@@ -230,13 +264,18 @@ function DeckPanel({
             maxLength={100}
             className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
           />
+          {hasNameChanged && (
+            <p className="mt-1 text-[11px] text-amber-300/90 truncate">
+              Editando el mazo guardado &quot;{originalDeckName}&quot;
+            </p>
+          )}
         </div>
 
         {/* Acciones del mazo */}
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={onSaveDeck}
+            onClick={handleSaveButtonClick}
             disabled={isSaving}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
           >
@@ -250,6 +289,7 @@ function DeckPanel({
             type="button"
             onClick={onCreateNewDeck}
             disabled={isSaving}
+            title="Inicia un mazo nuevo desde cero sin modificar los mazos guardados"
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             Nuevo
@@ -258,9 +298,10 @@ function DeckPanel({
             type="button"
             onClick={onClearDeck}
             disabled={totalCards === 0 || isSaving}
+            title="Vacía las cartas del mazo actual sin crear uno nuevo"
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            Limpiar
+            Vaciar cartas
           </button>
         </div>
 
@@ -366,14 +407,25 @@ function DeckPanel({
           {/* Resumen de sinergia con la colección (solo con sesión activa) */}
           {showCollectionCheck && totalCards > 0 && (
             <div
-              className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border text-center ${totalMissingCopies === 0
-                  ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
-                  : 'bg-amber-950/50 border-amber-600/50 text-amber-200'
+              className={`text-xs font-medium px-2.5 py-1.5 rounded-lg border flex items-center justify-center gap-1.5 text-center ${totalMissingCopies === 0
+                  ? 'bg-emerald-950/35 border-emerald-700/50 text-emerald-300'
+                  : 'bg-slate-800/90 border-amber-500/40 text-amber-200'
                 }`}
             >
-              {totalMissingCopies === 0
-                ? '✓ ¡Tienes todas las cartas de este mazo!'
-                : `Te faltan ${totalMissingCopies} ${totalMissingCopies === 1 ? 'carta' : 'cartas'} para completar este mazo`}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="w-3.5 h-3.5 shrink-0 opacity-85"
+                aria-hidden="true"
+              >
+                <path d="M5.127 3.502 5.25 3.5h9.5c.041 0 .082 0 .123.002A2.251 2.251 0 0 0 12.75 2h-5.5a2.25 2.25 0 0 0-2.123 1.502ZM1 10.25A2.25 2.25 0 0 1 3.25 8h13.5A2.25 2.25 0 0 1 19 10.25v5.5A2.25 2.25 0 0 1 16.75 18H3.25A2.25 2.25 0 0 1 1 15.75v-5.5ZM3.25 6.5c-.04 0-.082 0-.123.002A2.25 2.25 0 0 1 5.25 5h9.5c.98 0 1.814.627 2.123 1.502a3.819 3.819 0 0 0-.123-.002H3.25Z" />
+              </svg>
+              <span>
+                {totalMissingCopies === 0
+                  ? `✓ Colección: tienes todas las cartas (${totalCards}/${totalCards})`
+                  : `Colección: te faltan ${totalMissingCopies} de ${totalCards} ${totalCards === 1 ? 'carta' : 'cartas'}`}
+              </span>
             </div>
           )}
         </div>
@@ -620,6 +672,17 @@ function DeckPanel({
           )}
         </div>
       </div>
+
+      {overwriteModalOpen && (
+        <DeckOverwriteModal
+          originalName={originalDeckName}
+          currentName={activeDeck.name}
+          isSaving={isSaving}
+          onCancel={() => setOverwriteModalOpen(false)}
+          onSaveAsNew={handleConfirmSaveAsNew}
+          onOverwrite={handleConfirmOverwrite}
+        />
+      )}
     </aside>
   );
 }

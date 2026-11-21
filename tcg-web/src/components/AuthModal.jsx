@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/useAuth';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9]+$/;
@@ -198,7 +199,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
         : 'border-slate-700 focus:border-blue-500'
     }`;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -459,7 +460,8 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

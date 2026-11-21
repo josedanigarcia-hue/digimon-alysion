@@ -303,12 +303,12 @@ const clearDeck = useCallback(() => {
   showFeedback('info', 'Se han quitado todas las cartas del mazo actual.');
 }, [showFeedback]);
 
-const saveDeck = useCallback(async () => {
+const saveDeck = useCallback(async ({ saveAsNew = false } = {}) => {
   if (!isAuthenticated) {
     onRequireAuth?.(
       'Inicia sesión o crea una cuenta para guardar tu mazo en tu perfil. Tu borrador actual se conservará.'
     );
-    return;
+    return false;
   }
 
   setIsSaving(true);
@@ -330,7 +330,7 @@ const saveDeck = useCallback(async () => {
   };
 
   try {
-    const isUpdating = activeDeck.id != null;
+    const isUpdating = !saveAsNew && activeDeck.id != null;
     const savedDto = isUpdating
       ? await updateDeck(activeDeck.id, payload)
       : await createDeck(payload);
@@ -344,14 +344,18 @@ const saveDeck = useCallback(async () => {
       'success',
       isUpdating
         ? `Mazo "${savedDto.name}" actualizado en MySQL.`
-        : `Mazo "${savedDto.name}" guardado en MySQL.`
+        : saveAsNew
+          ? `Mazo "${savedDto.name}" guardado como mazo nuevo en MySQL.`
+          : `Mazo "${savedDto.name}" guardado en MySQL.`
     );
+    return true;
   } catch (err) {
     if (err.status === 401) {
       handleUnauthorized();
     } else {
       setApiError(err.message || 'No se pudo guardar el mazo.');
     }
+    return false;
   } finally {
     setIsSaving(false);
   }
@@ -363,6 +367,11 @@ const saveDeck = useCallback(async () => {
   showFeedback,
   handleUnauthorized,
 ]);
+
+const saveDeckAsNew = useCallback(
+  () => saveDeck({ saveAsNew: true }),
+  [saveDeck]
+);
 
 const createNewDeck = useCallback(() => {
   setActiveDeck(createEmptyDeck());
@@ -470,6 +479,7 @@ return {
   setDeckName,
   clearDeck,
   saveDeck,
+  saveDeckAsNew,
   createNewDeck,
   loadDeck,
   deleteSavedDeck,

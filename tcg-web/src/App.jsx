@@ -447,6 +447,7 @@ function App() {
                 onInspectCard={handleInspectCard}
                 onDeckNameChange={deckBuilder.setDeckName}
                 onSaveDeck={deckBuilder.saveDeck}
+                onSaveDeckAsNew={deckBuilder.saveDeckAsNew}
                 onCreateNewDeck={deckBuilder.createNewDeck}
                 onClearDeck={deckBuilder.clearDeck}
                 onLoadDeck={deckBuilder.loadDeck}

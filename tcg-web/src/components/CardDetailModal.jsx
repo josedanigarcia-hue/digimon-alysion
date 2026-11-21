@@ -1,4 +1,5 @@
 import { Fragment, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 const COLOR_BADGE_STYLES = {
   Red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -183,7 +184,7 @@ function CardDetailModal({
       : card.setCode
     : null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -346,7 +347,8 @@ function CardDetailModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
