@@ -26,7 +26,6 @@ import java.util.stream.Collectors;
 @Service
 public class DeckService {
 
-    private static final int DEFAULT_USER_ID = 1;
     private static final int MAX_COPIES_PER_CARD_NUMBER = 4;
     private static final int MAX_DIGI_EGGS = 5;
     private static final int MAX_MAIN_DECK = 50;
@@ -44,42 +43,43 @@ public class DeckService {
     }
 
     @Transactional(readOnly = true)
-    public List<DeckResponseDTO> getAllDecks() {
-        return deckRepository.findByUserIdOrderByUpdatedAtDesc(DEFAULT_USER_ID)
+
+    public List<DeckResponseDTO> getAllDecks(Integer userId) {
+        return deckRepository.findByUserIdOrderByUpdatedAtDesc(userId)
                 .stream()
                 .map(DeckResponseDTO::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public DeckResponseDTO getDeckById(Integer id) {
-        Deck deck = deckRepository.findDetailedById(id)
+
+    public DeckResponseDTO getDeckById(Integer id, Integer userId) {
+        Deck deck = deckRepository.findDetailedByIdAndUserId(id, userId)
                 .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
         return DeckResponseDTO.from(deck);
     }
 
     @Transactional
-    public DeckResponseDTO createDeck(DeckRequestDTO request) {
+
+    public DeckResponseDTO createDeck(DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
 
-        User defaultUser = userRepository.findById(DEFAULT_USER_ID)
-                .orElseThrow(() -> new DeckValidationException(
-                        "No existe el usuario por defecto (id=1) en la tabla users. Ejecuta docs/sql/seed_default_user.sql en MySQL."
-                ));
+        User owner = userRepository.findById(userId)
+                .orElseThrow(() -> new DeckValidationException("El usuario autenticado no existe."));
 
         Deck deck = new Deck();
-        deck.setUser(defaultUser);
+        deck.setUser(owner);
         deck.setName(normalizedName);
         deck.setIsPublic(Boolean.TRUE.equals(request.isPublic()));
 
-        // Guardamos primero el Deck para obtener su id AUTO_INCREMENT antes de enlazar la PK compuesta de deck_cards
+        // Guardamos primero el Deck para obtener su id AUTO_INCREMENT antes de enlazar
+        // la PK compuesta de deck_cards
         Deck persistedDeck = deckRepository.save(deck);
 
         for (ValidatedCardEntry entry : validatedCards.values()) {
             persistedDeck.getDeckCards().add(
-                    new DeckCard(persistedDeck, entry.card(), entry.quantity())
-            );
+                    new DeckCard(persistedDeck, entry.card(), entry.quantity()));
         }
 
         Deck savedDeck = deckRepository.save(persistedDeck);
@@ -87,11 +87,12 @@ public class DeckService {
     }
 
     @Transactional
-    public DeckResponseDTO updateDeck(Integer id, DeckRequestDTO request) {
+
+    public DeckResponseDTO updateDeck(Integer id, DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
 
-        Deck deck = deckRepository.findDetailedById(id)
+        Deck deck = deckRepository.findDetailedByIdAndUserId(id, userId)
                 .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
 
         deck.setName(normalizedName);
@@ -128,8 +129,9 @@ public class DeckService {
     }
 
     @Transactional
-    public void deleteDeck(Integer id) {
-        Deck deck = deckRepository.findById(id)
+
+    public void deleteDeck(Integer id, Integer userId) {
+        Deck deck = deckRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
         deckRepository.delete(deck);
     }
@@ -158,8 +160,7 @@ public class DeckService {
             }
             if (item.quantity() == null || item.quantity() <= 0) {
                 throw new DeckValidationException(
-                        "La cantidad de copias para cardId=" + item.cardId() + " debe ser mayor que 0."
-                );
+                        "La cantidad de copias para cardId=" + item.cardId() + " debe ser mayor que 0.");
             }
             quantitiesByCardId.merge(item.cardId(), item.quantity(), Integer::sum);
         }
@@ -179,15 +180,15 @@ public class DeckService {
 
             Card card = cardsById.get(cardId);
             if (card == null) {
-                throw new DeckValidationException("No existe ninguna carta en la base de datos con cardId=" + cardId + ".");
+                throw new DeckValidationException(
+                        "No existe ninguna carta en la base de datos con cardId=" + cardId + ".");
             }
 
             int totalForCardNumber = copiesByCardNumber.merge(card.getCardNumber(), quantity, Integer::sum);
             if (totalForCardNumber > MAX_COPIES_PER_CARD_NUMBER) {
                 throw new DeckValidationException(
                         "Máximo " + MAX_COPIES_PER_CARD_NUMBER + " copias por código de carta: "
-                                + card.getName() + " (" + card.getCardNumber() + ") tiene " + totalForCardNumber + "."
-                );
+                                + card.getName() + " (" + card.getCardNumber() + ") tiene " + totalForCardNumber + ".");
             }
 
             if ("Digi-Egg".equalsIgnoreCase(card.getCardType())) {
@@ -201,14 +202,13 @@ public class DeckService {
 
         if (eggCount > MAX_DIGI_EGGS) {
             throw new DeckValidationException(
-                    "El mazo de Digi-Eggs no puede superar las " + MAX_DIGI_EGGS + " cartas (enviadas: " + eggCount + ")."
-            );
+                    "El mazo de Digi-Eggs no puede superar las " + MAX_DIGI_EGGS + " cartas (enviadas: " + eggCount
+                            + ").");
         }
 
         if (mainCount > MAX_MAIN_DECK) {
             throw new DeckValidationException(
-                    "El Main Deck no puede superar las " + MAX_MAIN_DECK + " cartas (enviadas: " + mainCount + ")."
-            );
+                    "El Main Deck no puede superar las " + MAX_MAIN_DECK + " cartas (enviadas: " + mainCount + ").");
         }
 
         return validated;

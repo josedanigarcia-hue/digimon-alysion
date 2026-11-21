@@ -4,3 +4,13 @@ spring.datasource.username=root
 spring.datasource.password=TU_PASSWORD_AQUI
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
+
+# Seguridad JWT y Cookies
+# Genera tu propia clave aleatoria de 256+ bits en Base64 (ej. openssl rand -base64 32)
+app.jwt.secret=CAMBIA_ESTA_CLAVE_BASE64_DE_AL_MENOS_32_BYTES_EN_TU_LOCAL=
+app.jwt.expiration-ms=86400000
+app.jwt.cookie-name=alysion_token
+app.jwt.cookie-secure=false
+
+# CORS permitido para el frontend
+app.cors.allowed-origins=http://localhost:5173

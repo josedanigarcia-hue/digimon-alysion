@@ -10,9 +10,12 @@ import java.util.Optional;
 @Repository
 public interface DeckRepository extends JpaRepository<Deck, Integer> {
 
-    @EntityGraph(attributePaths = {"user", "deckCards", "deckCards.card"})
+    @EntityGraph(attributePaths = { "user", "deckCards", "deckCards.card" })
     List<Deck> findByUserIdOrderByUpdatedAtDesc(Integer userId);
 
-    @EntityGraph(attributePaths = {"user", "deckCards", "deckCards.card"})
-    Optional<Deck> findDetailedById(Integer id);
+    @EntityGraph(attributePaths = { "user", "deckCards", "deckCards.card" })
+
+    Optional<Deck> findDetailedByIdAndUserId(Integer id, Integer userId);
+
+    Optional<Deck> findByIdAndUserId(Integer id, Integer userId);
 }

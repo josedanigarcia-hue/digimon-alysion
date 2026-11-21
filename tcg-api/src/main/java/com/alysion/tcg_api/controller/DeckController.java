@@ -2,16 +2,17 @@ package com.alysion.tcg_api.controller;
 
 import com.alysion.tcg_api.dto.DeckRequestDTO;
 import com.alysion.tcg_api.dto.DeckResponseDTO;
+import com.alysion.tcg_api.security.AuthenticatedUser;
 import com.alysion.tcg_api.service.DeckService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/decks")
-@CrossOrigin(origins = "*")
 public class DeckController {
 
     @Autowired
@@ -19,33 +20,47 @@ public class DeckController {
 
     // GET http://localhost:8080/api/decks
     @GetMapping
-    public List<DeckResponseDTO> getAllDecks() {
-        return deckService.getAllDecks();
+
+    public List<DeckResponseDTO> getAllDecks(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return deckService.getAllDecks(currentUser.id());
     }
 
     // GET http://localhost:8080/api/decks/{id}
     @GetMapping("/{id}")
-    public DeckResponseDTO getDeckById(@PathVariable Integer id) {
-        return deckService.getDeckById(id);
+
+    public DeckResponseDTO getDeckById(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return deckService.getDeckById(id, currentUser.id());
     }
 
     // POST http://localhost:8080/api/decks
     @PostMapping
-    public ResponseEntity<DeckResponseDTO> createDeck(@RequestBody DeckRequestDTO request) {
-        DeckResponseDTO created = deckService.createDeck(request);
+
+    public ResponseEntity<DeckResponseDTO> createDeck(
+            @RequestBody DeckRequestDTO request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        DeckResponseDTO created = deckService.createDeck(request, currentUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     // PUT http://localhost:8080/api/decks/{id}
     @PutMapping("/{id}")
-    public DeckResponseDTO updateDeck(@PathVariable Integer id, @RequestBody DeckRequestDTO request) {
-        return deckService.updateDeck(id, request);
+
+    public DeckResponseDTO updateDeck(
+            @PathVariable Integer id,
+            @RequestBody DeckRequestDTO request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return deckService.updateDeck(id, request, currentUser.id());
     }
 
     // DELETE http://localhost:8080/api/decks/{id}
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteDeck(@PathVariable Integer id) {
-        deckService.deleteDeck(id);
+
+    public ResponseEntity<Void> deleteDeck(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        deckService.deleteDeck(id, currentUser.id());
         return ResponseEntity.noContent().build();
     }
 }

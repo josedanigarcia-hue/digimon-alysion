@@ -1,0 +1,101 @@
+package com.alysion.tcg_api.security;
+
+import org.springframework.stereotype.Component;
+import java.time.Instant;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+@Component
+public class LoginRateLimiter {
+
+    private static final int MAX_ATTEMPTS_PER_ACCOUNT = 5;
+    private static final int MAX_ATTEMPTS_PER_IP = 25;
+    private static final long WINDOW_MILLIS = 15L * 60L * 1000L; // 15 minutos
+    private static final long CLEANUP_INTERVAL_MILLIS = 5L * 60L * 1000L; // Limpieza cada 5 minutos
+
+    private record AttemptWindow(int count, long windowStartMillis) {
+    }
+
+    private final ConcurrentHashMap<String, AttemptWindow> accountAttempts = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, AttemptWindow> ipAttempts = new ConcurrentHashMap<>();
+    private final AtomicLong lastCleanupMillis = new AtomicLong(0L);
+
+    public boolean isBlocked(String clientIp, String identifier) {
+        long now = Instant.now().toEpochMilli();
+        cleanupExpiredEntriesIfNeeded(now);
+
+        String normalizedIp = normalizeIp(clientIp);
+        String accountKey = buildAccountKey(normalizedIp, identifier);
+
+        return isLimitReached(accountAttempts, accountKey, MAX_ATTEMPTS_PER_ACCOUNT, now)
+                || isLimitReached(ipAttempts, normalizedIp, MAX_ATTEMPTS_PER_IP, now);
+    }
+
+    public void recordFailure(String clientIp, String identifier) {
+        long now = Instant.now().toEpochMilli();
+        cleanupExpiredEntriesIfNeeded(now);
+
+        String normalizedIp = normalizeIp(clientIp);
+        String accountKey = buildAccountKey(normalizedIp, identifier);
+
+        incrementAttempt(accountAttempts, accountKey, now);
+        incrementAttempt(ipAttempts, normalizedIp, now);
+    }
+
+    public void recordSuccess(String clientIp, String identifier) {
+        String normalizedIp = normalizeIp(clientIp);
+        String accountKey = buildAccountKey(normalizedIp, identifier);
+        // Solo reiniciamos el contador específico de la cuenta; el límite global por IP sigue protegiendo frente a spraying
+        accountAttempts.remove(accountKey);
+    }
+
+    private boolean isLimitReached(
+            ConcurrentHashMap<String, AttemptWindow> store,
+            String key,
+            int maxAttempts,
+            long now
+    ) {
+        AttemptWindow window = store.get(key);
+        if (window == null) {
+            return false;
+        }
+        if (now - window.windowStartMillis() >= WINDOW_MILLIS) {
+            store.remove(key, window);
+            return false;
+        }
+        return window.count() >= maxAttempts;
+    }
+
+    private void incrementAttempt(
+            ConcurrentHashMap<String, AttemptWindow> store,
+            String key,
+            long now
+    ) {
+        store.compute(key, (k, existing) -> {
+            if (existing == null || now - existing.windowStartMillis() >= WINDOW_MILLIS) {
+                return new AttemptWindow(1, now);
+            }
+            return new AttemptWindow(existing.count() + 1, existing.windowStartMillis());
+        });
+    }
+
+    private void cleanupExpiredEntriesIfNeeded(long now) {
+        long previous = lastCleanupMillis.get();
+        if (now - previous < CLEANUP_INTERVAL_MILLIS) {
+            return;
+        }
+        if (lastCleanupMillis.compareAndSet(previous, now)) {
+            accountAttempts.entrySet().removeIf(e -> now - e.getValue().windowStartMillis() >= WINDOW_MILLIS);
+            ipAttempts.entrySet().removeIf(e -> now - e.getValue().windowStartMillis() >= WINDOW_MILLIS);
+        }
+    }
+
+    private String normalizeIp(String clientIp) {
+        return (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
+    }
+
+    private String buildAccountKey(String normalizedIp, String identifier) {
+        String normalizedId = (identifier == null) ? "" : identifier.trim().toLowerCase();
+        return normalizedIp + ":" + normalizedId;
+    }
+}
