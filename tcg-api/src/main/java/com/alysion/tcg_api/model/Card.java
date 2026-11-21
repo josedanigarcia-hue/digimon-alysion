@@ -27,6 +27,9 @@ public class Card {
     @Column(nullable = false)
     private String color;
 
+    @Column(name = "color2", length = 32)
+    private String color2;
+
     @Column(name = "card_type", nullable = false)
     private String cardType;
 
@@ -39,6 +42,24 @@ public class Card {
     private Integer playCost;
 
     private Integer dp;
+
+    @Column(name = "evolution_cost")
+    private Integer evolutionCost;
+
+    @Column(name = "evolution_level")
+    private Integer evolutionLevel;
+
+    @Column(name = "evolution_color", length = 64)
+    private String evolutionColor;
+
+    @Column(name = "form", length = 40)
+    private String form;
+
+    @Column(name = "attribute", length = 40)
+    private String attribute;
+
+    @Column(name = "traits", length = 120)
+    private String traits;
     
     @Column(columnDefinition = "TEXT")
     private String effect;
