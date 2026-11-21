@@ -22,6 +22,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -232,11 +233,13 @@ public class DeckService {
                         "No existe ninguna carta en la base de datos con cardId=" + cardId + ".");
             }
 
-            int totalForCardNumber = copiesByCardNumber.merge(card.getCardNumber(), quantity, Integer::sum);
+            // Regla oficial de Digimon TCG: máximo 4 copias por card_number sumando NORMAL y Alternate Arts
+            String normalizedCardNumber = card.getCardNumber().trim().toUpperCase(Locale.ROOT);
+            int totalForCardNumber = copiesByCardNumber.merge(normalizedCardNumber, quantity, Integer::sum);
             if (totalForCardNumber > MAX_COPIES_PER_CARD_NUMBER) {
                 throw new DeckValidationException(
-                        "Máximo " + MAX_COPIES_PER_CARD_NUMBER + " copias por código de carta: "
-                                + card.getName() + " (" + card.getCardNumber() + ") tiene " + totalForCardNumber + ".");
+                        "Máximo " + MAX_COPIES_PER_CARD_NUMBER + " copias por código de carta (incluyendo variantes/Alternate Arts): "
+                                + card.getName() + " (" + normalizedCardNumber + ") suma " + totalForCardNumber + ".");
             }
 
             if ("Digi-Egg".equalsIgnoreCase(card.getCardType())) {

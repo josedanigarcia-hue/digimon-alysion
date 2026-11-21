@@ -12,3 +12,6 @@ tcg-api/src/main/resources/application.properties
 
 *zip
 cookies*.txt
+
+# Imágenes locales servidas desde disco (no subir binarios pesados a Git)
+storage/

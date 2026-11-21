@@ -5,17 +5,32 @@ import lombok.Data;
 
 @Data // Magia de Lombok: te genera automáticamente todos los Getters, Setters y constructores invisibles
 @Entity // Le avisa a Spring Boot que esta clase es una tabla de base de datos
-@Table(name = "cards") // El nombre exacto de la tabla que creamos en MySQL Workbench
+@Table(
+        name = "cards",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_cards_number_variant",
+                columnNames = {"card_number", "variant_code"}
+        )
+)
 public class Card {
 
     @Id // Indica que es la Clave Primaria (PK)
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Equivalente al AUTO_INCREMENT de MySQL
     private Integer id;
 
-    // En Java usamos camelCase (cardNumber) pero en MySQL usamos snake_case (card_number). 
-    // Usamos @Column para decirle a Java exactamente a qué columna corresponde.
-    @Column(name = "card_number", unique = true, nullable = false)
+    // En Java usamos camelCase (cardNumber) pero en MySQL usamos snake_case (card_number).
+    // La unicidad es compuesta junto a variant_code para soportar Alternate Arts.
+    @Column(name = "card_number", nullable = false, length = 32)
     private String cardNumber;
+
+    @Column(name = "variant_code", nullable = false, length = 32)
+    private String variantCode = "NORMAL";
+
+    @Column(name = "variant_label", length = 64)
+    private String variantLabel;
+
+    @Column(name = "is_alt_art", nullable = false)
+    private boolean isAltArt = false;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "set_id", nullable = false)
@@ -69,4 +84,11 @@ public class Card {
 
     @Column(name = "image_url")
     private String imageUrl;
+
+    @PrePersist
+    private void ensureDefaultVariantCode() {
+        if (this.variantCode == null || this.variantCode.isBlank()) {
+            this.variantCode = "NORMAL";
+        }
+    }
 }

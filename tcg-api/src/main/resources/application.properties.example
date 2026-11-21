@@ -14,3 +14,6 @@ app.jwt.cookie-secure=false
 
 # CORS permitido para el frontend
 app.cors.allowed-origins=http://localhost:5173
+
+# Directorio local de imágenes WebP de cartas (opcional; sobrescribible con ALYSION_CARDS_DIR)
+alysion.storage.cards-dir=../storage/cards

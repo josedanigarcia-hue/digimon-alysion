@@ -91,6 +91,11 @@ public class CollectionService {
                 .ifPresent(collectionRepository::delete);
     }
 
+    private static final String DEFAULT_VARIANT_CODE = "NORMAL";
+
+    private record CardVariantKey(String cardNumber, String variantCode) {
+    }
+
     private record ResolvedImportEntry(Card card, int quantity) {
     }
 
@@ -99,36 +104,47 @@ public class CollectionService {
             Integer userId,
             CollectionImportRequestDTO request
     ) {
-        // 1) Normaliza cardNumber (trim + mayúsculas) aplicando last-write-wins ante duplicados
-        Map<String, Integer> requestedByCode = new LinkedHashMap<>();
+        // 1) Normaliza (cardNumber, variantCode) aplicando last-write-wins por variante
+        //    Backups antiguos sin variantCode se mapean automáticamente a "NORMAL"
+        Map<CardVariantKey, Integer> requestedByVariant = new LinkedHashMap<>();
+        Set<String> distinctCardNumbers = new LinkedHashSet<>();
+
         for (CollectionImportItemDTO item : request.items()) {
             String normalizedCode = normalizeCardNumber(item.cardNumber());
-            requestedByCode.put(normalizedCode, item.quantity());
+            String normalizedVariant = normalizeVariantCode(item.variantCode());
+            requestedByVariant.put(new CardVariantKey(normalizedCode, normalizedVariant), item.quantity());
+            distinctCardNumbers.add(normalizedCode);
         }
 
-        // 2) Resuelve todos los códigos en una sola consulta SQL (evita N+1 y colección vacía)
-        Map<String, Card> cardsByNormalizedCode = Map.of();
-        if (!requestedByCode.isEmpty()) {
-            List<Card> foundCards = cardRepository.findByCardNumberIn(requestedByCode.keySet());
-            Map<String, Card> index = new HashMap<>(foundCards.size());
+        // 2) Resuelve todas las variantes de esos cardNumber en una sola consulta SQL (evita N+1)
+        Map<CardVariantKey, Card> cardsByVariantKey = Map.of();
+        if (!distinctCardNumbers.isEmpty()) {
+            List<Card> foundCards = cardRepository.findByCardNumberIn(distinctCardNumbers);
+            Map<CardVariantKey, Card> index = new HashMap<>(foundCards.size());
             for (Card card : foundCards) {
                 if (card.getCardNumber() == null) continue;
-                String key = normalizeCardNumber(card.getCardNumber());
-                // Determinista ante futuros Alternate Arts: conserva la carta con menor id
+                CardVariantKey key = new CardVariantKey(
+                        normalizeCardNumber(card.getCardNumber()),
+                        normalizeVariantCode(card.getVariantCode())
+                );
                 index.merge(key, card, (existing, candidate) ->
                         candidate.getId() < existing.getId() ? candidate : existing
                 );
             }
-            cardsByNormalizedCode = index;
+            cardsByVariantKey = index;
         }
 
         Map<Integer, ResolvedImportEntry> resolvedByCardId = new LinkedHashMap<>();
         Set<String> ignoredCardNumbers = new LinkedHashSet<>();
 
-        for (Map.Entry<String, Integer> entry : requestedByCode.entrySet()) {
-            Card card = cardsByNormalizedCode.get(entry.getKey());
+        for (Map.Entry<CardVariantKey, Integer> entry : requestedByVariant.entrySet()) {
+            CardVariantKey key = entry.getKey();
+            Card card = cardsByVariantKey.get(key);
             if (card == null) {
-                ignoredCardNumbers.add(entry.getKey());
+                String ignoredLabel = DEFAULT_VARIANT_CODE.equals(key.variantCode())
+                        ? key.cardNumber()
+                        : key.cardNumber() + " (" + key.variantCode() + ")";
+                ignoredCardNumbers.add(ignoredLabel);
             } else {
                 resolvedByCardId.put(card.getId(), new ResolvedImportEntry(card, entry.getValue()));
             }
@@ -213,5 +229,12 @@ public class CollectionService {
 
     private String normalizeCardNumber(String cardNumber) {
         return cardNumber.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeVariantCode(String variantCode) {
+        if (variantCode == null || variantCode.isBlank()) {
+            return DEFAULT_VARIANT_CODE;
+        }
+        return variantCode.trim().toUpperCase(Locale.ROOT);
     }
 }

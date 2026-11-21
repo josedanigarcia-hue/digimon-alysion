@@ -15,7 +15,7 @@ public class CardService {
 
     @Transactional(readOnly = true)
     public List<CardResponse> getAllCards() {
-        return cardRepository.findAll()
+        return cardRepository.findAllByOrderByCardNumberAscIsAltArtAscVariantCodeAsc()
                 .stream()
                 .map(CardResponse::from)
                 .toList();
@@ -23,7 +23,7 @@ public class CardService {
 
     @Transactional(readOnly = true)
     public List<CardResponse> searchCardsByName(String name) {
-        return cardRepository.findByNameContainingIgnoreCase(name)
+        return cardRepository.findByNameContainingIgnoreCaseOrderByCardNumberAscIsAltArtAscVariantCodeAsc(name)
                 .stream()
                 .map(CardResponse::from)
                 .toList();
@@ -31,7 +31,7 @@ public class CardService {
 
     @Transactional(readOnly = true)
     public List<CardResponse> getCardsByColor(String color) {
-        return cardRepository.findByColorIgnoreCase(color)
+        return cardRepository.findByColorIgnoreCaseOrderByCardNumberAscIsAltArtAscVariantCodeAsc(color)
                 .stream()
                 .map(CardResponse::from)
                 .toList();

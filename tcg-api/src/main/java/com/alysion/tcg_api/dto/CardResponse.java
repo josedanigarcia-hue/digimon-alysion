@@ -6,6 +6,9 @@ import com.alysion.tcg_api.model.CardSet;
 public record CardResponse(
         Integer id,
         String cardNumber,
+        String variantCode,
+        String variantLabel,
+        boolean isAltArt,
         Integer setId,
         String setCode,
         String setName,
@@ -29,9 +32,15 @@ public record CardResponse(
 ) {
     public static CardResponse from(Card card) {
         CardSet cardSet = card.getCardSet();
+        String variantCode = (card.getVariantCode() == null || card.getVariantCode().isBlank())
+                ? "NORMAL"
+                : card.getVariantCode();
         return new CardResponse(
                 card.getId(),
                 card.getCardNumber(),
+                variantCode,
+                card.getVariantLabel(),
+                card.isAltArt(),
                 cardSet != null ? cardSet.getId() : null,
                 cardSet != null ? cardSet.getSetCode() : null,
                 cardSet != null ? cardSet.getName() : null,

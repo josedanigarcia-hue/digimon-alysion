@@ -87,6 +87,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/cards/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/cards/**").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/public/decks",
