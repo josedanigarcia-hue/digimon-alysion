@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
 import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
+import { computeDeckStats } from '../utils/deckStats';
+import DeckStatsPanel from './DeckStatsPanel';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -130,6 +132,13 @@ function DeckPanel({
 }) {
   const [mobileOpen, setMobileOpen] = useState(true);
   const [savedOpen, setSavedOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState('list');
+
+  // Estadísticas del mazo memoizadas para evitar recálculos ante renders ajenos
+  const deckStats = useMemo(
+    () => computeDeckStats([...eggEntries, ...mainEntries]),
+    [eggEntries, mainEntries]
+  );
 
   // Agrupa el Main Deck por tipo manteniendo el orden Digimon -> Tamer -> Option
   const mainGroups = useMemo(() => {
@@ -369,88 +378,128 @@ function DeckPanel({
           )}
         </div>
 
-        {/* Lista de cartas en el mazo (scroll interno en escritorio) */}
+        {/* Selector de pestaña: Lista / Estadísticas */}
+        <div
+          role="tablist"
+          aria-label="Vista del mazo activo"
+          className="grid grid-cols-2 rounded-lg bg-slate-900 border border-slate-700/80 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'list'}
+            onClick={() => setActiveTab('list')}
+            className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'list'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Lista
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'stats'}
+            onClick={() => setActiveTab('stats')}
+            className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'stats'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Estadísticas
+          </button>
+        </div>
+
+        {/* Contenido de la pestaña activa (scroll interno en escritorio) */}
         <div className="space-y-4 lg:max-h-[46vh] lg:overflow-y-auto lg:pr-1">
-          {/* Sección Digi-Eggs */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Digi-Eggs
-              </h3>
-              <span className="text-xs text-slate-400">
-                {eggCount}/{MAX_EGG_CARDS}
-              </span>
-            </div>
+          {activeTab === 'stats' ? (
+            <DeckStatsPanel stats={deckStats} />
+          ) : (
+            <>
+              {/* Sección Digi-Eggs */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+                    Digi-Eggs
+                  </h3>
+                  <span className="text-xs text-slate-400">
+                    {eggCount}/{MAX_EGG_CARDS}
+                  </span>
+                </div>
 
-            {eggEntries.length === 0 ? (
-              <p className="text-xs text-slate-500 italic px-1">
-                Sin Digi-Eggs (0 a 5 opcionales).
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {eggEntries.map((entry) => (
-                  <DeckEntryRow
-                    key={entry.card.cardNumber}
-                    entry={entry}
-                    canAdd={canAddCard(entry.card)}
-                    ownedQuantity={
-                      showCollectionCheck && getOwnedQuantity
-                        ? getOwnedQuantity(entry.card.id)
-                        : null
-                    }
-                    onAddCard={onAddCard}
-                    onRemoveCard={onRemoveCard}
-                    onInspectCard={onInspectCard}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Sección Main Deck agrupada por tipo y ordenada por nivel */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                Main Deck
-              </h3>
-              <span className="text-xs text-slate-400">
-                {mainCount}/{MAX_MAIN_CARDS}
-              </span>
-            </div>
-
-            {mainGroups.length === 0 ? (
-              <p className="text-xs text-slate-500 italic px-1">
-                Haz clic en cualquier carta del catálogo para empezar tu mazo.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {mainGroups.map((group) => (
-                  <div key={group.type}>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1 px-1">
-                      {group.type} ({group.total})
-                    </p>
-                    <ul className="space-y-1.5">
-                      {group.entries.map((entry) => (
-                        <DeckEntryRow
-                          key={entry.card.cardNumber}
-                          entry={entry}
-                          canAdd={canAddCard(entry.card)}
-                          ownedQuantity={
-                            showCollectionCheck && getOwnedQuantity
-                              ? getOwnedQuantity(entry.card.id)
-                              : null
-                          }
-                          onAddCard={onAddCard}
-                          onRemoveCard={onRemoveCard}
-                          onInspectCard={onInspectCard}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {eggEntries.length === 0 ? (
+                  <p className="text-xs text-slate-500 italic px-1">
+                    Sin Digi-Eggs (0 a 5 opcionales).
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {eggEntries.map((entry) => (
+                      <DeckEntryRow
+                        key={entry.card.cardNumber}
+                        entry={entry}
+                        canAdd={canAddCard(entry.card)}
+                        ownedQuantity={
+                          showCollectionCheck && getOwnedQuantity
+                            ? getOwnedQuantity(entry.card.id)
+                            : null
+                        }
+                        onAddCard={onAddCard}
+                        onRemoveCard={onRemoveCard}
+                        onInspectCard={onInspectCard}
+                      />
+                    ))}
+                  </ul>
+                )}
               </div>
-            )}
-          </div>
+
+              {/* Sección Main Deck agrupada por tipo y ordenada por nivel */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                    Main Deck
+                  </h3>
+                  <span className="text-xs text-slate-400">
+                    {mainCount}/{MAX_MAIN_CARDS}
+                  </span>
+                </div>
+
+                {mainGroups.length === 0 ? (
+                  <p className="text-xs text-slate-500 italic px-1">
+                    Haz clic en cualquier carta del catálogo para empezar tu mazo.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {mainGroups.map((group) => (
+                      <div key={group.type}>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1 px-1">
+                          {group.type} ({group.total})
+                        </p>
+                        <ul className="space-y-1.5">
+                          {group.entries.map((entry) => (
+                            <DeckEntryRow
+                              key={entry.card.cardNumber}
+                              entry={entry}
+                              canAdd={canAddCard(entry.card)}
+                              ownedQuantity={
+                                showCollectionCheck && getOwnedQuantity
+                                  ? getOwnedQuantity(entry.card.id)
+                                  : null
+                              }
+                              onAddCard={onAddCard}
+                              onRemoveCard={onRemoveCard}
+                              onInspectCard={onInspectCard}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Mazos guardados en MySQL */}
