@@ -1,4 +1,5 @@
 import { MAX_COPIES_PER_CARD } from '../hooks/useDeckBuilder';
+import VariantBadge from './VariantBadge';
 
 function CardCatalog({
   cards,
@@ -7,6 +8,8 @@ function CardCatalog({
   onAddCard,
   onRemoveCard,
   getCardQuantity,
+  getCardNumberQuantity,
+  getAddRestriction,
   canAddCard,
 }) {
   const isBuilder = mode === 'builder';
@@ -28,12 +31,19 @@ function CardCatalog({
               onClick={() => onInspectCard(card)}
               className="text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
             >
-              <img
-                src={card.imageUrl}
-                alt={card.name}
-                loading="lazy"
-                className="w-full h-auto"
-              />
+              <div className="relative overflow-hidden">
+                <img
+                  src={card.imageUrl}
+                  alt={card.name}
+                  loading="lazy"
+                  className="w-full h-auto"
+                />
+                <VariantBadge
+                  card={card}
+                  compact
+                  className="absolute bottom-2 left-2 z-10"
+                />
+              </div>
               <div className="p-2 text-center">
                 <p className="text-sm font-semibold truncate">{card.name}</p>
                 <p className="text-xs text-slate-400 truncate">
@@ -45,9 +55,13 @@ function CardCatalog({
           );
         }
 
-        const quantity = getCardQuantity(card.cardNumber);
+        const quantity = getCardQuantity(card.id);
+        const combinedCopies = getCardNumberQuantity
+          ? getCardNumberQuantity(card.cardNumber)
+          : quantity;
+        const restriction = getAddRestriction ? getAddRestriction(card) : null;
         const canAdd = canAddCard(card);
-        const isAtMaxCopies = quantity >= MAX_COPIES_PER_CARD;
+        const isAtMaxCopies = combinedCopies >= MAX_COPIES_PER_CARD;
 
         return (
           <div
@@ -85,9 +99,14 @@ function CardCatalog({
               </svg>
             </button>
 
-            {/* Badge de copias actuales */}
+            {/* Badge de copias actuales de esta variante */}
             {quantity > 0 && (
               <span
+                title={
+                  combinedCopies > quantity
+                    ? `${quantity} de esta variante · ${combinedCopies}/${MAX_COPIES_PER_CARD} combinadas de ${card.cardNumber}`
+                    : `${quantity}/${MAX_COPIES_PER_CARD} copias de ${card.cardNumber}`
+                }
                 className={`absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-xs font-bold shadow-md border ${
                   isAtMaxCopies
                     ? 'bg-emerald-600 text-white border-emerald-400'
@@ -102,11 +121,7 @@ function CardCatalog({
             <button
               type="button"
               onClick={() => onAddCard(card)}
-              title={
-                canAdd
-                  ? `Añadir 1 copia de ${card.name} al mazo`
-                  : `Límite alcanzado para ${card.name}`
-              }
+              title={restriction ?? `Añadir 1 copia de ${card.name} al mazo`}
               className="text-left focus:outline-none group cursor-pointer"
             >
               <div className="relative overflow-hidden">
@@ -117,6 +132,11 @@ function CardCatalog({
                   className={`w-full h-auto transition-transform duration-200 group-hover:scale-[1.03] ${
                     !canAdd ? 'opacity-70' : ''
                   }`}
+                />
+                <VariantBadge
+                  card={card}
+                  compact
+                  className="absolute bottom-2 left-2 z-10"
                 />
               </div>
               <div className="px-2 pt-2 pb-1 text-center">
@@ -133,7 +153,7 @@ function CardCatalog({
             <div className="mt-auto px-2 pb-2 pt-1 flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => onRemoveCard(card.cardNumber)}
+                onClick={() => onRemoveCard(card.id)}
                 disabled={quantity === 0}
                 aria-label={`Quitar 1 copia de ${card.name}`}
                 className="flex-1 py-1 rounded bg-slate-700/80 hover:bg-red-600/80 text-slate-200 hover:text-white text-xs font-bold disabled:opacity-30 disabled:hover:bg-slate-700/80 disabled:cursor-not-allowed transition-colors cursor-pointer"
@@ -144,6 +164,7 @@ function CardCatalog({
                 type="button"
                 onClick={() => onAddCard(card)}
                 disabled={!canAdd}
+                title={restriction ?? `Añadir 1 copia de ${card.name} al mazo`}
                 aria-label={`Añadir 1 copia de ${card.name}`}
                 className="flex-1 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold disabled:opacity-35 disabled:hover:bg-blue-600 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >

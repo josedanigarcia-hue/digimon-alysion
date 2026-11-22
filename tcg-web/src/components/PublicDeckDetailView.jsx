@@ -8,6 +8,7 @@ import {
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
 import TestHandModal from './TestHandModal';
+import VariantBadge from './VariantBadge';
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
@@ -21,6 +22,14 @@ const COLOR_DOT_STYLES = {
   White: 'bg-slate-100',
 };
 
+function compareVariantOrder(a, b) {
+  const altDiff = (a.card.isAltArt ? 1 : 0) - (b.card.isAltArt ? 1 : 0);
+  if (altDiff !== 0) return altDiff;
+  return (a.card.variantCode ?? 'NORMAL').localeCompare(
+    b.card.variantCode ?? 'NORMAL'
+  );
+}
+
 function sortMainEntries(a, b) {
   const typeA = MAIN_TYPE_ORDER.indexOf(a.card.cardType);
   const typeB = MAIN_TYPE_ORDER.indexOf(b.card.cardType);
@@ -33,7 +42,12 @@ function sortMainEntries(a, b) {
   const levelB = b.card.level ?? 99;
   if (levelA !== levelB) return levelA - levelB;
 
-  return (a.card.cardNumber ?? '').localeCompare(b.card.cardNumber ?? '');
+  const numDiff = (a.card.cardNumber ?? '').localeCompare(
+    b.card.cardNumber ?? ''
+  );
+  if (numDiff !== 0) return numDiff;
+
+  return compareVariantOrder(a, b);
 }
 
 function formatDate(isoDate) {
@@ -142,10 +156,14 @@ function PublicDeckDetailView({
     let total = 0;
 
     for (const item of deck.cards) {
+      // Hidratación estricta por card.id para respetar imagen y variante exacta (NORMAL / ALT_1 / BOX_TOPPER)
       const catalogCard = catalogById.get(item.cardId);
       const hydratedCard = catalogCard ?? {
         id: item.cardId,
         cardNumber: item.cardNumber,
+        variantCode: item.variantCode ?? 'NORMAL',
+        variantLabel: item.variantLabel ?? null,
+        isAltArt: Boolean(item.isAltArt),
         name: item.name,
         color: item.color,
         cardType: item.cardType,
@@ -164,9 +182,13 @@ function PublicDeckDetailView({
       }
     }
 
-    eggs.sort((a, b) =>
-      (a.card.cardNumber ?? '').localeCompare(b.card.cardNumber ?? '')
-    );
+    eggs.sort((a, b) => {
+      const numDiff = (a.card.cardNumber ?? '').localeCompare(
+        b.card.cardNumber ?? ''
+      );
+      if (numDiff !== 0) return numDiff;
+      return compareVariantOrder(a, b);
+    });
     main.sort(sortMainEntries);
 
     const groupsMap = new Map();
@@ -470,7 +492,7 @@ function PublicDeckDetailView({
                     owned !== null ? Math.max(0, entry.quantity - owned) : 0;
 
                   return (
-                    <li key={entry.card.cardNumber}>
+                    <li key={entry.card.id}>
                       <button
                         type="button"
                         onClick={() => onInspectCard(entry.card)}
@@ -500,8 +522,12 @@ function PublicDeckDetailView({
                                   ? ` · Lv.${entry.card.level}`
                                   : ''}
                               </span>
+                              <VariantBadge card={entry.card} compact />
                               {missing > 0 && (
-                                <span className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300">
+                                <span
+                                  title={`Tienes ${owned} de ${entry.quantity} copias de esta variante en tu colección (faltan ${missing})`}
+                                  className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
+                                >
                                   {owned}/{entry.quantity} · Faltan {missing}
                                 </span>
                               )}
@@ -553,7 +579,7 @@ function PublicDeckDetailView({
                             : 0;
 
                         return (
-                          <li key={entry.card.cardNumber}>
+                          <li key={entry.card.id}>
                             <button
                               type="button"
                               onClick={() => onInspectCard(entry.card)}
@@ -583,8 +609,12 @@ function PublicDeckDetailView({
                                         ? ` · Lv.${entry.card.level}`
                                         : ''}
                                     </span>
+                                    <VariantBadge card={entry.card} compact />
                                     {missing > 0 && (
-                                      <span className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300">
+                                      <span
+                                        title={`Tienes ${owned} de ${entry.quantity} copias de esta variante en tu colección (faltan ${missing})`}
+                                        className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
+                                      >
                                         {owned}/{entry.quantity} · Faltan{' '}
                                         {missing}
                                       </span>

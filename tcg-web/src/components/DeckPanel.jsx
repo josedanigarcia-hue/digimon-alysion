@@ -4,6 +4,7 @@ import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
 import DeckOverwriteModal from './DeckOverwriteModal';
 import TestHandModal from './TestHandModal';
+import VariantBadge from './VariantBadge';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -24,6 +25,7 @@ const FEEDBACK_STYLES = {
 function DeckEntryRow({
   entry,
   canAdd,
+  addRestriction,
   ownedQuantity,
   onAddCard,
   onRemoveCard,
@@ -61,9 +63,10 @@ function DeckEntryRow({
               {card.cardNumber}
               {card.level != null ? ` · Lv.${card.level}` : ''}
             </p>
+            <VariantBadge card={card} compact />
             {showMissingBadge && (
               <span
-                title={`Tienes ${ownedQuantity} de ${quantity} copias en tu colección (faltan ${missingCount})`}
+                title={`Tienes ${ownedQuantity} de ${quantity} copias de esta variante en tu colección (faltan ${missingCount})`}
                 className="px-1.5 py-0.2 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300 shrink-0"
               >
                 {ownedQuantity}/{quantity} · Faltan {missingCount}
@@ -76,7 +79,7 @@ function DeckEntryRow({
       <div className="flex items-center gap-1 shrink-0">
         <button
           type="button"
-          onClick={() => onRemoveCard(card.cardNumber)}
+          onClick={() => onRemoveCard(card.id)}
           aria-label={`Quitar 1 copia de ${card.name}`}
           className="w-6 h-6 rounded bg-slate-800 hover:bg-red-600/80 border border-slate-600 text-slate-200 text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
         >
@@ -89,6 +92,7 @@ function DeckEntryRow({
           type="button"
           onClick={() => onAddCard(card)}
           disabled={!canAdd}
+          title={addRestriction ?? `Añadir 1 copia de ${card.name}`}
           aria-label={`Añadir 1 copia de ${card.name}`}
           className="w-6 h-6 rounded bg-slate-800 hover:bg-blue-600 border border-slate-600 text-slate-200 text-xs font-bold flex items-center justify-center disabled:opacity-35 disabled:hover:bg-slate-800 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
@@ -122,6 +126,7 @@ function DeckPanel({
   onReloadDecks,
   onOpenAuthModal,
   canAddCard,
+  getAddRestriction,
   getDeckCounts,
   onAddCard,
   onRemoveCard,
@@ -598,9 +603,12 @@ function DeckPanel({
                   <ul className="space-y-1.5">
                     {eggEntries.map((entry) => (
                       <DeckEntryRow
-                        key={entry.card.cardNumber}
+                        key={entry.card.id}
                         entry={entry}
                         canAdd={canAddCard(entry.card)}
+                        addRestriction={
+                          getAddRestriction ? getAddRestriction(entry.card) : null
+                        }
                         ownedQuantity={
                           showCollectionCheck && getOwnedQuantity
                             ? getOwnedQuantity(entry.card.id)
@@ -640,9 +648,14 @@ function DeckPanel({
                         <ul className="space-y-1.5">
                           {group.entries.map((entry) => (
                             <DeckEntryRow
-                              key={entry.card.cardNumber}
+                              key={entry.card.id}
                               entry={entry}
                               canAdd={canAddCard(entry.card)}
+                              addRestriction={
+                                getAddRestriction
+                                  ? getAddRestriction(entry.card)
+                                  : null
+                              }
                               ownedQuantity={
                                 showCollectionCheck && getOwnedQuantity
                                   ? getOwnedQuantity(entry.card.id)

@@ -26,11 +26,27 @@ function createEmptyDeck(name = 'Nuevo Mazo') {
   };
 }
 
+function normalizeCardNumber(cardNumber) {
+  return typeof cardNumber === 'string' ? cardNumber.trim().toUpperCase() : '';
+}
+
+function compareVariantOrder(a, b) {
+  const altDiff = (a.card.isAltArt ? 1 : 0) - (b.card.isAltArt ? 1 : 0);
+  if (altDiff !== 0) return altDiff;
+  return (a.card.variantCode ?? 'NORMAL').localeCompare(
+    b.card.variantCode ?? 'NORMAL'
+  );
+}
+
 function deckDtoToActiveDeck(deckDto) {
   const entries = {};
   for (const item of deckDto.cards ?? []) {
-    if (item.cardNumber && item.quantity > 0) {
-      entries[item.cardNumber] = item.quantity;
+    if (item.quantity > 0) {
+      // Identidad física por cardId (tolera claves antiguas por cardNumber si faltase cardId)
+      const entryKey = item.cardId != null ? item.cardId : item.cardNumber;
+      if (entryKey != null) {
+        entries[entryKey] = (entries[entryKey] ?? 0) + item.quantity;
+      }
     }
   }
 
@@ -57,7 +73,12 @@ function sortMainEntries(a, b) {
   const levelB = b.card.level ?? 99;
   if (levelA !== levelB) return levelA - levelB;
 
-  return (a.card.cardNumber ?? '').localeCompare(b.card.cardNumber ?? '');
+  const numDiff = (a.card.cardNumber ?? '').localeCompare(
+    b.card.cardNumber ?? ''
+  );
+  if (numDiff !== 0) return numDiff;
+
+  return compareVariantOrder(a, b);
 }
 
 export function useDeckBuilder(
@@ -182,41 +203,91 @@ export function useDeckBuilder(
     setApiError(null);
   }, []);
 
-  // Índice O(1) por cardNumber para hidratar { card, quantity } y traducir a cardId al guardar
-  const cardsByNumber = useMemo(() => {
-    const map = new Map();
+  // Índices O(1): por card.id (identidad física) y respaldo por cardNumber NORMAL (tolerancia legacy)
+  const { cardsById, normalCardByNumber } = useMemo(() => {
+    const byId = new Map();
+    const byNumber = new Map();
     for (const card of cards) {
-      if (card.cardNumber && !map.has(card.cardNumber)) {
-        map.set(card.cardNumber, card);
+      if (card.id != null) {
+        byId.set(card.id, card);
+      }
+      const normNum = normalizeCardNumber(card.cardNumber);
+      if (normNum) {
+        const existing = byNumber.get(normNum);
+        if (!existing || (existing.isAltArt && !card.isAltArt)) {
+          byNumber.set(normNum, card);
+        }
       }
     }
-    return map;
+    return { cardsById: byId, normalCardByNumber: byNumber };
   }, [cards]);
 
-  // Hidrata y separa Digi-Eggs y Main Deck ordenados para la UI
-  const { eggEntries, mainEntries, eggCount, mainCount } = useMemo(() => {
+  const resolveCardFromEntryKey = useCallback(
+    (rawKey) => {
+      const numericId = Number(rawKey);
+      if (Number.isInteger(numericId) && cardsById.has(numericId)) {
+        return cardsById.get(numericId);
+      }
+      const normNum = normalizeCardNumber(String(rawKey));
+      return normNum ? normalCardByNumber.get(normNum) ?? null : null;
+    },
+    [cardsById, normalCardByNumber]
+  );
+
+  // Hidrata por card.id y agrega copias combinadas por cardNumber (regla oficial de 4 copias)
+  const {
+    eggEntries,
+    mainEntries,
+    eggCount,
+    mainCount,
+    copiesByCardNumber,
+    quantitiesByCardId,
+  } = useMemo(() => {
+    const aggregatedById = new Map();
+    const copiesByNumber = new Map();
+
+    for (const [rawKey, quantity] of Object.entries(activeDeck.entries)) {
+      if (quantity <= 0) continue;
+      const card = resolveCardFromEntryKey(rawKey);
+      if (!card) continue;
+
+      const prevEntry = aggregatedById.get(card.id);
+      if (prevEntry) {
+        prevEntry.quantity += quantity;
+      } else {
+        aggregatedById.set(card.id, { card, quantity });
+      }
+
+      const normNum = normalizeCardNumber(card.cardNumber);
+      if (normNum) {
+        copiesByNumber.set(normNum, (copiesByNumber.get(normNum) ?? 0) + quantity);
+      }
+    }
+
     const eggs = [];
     const main = [];
+    const byIdQty = new Map();
     let eggsTotal = 0;
     let mainTotal = 0;
 
-    for (const [cardNumber, quantity] of Object.entries(activeDeck.entries)) {
-      if (quantity <= 0) continue;
-      const card = cardsByNumber.get(cardNumber);
-      if (!card) continue;
-
-      if (card.cardType === 'Digi-Egg') {
-        eggs.push({ card, quantity });
-        eggsTotal += quantity;
+    for (const entry of aggregatedById.values()) {
+      byIdQty.set(entry.card.id, entry.quantity);
+      if (entry.card.cardType === 'Digi-Egg') {
+        eggs.push(entry);
+        eggsTotal += entry.quantity;
       } else {
-        main.push({ card, quantity });
-        mainTotal += quantity;
+        main.push(entry);
+        mainTotal += entry.quantity;
       }
     }
 
-    eggs.sort((a, b) =>
-      (a.card.cardNumber ?? '').localeCompare(b.card.cardNumber ?? '')
-    );
+    eggs.sort((a, b) => {
+      const numDiff = (a.card.cardNumber ?? '').localeCompare(
+        b.card.cardNumber ?? ''
+      );
+      if (numDiff !== 0) return numDiff;
+      return compareVariantOrder(a, b);
+    });
     main.sort(sortMainEntries);
 
     return {
@@ -224,23 +295,35 @@ export function useDeckBuilder(
       mainEntries: main,
       eggCount: eggsTotal,
       mainCount: mainTotal,
+      copiesByCardNumber: copiesByNumber,
+      quantitiesByCardId: byIdQty,
     };
-  }, [activeDeck.entries, cardsByNumber]);
+  }, [activeDeck.entries, resolveCardFromEntryKey]);
 
   const isDeckValid = mainCount === MAX_MAIN_CARDS && eggCount <= MAX_EGG_CARDS;
 
   const getCardQuantity = useCallback(
-    (cardNumber) => activeDeck.entries[cardNumber] ?? 0,
-    [activeDeck.entries]
+    (cardId) => quantitiesByCardId.get(cardId) ?? 0,
+    [quantitiesByCardId]
+  );
+
+  const getCardNumberQuantity = useCallback(
+    (cardNumber) => copiesByCardNumber.get(normalizeCardNumber(cardNumber)) ?? 0,
+    [copiesByCardNumber]
   );
 
   const getAddRestriction = useCallback(
     (card) => {
-      if (!card?.cardNumber) return 'Carta inválida.';
+      if (!card || card.id == null || !card.cardNumber) return 'Carta inválida.';
 
-      const currentQty = activeDeck.entries[card.cardNumber] ?? 0;
-      if (currentQty >= MAX_COPIES_PER_CARD) {
-        return `Máximo ${MAX_COPIES_PER_CARD} copias de ${card.name} (${card.cardNumber}).`;
+      const normNum = normalizeCardNumber(card.cardNumber);
+      const totalForCardNumber = copiesByCardNumber.get(normNum) ?? 0;
+      const ownQty = quantitiesByCardId.get(card.id) ?? 0;
+
+      if (totalForCardNumber >= MAX_COPIES_PER_CARD) {
+        return ownQty < totalForCardNumber
+          ? `Máximo ${MAX_COPIES_PER_CARD} copias combinadas de ${card.name} (${card.cardNumber}) entre todas sus variantes.`
+          : `Máximo ${MAX_COPIES_PER_CARD} copias de ${card.name} (${card.cardNumber}).`;
       }
 
       if (card.cardType === 'Digi-Egg') {
@@ -253,7 +336,7 @@ export function useDeckBuilder(
 
       return null;
     },
-    [activeDeck.entries, eggCount, mainCount]
+    [copiesByCardNumber, quantitiesByCardId, eggCount, mainCount]
   );
 
   const canAddCard = useCallback(
@@ -273,7 +356,7 @@ export function useDeckBuilder(
         ...prev,
         entries: {
           ...prev.entries,
-          [card.cardNumber]: (prev.entries[card.cardNumber] ?? 0) + 1,
+          [card.id]: (prev.entries[card.id] ?? 0) + 1,
         },
       }));
       return true;
@@ -281,24 +364,36 @@ export function useDeckBuilder(
     [getAddRestriction, showFeedback]
   );
 
-  const removeCard = useCallback((cardNumber) => {
-    setActiveDeck((prev) => {
-      const currentQty = prev.entries[cardNumber] ?? 0;
-      if (currentQty <= 0) return prev;
+  const removeCard = useCallback(
+    (cardId) => {
+      setActiveDeck((prev) => {
+        let targetKey = cardId;
+        if (prev.entries[targetKey] == null) {
+          // Respaldo seguro si quedase alguna entrada antigua indexada por cardNumber
+          const resolvedCard = cardsById.get(cardId);
+          if (resolvedCard && prev.entries[resolvedCard.cardNumber] != null) {
+            targetKey = resolvedCard.cardNumber;
+          }
+        }
 
-      const nextEntries = { ...prev.entries };
-      if (currentQty === 1) {
-        delete nextEntries[cardNumber];
-      } else {
-        nextEntries[cardNumber] = currentQty - 1;
-      }
+        const currentQty = prev.entries[targetKey] ?? 0;
+        if (currentQty <= 0) return prev;
 
-      return {
-        ...prev,
-        entries: nextEntries,
-      };
-    });
-  }, []);
+        const nextEntries = { ...prev.entries };
+        if (currentQty === 1) {
+          delete nextEntries[targetKey];
+        } else {
+          nextEntries[targetKey] = currentQty - 1;
+        }
+
+        return {
+          ...prev,
+          entries: nextEntries,
+        };
+      });
+    },
+    [cardsById]
+  );
 
   const setDeckName = useCallback((name) => {
     setActiveDeck((prev) => ({
@@ -327,14 +422,18 @@ export function useDeckBuilder(
       setIsSaving(true);
       setApiError(null);
 
-      const payloadCards = [];
-      for (const [cardNumber, quantity] of Object.entries(activeDeck.entries)) {
+      const payloadById = new Map();
+      for (const [rawKey, quantity] of Object.entries(activeDeck.entries)) {
         if (quantity <= 0) continue;
-        const card = cardsByNumber.get(cardNumber);
+        const card = resolveCardFromEntryKey(rawKey);
         if (card) {
-          payloadCards.push({ cardId: card.id, quantity });
+          payloadById.set(card.id, (payloadById.get(card.id) ?? 0) + quantity);
         }
       }
+      const payloadCards = [...payloadById.entries()].map(([cardId, quantity]) => ({
+        cardId,
+        quantity,
+      }));
 
       const isUpdating = !saveAsNew && activeDeck.id != null;
       // Al actualizar (PUT) preservamos isPublic; al crear nuevo (POST / saveAsNew) siempre nace privado
@@ -378,7 +477,7 @@ export function useDeckBuilder(
       isAuthenticated,
       onRequireAuth,
       activeDeck,
-      cardsByNumber,
+      resolveCardFromEntryKey,
       showFeedback,
       handleUnauthorized,
     ]
@@ -550,6 +649,8 @@ export function useDeckBuilder(
     reloadDecks,
     resetForLogout,
     getCardQuantity,
+    getCardNumberQuantity,
+    getAddRestriction,
     canAddCard,
     getDeckCounts,
     addCard,

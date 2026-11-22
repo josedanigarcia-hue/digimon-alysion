@@ -3,12 +3,14 @@ import {
   MIN_COLLECTION_QTY,
   MAX_COLLECTION_QTY,
   PLAYSET_QTY,
+  computeCollectionStats,
 } from '../hooks/useCollection';
 import {
   buildExportPayload,
   downloadCollectionJson,
 } from '../utils/collectionExportImport';
 import CollectionImportModal from './CollectionImportModal';
+import VariantBadge from './VariantBadge';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'Todas' },
@@ -167,6 +169,11 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
                 : 'opacity-45 grayscale group-hover:opacity-75 group-hover:grayscale-[35%]'
             }`}
           />
+          <VariantBadge
+            card={card}
+            compact
+            className="absolute bottom-2 left-2 z-10"
+          />
         </div>
         <div className="px-2 pt-2 pb-1 text-center">
           <p
@@ -224,6 +231,8 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
 function CollectionView({
   allCards,
   filteredCards,
+  includeAltArts,
+  onToggleIncludeAltArts,
   activeSetCode,
   onSelectSet,
   isAuthenticated,
@@ -242,7 +251,7 @@ function CollectionView({
     isLoading,
     isImporting,
     error,
-    stats: globalStats,
+    stats: fullCatalogStats,
     getOwnedQuantity,
     setCardQuantity,
     importCollection,
@@ -250,13 +259,33 @@ function CollectionView({
     dismissError,
   } = collection;
 
-  // Métricas dinámicas calculadas sobre FilterBar (sin sesgo del filtro de estado)
+  // Ámbito del Binder: Set Base (sin Alternate Arts) o Master Set (con Alternate Arts)
+  const scopedAllCards = useMemo(
+    () => (includeAltArts ? allCards : allCards.filter((card) => !card.isAltArt)),
+    [allCards, includeAltArts]
+  );
+
+  const scopedFilteredCards = useMemo(
+    () =>
+      includeAltArts
+        ? filteredCards
+        : filteredCards.filter((card) => !card.isAltArt),
+    [filteredCards, includeAltArts]
+  );
+
+  // Progreso global y por expansión respetando el toggle Set Base / Master Set
+  const globalStats = useMemo(
+    () => computeCollectionStats(scopedAllCards, quantitiesByCardId),
+    [scopedAllCards, quantitiesByCardId]
+  );
+
+  // Métricas dinámicas calculadas sobre FilterBar + toggle Set Base / Master Set
   const filteredStats = useMemo(() => {
     let ownedUniqueCount = 0;
     let totalCopiesCount = 0;
     let playsetsCount = 0;
 
-    for (const card of filteredCards) {
+    for (const card of scopedFilteredCards) {
       const owned = getOwnedQuantity(card.id);
       if (owned > 0) {
         ownedUniqueCount += 1;
@@ -267,7 +296,7 @@ function CollectionView({
       }
     }
 
-    const totalCardsCount = filteredCards.length;
+    const totalCardsCount = scopedFilteredCards.length;
     const completionPercent =
       totalCardsCount > 0
         ? Math.round((ownedUniqueCount / totalCardsCount) * 100)
@@ -280,7 +309,7 @@ function CollectionView({
       totalCopiesCount,
       playsetsCount,
     };
-  }, [filteredCards, getOwnedQuantity]);
+  }, [scopedFilteredCards, getOwnedQuantity]);
 
   const activeSetSummary = useMemo(() => {
     if (!activeSetCode) return null;
@@ -291,14 +320,14 @@ function CollectionView({
 
   const { visibleCards, statusCounts } = useMemo(() => {
     const counts = {
-      all: filteredCards.length,
+      all: scopedFilteredCards.length,
       owned: 0,
       missing: 0,
       playset: 0,
     };
 
     const result = [];
-    for (const card of filteredCards) {
+    for (const card of scopedFilteredCards) {
       const qty = getOwnedQuantity(card.id);
       if (qty > 0) counts.owned += 1;
       else counts.missing += 1;
@@ -315,7 +344,10 @@ function CollectionView({
     }
 
     return { visibleCards: result, statusCounts: counts };
-  }, [filteredCards, getOwnedQuantity, statusFilter]);
+  }, [scopedFilteredCards, getOwnedQuantity, statusFilter]);
+
+  const totalAltArtsInCatalog = allCards.length - scopedAllCards.length;
+  const hasAnyOwnedCard = fullCatalogStats.ownedUniqueCount > 0;
 
   const handleExportJson = () => {
     const payload = buildExportPayload(allCards, quantitiesByCardId);
@@ -387,6 +419,15 @@ function CollectionView({
               <h2 className="text-lg font-bold text-white">
                 Progreso de tu Colección
               </h2>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  includeAltArts
+                    ? 'bg-amber-950/70 text-amber-200 border-amber-500/60'
+                    : 'bg-slate-900 text-slate-300 border-slate-600'
+                }`}
+              >
+                {includeAltArts ? 'Master Set' : 'Set Base'}
+              </span>
               {hasActiveCatalogFilters && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-950/80 text-blue-300 border border-blue-600/60">
                   Mostrando progreso filtrado
@@ -420,16 +461,47 @@ function CollectionView({
             )}
           </div>
 
-          {/* Botones Exportar, Importar y Sincronizar */}
+          {/* Interruptor independiente Set Base / Master Set + Exportar / Importar / Sincronizar */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleExportJson}
-              disabled={globalStats.ownedUniqueCount === 0}
+              role="switch"
+              aria-checked={includeAltArts}
+              onClick={() => onToggleIncludeAltArts?.(!includeAltArts)}
               title={
-                globalStats.ownedUniqueCount === 0
+                includeAltArts
+                  ? 'Mostrando Master Set (cartas base + Alternate Arts / Box Toppers). Haz clic para ver solo Set Base.'
+                  : `Mostrando Set Base (${totalAltArtsInCatalog} Alternate Arts ocultas). Haz clic para activar Master Set.`
+              }
+              className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                includeAltArts
+                  ? 'bg-amber-500/15 border-amber-400/70 text-amber-200 hover:bg-amber-500/25'
+                  : 'bg-slate-900 border-slate-600 text-slate-200 hover:border-amber-500/60'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                  includeAltArts ? 'bg-amber-400' : 'bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-slate-950 transition-transform ${
+                    includeAltArts ? 'translate-x-3.5' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+              <span>Incluir Alternate Arts</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportJson}
+              disabled={!hasAnyOwnedCard}
+              title={
+                !hasAnyOwnedCard
                   ? 'Añade al menos 1 carta antes de exportar'
-                  : 'Descargar copia de seguridad en JSON'
+                  : 'Descargar copia de seguridad completa en JSON (incluye Alternate Arts)'
               }
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >

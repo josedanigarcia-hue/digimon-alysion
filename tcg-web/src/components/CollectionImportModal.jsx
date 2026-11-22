@@ -254,7 +254,7 @@ function CollectionImportModal({
                   value={rawJson}
                   onChange={handleTextareaChange}
                   disabled={isImporting}
-                  placeholder={'{\n  "format": "alysion-collection",\n  "version": 1,\n  "items": [\n    { "cardNumber": "BT1-001", "quantity": 4 }\n  ]\n}'}
+                  placeholder={'{\n  "format": "alysion-collection",\n  "version": 1,\n  "items": [\n    { "cardNumber": "BT1-025", "quantity": 2 },\n    { "cardNumber": "BT1-025", "variantCode": "ALT_1", "quantity": 1 }\n  ]\n}'}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
@@ -313,10 +313,24 @@ function CollectionImportModal({
                     </div>
                   </div>
 
+                  {preview.duplicateCount > 0 && preview.duplicateLabels?.length > 0 && (
+                    <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 space-y-1">
+                      <p className="font-semibold text-slate-200">
+                        Entradas repetidas en el JSON (se conservará la última cantidad):
+                      </p>
+                      <p className="font-mono text-[11px] break-all text-slate-400">
+                        {preview.duplicateLabels.slice(0, 15).join(', ')}
+                        {preview.duplicateLabels.length > 15
+                          ? ` (+${preview.duplicateLabels.length - 15} más)`
+                          : ''}
+                      </p>
+                    </div>
+                  )}
+
                   {preview.unknownCardNumbers.length > 0 && (
                     <div className="p-2.5 rounded-lg bg-amber-950/50 border border-amber-700/60 text-xs text-amber-200 space-y-1">
                       <p className="font-semibold">
-                        Estos códigos no existen en el catálogo actual y serán ignorados:
+                        Estos códigos / variantes no existen en el catálogo actual y serán ignorados:
                       </p>
                       <p className="font-mono text-[11px] break-all">
                         {preview.unknownCardNumbers.slice(0, 20).join(', ')}

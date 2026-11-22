@@ -8,7 +8,7 @@ import CommunityView from './components/CommunityView';
 import PublicDeckDetailView from './components/PublicDeckDetailView';
 import AuthModal from './components/AuthModal';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
-import { useCollection } from './hooks/useCollection';
+import { useCollection, computeCollectionStats } from './hooks/useCollection';
 import { useAuth } from './context/useAuth';
 
 const INITIAL_FILTERS = {
@@ -18,6 +18,7 @@ const INITIAL_FILTERS = {
   level: '',
   rarity: '',
   setCode: '',
+  includeAltArts: true,
 };
 
 const RARITY_ORDER = ['c', 'u', 'r', 'sr', 'sec', 'p'];
@@ -48,6 +49,8 @@ function App() {
 
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  // Interruptor independiente de Mi Colección: arranca en Set Base (false) vs Master Set (true)
+  const [binderIncludeAltArts, setBinderIncludeAltArts] = useState(false);
   const [selectedShareCode, setSelectedShareCode] = useState(() =>
     getShareCodeFromUrl()
   );
@@ -238,8 +241,8 @@ function App() {
     };
   }, [cards]);
 
-  // Filtro combinable en tiempo real (lógica AND entre todos los criterios activos)
-  const filteredCards = useMemo(() => {
+  // Filtro base combinable (sin Alternate Arts para mantener independientes Galería/Builder y Binder)
+  const baseFilteredCards = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
 
     return cards.filter((card) => {
@@ -281,27 +284,92 @@ function App() {
     });
   }, [cards, filters]);
 
-  const hasActiveFilters = Object.values(filters).some((value) => value !== '');
-
-  const selectedIndex = useMemo(
+  const catalogFilteredCards = useMemo(
     () =>
-      selectedCardId === null
-        ? -1
-        : filteredCards.findIndex((card) => card.id === selectedCardId),
-    [filteredCards, selectedCardId]
+      filters.includeAltArts
+        ? baseFilteredCards
+        : baseFilteredCards.filter((card) => !card.isAltArt),
+    [baseFilteredCards, filters.includeAltArts]
   );
 
-  // Si la carta abierta desde el panel del mazo está oculta por los filtros, la buscamos en cards
+  const binderScopeCards = useMemo(
+    () =>
+      binderIncludeAltArts ? cards : cards.filter((card) => !card.isAltArt),
+    [cards, binderIncludeAltArts]
+  );
+
+  const binderFilteredCards = useMemo(
+    () =>
+      binderIncludeAltArts
+        ? baseFilteredCards
+        : baseFilteredCards.filter((card) => !card.isAltArt),
+    [baseFilteredCards, binderIncludeAltArts]
+  );
+
+  const binderHeaderStats = useMemo(
+    () =>
+      computeCollectionStats(binderScopeCards, collection.quantitiesByCardId),
+    [binderScopeCards, collection.quantitiesByCardId]
+  );
+
+  const hasActiveSharedFilters =
+    filters.search !== '' ||
+    filters.color !== '' ||
+    filters.cardType !== '' ||
+    filters.level !== '' ||
+    filters.rarity !== '' ||
+    filters.setCode !== '';
+
+  const hasActiveCatalogFilters =
+    viewMode === 'collection'
+      ? hasActiveSharedFilters
+      : hasActiveSharedFilters || !filters.includeAltArts;
+
+  const modalNavigationCards =
+    viewMode === 'collection' ? binderFilteredCards : catalogFilteredCards;
+
+  // Busca siempre la carta real en cards (permite alternar a variantes ocultas por filtro)
   const selectedCard = useMemo(() => {
     if (selectedCardId === null) return null;
-    if (selectedIndex >= 0) return filteredCards[selectedIndex];
     return cards.find((card) => card.id === selectedCardId) ?? null;
-  }, [cards, filteredCards, selectedCardId, selectedIndex]);
+  }, [cards, selectedCardId]);
+
+  // Navegación ← / →: intenta primero por card.id y hace fallback por cardNumber si esa variante está oculta
+  const selectedIndex = useMemo(() => {
+    if (selectedCardId === null) return -1;
+    const exactIndex = modalNavigationCards.findIndex(
+      (card) => card.id === selectedCardId
+    );
+    if (exactIndex >= 0) return exactIndex;
+    if (!selectedCard?.cardNumber) return -1;
+    return modalNavigationCards.findIndex(
+      (card) => card.cardNumber === selectedCard.cardNumber
+    );
+  }, [modalNavigationCards, selectedCardId, selectedCard]);
+
+  // Variantes disponibles del mismo cardNumber en el catálogo completo (Normal primero, luego Alt Arts)
+  const selectedCardVariants = useMemo(() => {
+    if (!selectedCard?.cardNumber) return [];
+    const targetNumber = selectedCard.cardNumber.trim().toUpperCase();
+    return cards
+      .filter(
+        (card) =>
+          card.cardNumber &&
+          card.cardNumber.trim().toUpperCase() === targetNumber
+      )
+      .sort((a, b) => {
+        const altDiff = (a.isAltArt ? 1 : 0) - (b.isAltArt ? 1 : 0);
+        if (altDiff !== 0) return altDiff;
+        return (a.variantCode ?? 'NORMAL').localeCompare(
+          b.variantCode ?? 'NORMAL'
+        );
+      });
+  }, [cards, selectedCard]);
 
   const isSelectedInFiltered = selectedIndex >= 0;
   const hasPrev = isSelectedInFiltered && selectedIndex > 0;
   const hasNext =
-    isSelectedInFiltered && selectedIndex < filteredCards.length - 1;
+    isSelectedInFiltered && selectedIndex < modalNavigationCards.length - 1;
 
   const handleFilterChange = (field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
@@ -315,21 +383,27 @@ function App() {
     setSelectedCardId(card.id);
   }, []);
 
+  const handleSelectVariant = useCallback((variantCard) => {
+    if (variantCard?.id != null) {
+      setSelectedCardId(variantCard.id);
+    }
+  }, []);
+
   const handleCloseModal = useCallback(() => {
     setSelectedCardId(null);
   }, []);
 
   const handlePrevCard = useCallback(() => {
     if (selectedIndex > 0) {
-      setSelectedCardId(filteredCards[selectedIndex - 1].id);
+      setSelectedCardId(modalNavigationCards[selectedIndex - 1].id);
     }
-  }, [filteredCards, selectedIndex]);
+  }, [modalNavigationCards, selectedIndex]);
 
   const handleNextCard = useCallback(() => {
-    if (selectedIndex >= 0 && selectedIndex < filteredCards.length - 1) {
-      setSelectedCardId(filteredCards[selectedIndex + 1].id);
+    if (selectedIndex >= 0 && selectedIndex < modalNavigationCards.length - 1) {
+      setSelectedCardId(modalNavigationCards[selectedIndex + 1].id);
     }
-  }, [filteredCards, selectedIndex]);
+  }, [modalNavigationCards, selectedIndex]);
 
   const totalDeckCards = deckBuilder.mainCount + deckBuilder.eggCount;
 
@@ -396,14 +470,14 @@ function App() {
                 }`}
             >
               <span>Mi Colección</span>
-              {isAuthenticated && collection.stats.ownedUniqueCount > 0 && (
+              {isAuthenticated && binderHeaderStats.ownedUniqueCount > 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'collection'
                       ? 'bg-blue-800 text-blue-100'
                       : 'bg-slate-700 text-emerald-300'
                     }`}
                 >
-                  {collection.stats.ownedUniqueCount}/{collection.stats.totalCardsCount}
+                  {binderHeaderStats.ownedUniqueCount}/{binderHeaderStats.totalCardsCount}
                 </span>
               )}
             </button>
@@ -467,9 +541,18 @@ function App() {
           options={filterOptions}
           onFilterChange={handleFilterChange}
           onClearFilters={handleClearFilters}
-          hasActiveFilters={hasActiveFilters}
-          filteredCount={filteredCards.length}
-          totalCount={cards.length}
+          hasActiveFilters={hasActiveCatalogFilters}
+          showAltArtToggle={viewMode !== 'collection'}
+          filteredCount={
+            viewMode === 'collection'
+              ? binderFilteredCards.length
+              : catalogFilteredCards.length
+          }
+          totalCount={
+            viewMode === 'collection'
+              ? binderScopeCards.length
+              : cards.length
+          }
         />
       )}
 
@@ -507,12 +590,14 @@ function App() {
         ) : viewMode === 'collection' ? (
           <CollectionView
             allCards={cards}
-            filteredCards={filteredCards}
+            filteredCards={baseFilteredCards}
+            includeAltArts={binderIncludeAltArts}
+            onToggleIncludeAltArts={setBinderIncludeAltArts}
             activeSetCode={filters.setCode}
             onSelectSet={(setCode) => handleFilterChange('setCode', setCode)}
             isAuthenticated={isAuthenticated}
             collection={collection}
-            hasActiveCatalogFilters={hasActiveFilters}
+            hasActiveCatalogFilters={hasActiveSharedFilters}
             onClearCatalogFilters={handleClearFilters}
             onInspectCard={handleInspectCard}
             onOpenAuthModal={openAuthModal}
@@ -544,6 +629,7 @@ function App() {
                 onReloadDecks={deckBuilder.reloadDecks}
                 onOpenAuthModal={openAuthModal}
                 canAddCard={deckBuilder.canAddCard}
+                getAddRestriction={deckBuilder.getAddRestriction}
                 getDeckCounts={deckBuilder.getDeckCounts}
                 onAddCard={deckBuilder.addCard}
                 onRemoveCard={deckBuilder.removeCard}
@@ -560,13 +646,13 @@ function App() {
             </div>
 
             <div className="order-2 lg:order-1 lg:col-span-8">
-              {filteredCards.length === 0 ? (
+              {catalogFilteredCards.length === 0 ? (
                 <div className="text-center text-slate-400 mt-12 space-y-3">
                   <p>
                     No se encontraron cartas que coincidan con los filtros
                     actuales.
                   </p>
-                  {hasActiveFilters && (
+                  {hasActiveCatalogFilters && (
                     <button
                       type="button"
                       onClick={handleClearFilters}
@@ -578,23 +664,25 @@ function App() {
                 </div>
               ) : (
                 <CardCatalog
-                  cards={filteredCards}
+                  cards={catalogFilteredCards}
                   mode="builder"
                   onInspectCard={handleInspectCard}
                   onAddCard={deckBuilder.addCard}
                   onRemoveCard={deckBuilder.removeCard}
                   getCardQuantity={deckBuilder.getCardQuantity}
+                  getCardNumberQuantity={deckBuilder.getCardNumberQuantity}
+                  getAddRestriction={deckBuilder.getAddRestriction}
                   canAddCard={deckBuilder.canAddCard}
                 />
               )}
             </div>
           </div>
-        ) : filteredCards.length === 0 ? (
+        ) : catalogFilteredCards.length === 0 ? (
           <div className="text-center text-slate-400 mt-12 space-y-3">
             <p>
               No se encontraron cartas que coincidan con los filtros actuales.
             </p>
-            {hasActiveFilters && (
+            {hasActiveCatalogFilters && (
               <button
                 type="button"
                 onClick={handleClearFilters}
@@ -606,7 +694,7 @@ function App() {
           </div>
         ) : (
           <CardCatalog
-            cards={filteredCards}
+            cards={catalogFilteredCards}
             mode="gallery"
             onInspectCard={handleInspectCard}
           />
@@ -617,13 +705,15 @@ function App() {
     selectedCard && (
       <CardDetailModal
         card={selectedCard}
+        variants={selectedCardVariants}
+        onSelectVariant={handleSelectVariant}
         onClose={handleCloseModal}
         onPrev={handlePrevCard}
         onNext={handleNextCard}
         hasPrev={hasPrev}
         hasNext={hasNext}
         currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
-        totalCount={isSelectedInFiltered ? filteredCards.length : 1}
+        totalCount={isSelectedInFiltered ? modalNavigationCards.length : 1}
       />
     )
   }

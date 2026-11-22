@@ -1,5 +1,10 @@
 import { Fragment, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import VariantBadge from './VariantBadge';
+import {
+  getVariantDisplayLabel,
+  isBoxTopperVariant,
+} from '../utils/cardVariants';
 
 const COLOR_BADGE_STYLES = {
   red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -149,6 +154,8 @@ function EffectText({ text }) {
 
 function CardDetailModal({
   card,
+  variants = [],
+  onSelectVariant,
   onClose,
   onPrev,
   onNext,
@@ -320,7 +327,54 @@ function CardDetailModal({
                     {setLabel}
                   </span>
                 )}
+
+                <VariantBadge card={card} className="py-1" />
               </div>
+
+              {/* Selector compacto de variantes (Normal | Alternate Art | Box Topper) */}
+              {variants.length > 1 && onSelectVariant && (
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Variantes:
+                  </span>
+                  <div
+                    role="tablist"
+                    aria-label="Seleccionar variante de arte"
+                    className="inline-flex flex-wrap gap-1.5"
+                  >
+                    {variants.map((variantCard) => {
+                      const isSelected = variantCard.id === card.id;
+                      const isBoxTopper = isBoxTopperVariant(variantCard);
+                      const label = getVariantDisplayLabel(variantCard, {
+                        compact: false,
+                      });
+
+                      const activeClass = !variantCard.isAltArt
+                        ? 'bg-blue-600 text-white border-blue-400 shadow'
+                        : isBoxTopper
+                          ? 'bg-violet-600 text-white border-violet-300 shadow'
+                          : 'bg-amber-400 text-slate-950 border-amber-200 shadow';
+
+                      return (
+                        <button
+                          key={variantCard.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => onSelectVariant(variantCard)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                            isSelected
+                              ? activeClass
+                              : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Cuadrícula inteligente 3x3 de metadatos Digimon TCG */}

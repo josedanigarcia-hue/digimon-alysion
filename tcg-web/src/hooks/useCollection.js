@@ -28,6 +28,71 @@ function buildQuantitiesMap(items) {
   return map;
 }
 
+export function computeCollectionStats(targetCards, quantitiesByCardId) {
+  let ownedUniqueCount = 0;
+  let totalCopiesCount = 0;
+  let playsetsCount = 0;
+
+  const setsMap = new Map();
+
+  for (const card of targetCards) {
+    const owned = quantitiesByCardId[card.id] ?? 0;
+    const setCode = card.setCode || 'Sin set';
+    const setName = card.setName || '';
+
+    if (!setsMap.has(setCode)) {
+      setsMap.set(setCode, {
+        setCode,
+        setName,
+        ownedUnique: 0,
+        totalCards: 0,
+        playsets: 0,
+        totalCopies: 0,
+      });
+    }
+
+    const setEntry = setsMap.get(setCode);
+    setEntry.totalCards += 1;
+
+    if (owned > 0) {
+      ownedUniqueCount += 1;
+      totalCopiesCount += owned;
+      setEntry.ownedUnique += 1;
+      setEntry.totalCopies += owned;
+    }
+
+    if (owned >= PLAYSET_QTY) {
+      playsetsCount += 1;
+      setEntry.playsets += 1;
+    }
+  }
+
+  const totalCardsCount = targetCards.length;
+  const completionPercent =
+    totalCardsCount > 0
+      ? Math.round((ownedUniqueCount / totalCardsCount) * 100)
+      : 0;
+
+  const setProgress = [...setsMap.values()]
+    .sort((a, b) => a.setCode.localeCompare(b.setCode))
+    .map((entry) => ({
+      ...entry,
+      percent:
+        entry.totalCards > 0
+          ? Math.round((entry.ownedUnique / entry.totalCards) * 100)
+          : 0,
+    }));
+
+  return {
+    ownedUniqueCount,
+    totalCardsCount,
+    completionPercent,
+    totalCopiesCount,
+    playsetsCount,
+    setProgress,
+  };
+}
+
 export function useCollection(
   cards,
   { isAuthenticated = false, onSessionExpired } = {}
@@ -318,70 +383,10 @@ export function useCollection(
   );
 
   // Estadísticas globales y progreso por set
-  const stats = useMemo(() => {
-    let ownedUniqueCount = 0;
-    let totalCopiesCount = 0;
-    let playsetsCount = 0;
-
-    const setsMap = new Map();
-
-    for (const card of cards) {
-      const owned = quantitiesByCardId[card.id] ?? 0;
-      const setCode = card.setCode || 'Sin set';
-      const setName = card.setName || '';
-
-      if (!setsMap.has(setCode)) {
-        setsMap.set(setCode, {
-          setCode,
-          setName,
-          ownedUnique: 0,
-          totalCards: 0,
-          playsets: 0,
-          totalCopies: 0,
-        });
-      }
-
-      const setEntry = setsMap.get(setCode);
-      setEntry.totalCards += 1;
-
-      if (owned > 0) {
-        ownedUniqueCount += 1;
-        totalCopiesCount += owned;
-        setEntry.ownedUnique += 1;
-        setEntry.totalCopies += owned;
-      }
-
-      if (owned >= PLAYSET_QTY) {
-        playsetsCount += 1;
-        setEntry.playsets += 1;
-      }
-    }
-
-    const totalCardsCount = cards.length;
-    const completionPercent =
-      totalCardsCount > 0
-        ? Math.round((ownedUniqueCount / totalCardsCount) * 100)
-        : 0;
-
-    const setProgress = [...setsMap.values()]
-      .sort((a, b) => a.setCode.localeCompare(b.setCode))
-      .map((entry) => ({
-        ...entry,
-        percent:
-          entry.totalCards > 0
-            ? Math.round((entry.ownedUnique / entry.totalCards) * 100)
-            : 0,
-      }));
-
-    return {
-      ownedUniqueCount,
-      totalCardsCount,
-      completionPercent,
-      totalCopiesCount,
-      playsetsCount,
-      setProgress,
-    };
-  }, [cards, quantitiesByCardId]);
+  const stats = useMemo(
+    () => computeCollectionStats(cards, quantitiesByCardId),
+    [cards, quantitiesByCardId]
+  );
 
   return {
     quantitiesByCardId,

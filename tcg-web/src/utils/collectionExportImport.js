@@ -2,24 +2,60 @@ import { MAX_COLLECTION_QTY, MIN_COLLECTION_QTY } from '../hooks/useCollection';
 
 export const COLLECTION_EXPORT_FORMAT = 'alysion-collection';
 export const COLLECTION_EXPORT_VERSION = 1;
+export const DEFAULT_VARIANT_CODE = 'NORMAL';
 export const MAX_IMPORT_ITEMS = 5000;
 export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+
 const MAX_CARD_NUMBER_LENGTH = 32;
+const MAX_VARIANT_CODE_LENGTH = 32;
+const VARIANT_CODE_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+export function normalizeVariantCode(rawVariantCode) {
+  if (rawVariantCode == null) return DEFAULT_VARIANT_CODE;
+  if (typeof rawVariantCode !== 'string') return null;
+  const trimmed = rawVariantCode.trim().toUpperCase();
+  return trimmed || DEFAULT_VARIANT_CODE;
+}
+
+export function formatCardVariantLabel(cardNumber, variantCode = DEFAULT_VARIANT_CODE) {
+  const normalizedVariant = normalizeVariantCode(variantCode) ?? DEFAULT_VARIANT_CODE;
+  return normalizedVariant === DEFAULT_VARIANT_CODE
+    ? cardNumber
+    : `${cardNumber} (${normalizedVariant})`;
+}
+
+function buildCompositeKey(cardNumber, variantCode) {
+  return `${cardNumber}::${variantCode}`;
+}
 
 export function buildExportPayload(catalogCards, quantitiesByCardId) {
-  const items = [];
+  const sortableItems = [];
 
   for (const card of catalogCards) {
     const qty = quantitiesByCardId[card.id] ?? 0;
     if (qty > 0 && card.cardNumber) {
-      items.push({
+      const variantCode = normalizeVariantCode(card.variantCode) ?? DEFAULT_VARIANT_CODE;
+      sortableItems.push({
         cardNumber: card.cardNumber,
+        variantCode,
+        isAltArt: card.isAltArt ? 1 : 0,
         quantity: qty,
       });
     }
   }
 
-  items.sort((a, b) => a.cardNumber.localeCompare(b.cardNumber));
+  sortableItems.sort((a, b) => {
+    const numDiff = a.cardNumber.localeCompare(b.cardNumber);
+    if (numDiff !== 0) return numDiff;
+    if (a.isAltArt !== b.isAltArt) return a.isAltArt - b.isAltArt;
+    return a.variantCode.localeCompare(b.variantCode);
+  });
+
+  const items = sortableItems.map(({ cardNumber, variantCode, quantity }) => ({
+    cardNumber,
+    variantCode,
+    quantity,
+  }));
 
   return {
     format: COLLECTION_EXPORT_FORMAT,
@@ -96,15 +132,19 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
     };
   }
 
-  const catalogCodes = new Set();
+  // Índice compuesto (cardNumber, variantCode) del catálogo real
+  const catalogVariantKeys = new Set();
   for (const card of catalogCards) {
     if (card.cardNumber) {
-      catalogCodes.add(card.cardNumber.trim().toUpperCase());
+      const normNum = card.cardNumber.trim().toUpperCase();
+      const normVariant = normalizeVariantCode(card.variantCode) ?? DEFAULT_VARIANT_CODE;
+      catalogVariantKeys.add(buildCompositeKey(normNum, normVariant));
     }
   }
 
   const normalizedItems = [];
-  const deduplicatedByCode = new Map();
+  const deduplicatedByKey = new Map();
+  const duplicateLabelsSet = new Set();
   let duplicateCount = 0;
 
   for (let i = 0; i < parsed.items.length; i += 1) {
@@ -133,6 +173,35 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
       };
     }
 
+    // variantCode es opcional para retrocompatibilidad con backups antiguos (asume NORMAL)
+    let normalizedVariant = DEFAULT_VARIANT_CODE;
+    if (entry.variantCode !== undefined && entry.variantCode !== null) {
+      if (typeof entry.variantCode !== 'string') {
+        return {
+          ok: false,
+          error: `${rowLabel} (${normalizedCode}): "variantCode" debe ser texto si se incluye.`,
+        };
+      }
+      const trimmedVariant = entry.variantCode.trim().toUpperCase();
+      if (trimmedVariant) {
+        if (trimmedVariant.length > MAX_VARIANT_CODE_LENGTH) {
+          return {
+            ok: false,
+            error: `${rowLabel} (${normalizedCode}): "variantCode" supera el máximo de ${MAX_VARIANT_CODE_LENGTH} caracteres.`,
+          };
+        }
+        if (!VARIANT_CODE_PATTERN.test(trimmedVariant)) {
+          return {
+            ok: false,
+            error: `${rowLabel} (${normalizedCode}): "variantCode" solo puede contener letras, números, guiones o guiones bajos.`,
+          };
+        }
+        normalizedVariant = trimmedVariant;
+      }
+    }
+
+    const displayTag = formatCardVariantLabel(normalizedCode, normalizedVariant);
+
     if (
       typeof entry.quantity !== 'number' ||
       !Number.isInteger(entry.quantity) ||
@@ -141,15 +210,27 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
     ) {
       return {
         ok: false,
-        error: `${rowLabel} (${normalizedCode}): "quantity" debe ser un entero entre ${MIN_COLLECTION_QTY} y ${MAX_COLLECTION_QTY}.`,
+        error: `${rowLabel} (${displayTag}): "quantity" debe ser un entero entre ${MIN_COLLECTION_QTY} y ${MAX_COLLECTION_QTY}.`,
       };
     }
 
-    if (deduplicatedByCode.has(normalizedCode)) {
+    const compositeKey = buildCompositeKey(normalizedCode, normalizedVariant);
+    if (deduplicatedByKey.has(compositeKey)) {
       duplicateCount += 1;
+      duplicateLabelsSet.add(displayTag);
     }
-    deduplicatedByCode.set(normalizedCode, entry.quantity);
-    normalizedItems.push({ cardNumber: normalizedCode, quantity: entry.quantity });
+
+    deduplicatedByKey.set(compositeKey, {
+      cardNumber: normalizedCode,
+      variantCode: normalizedVariant,
+      displayTag,
+      quantity: entry.quantity,
+    });
+    normalizedItems.push({
+      cardNumber: normalizedCode,
+      variantCode: normalizedVariant,
+      quantity: entry.quantity,
+    });
   }
 
   let totalCopies = 0;
@@ -157,12 +238,12 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
   let zeroEntriesCount = 0;
   const unknownCardNumbers = [];
 
-  for (const [code, qty] of deduplicatedByCode.entries()) {
-    if (!catalogCodes.has(code)) {
-      unknownCardNumbers.push(code);
-    } else if (qty > 0) {
+  for (const [compositeKey, item] of deduplicatedByKey.entries()) {
+    if (!catalogVariantKeys.has(compositeKey)) {
+      unknownCardNumbers.push(item.displayTag);
+    } else if (item.quantity > 0) {
       positiveEntriesCount += 1;
-      totalCopies += qty;
+      totalCopies += item.quantity;
     } else {
       zeroEntriesCount += 1;
     }
@@ -173,8 +254,9 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
     preview: {
       items: normalizedItems,
       rawCount: normalizedItems.length,
-      uniqueCount: deduplicatedByCode.size,
+      uniqueCount: deduplicatedByKey.size,
       duplicateCount,
+      duplicateLabels: [...duplicateLabelsSet],
       positiveEntriesCount,
       zeroEntriesCount,
       totalCopies,

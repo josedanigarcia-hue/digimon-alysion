@@ -8,6 +8,7 @@ function FilterBar({
   hasActiveFilters,
   filteredCount,
   totalCount,
+  showAltArtToggle = false,
 }) {
   const selectClassName =
     'w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors';
@@ -152,7 +153,7 @@ function FilterBar({
         </div>
       </div>
 
-      {/* Contador de resultados y botón de limpiar */}
+      {/* Contador de resultados, toggle Alternate Arts y botón de limpiar */}
       <div className="mt-4 pt-3 border-t border-slate-700/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <p className="text-sm text-slate-300">
           Mostrando{' '}
@@ -161,14 +162,34 @@ function FilterBar({
           cartas
         </p>
 
-        <button
-          type="button"
-          onClick={onClearFilters}
-          disabled={!hasActiveFilters}
-          className="px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-600 bg-slate-700/70 text-slate-200 hover:bg-slate-600 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        >
-          Limpiar filtros
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {showAltArtToggle && (
+            <label
+              htmlFor="filter-include-alt-arts"
+              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 hover:border-amber-500/60 text-xs font-medium text-slate-200 select-none transition-colors cursor-pointer"
+            >
+              <input
+                id="filter-include-alt-arts"
+                type="checkbox"
+                checked={Boolean(filters.includeAltArts)}
+                onChange={(e) =>
+                  onFilterChange('includeAltArts', e.target.checked)
+                }
+                className="w-4 h-4 accent-amber-400 rounded cursor-pointer"
+              />
+              <span>Incluir Alternate Arts</span>
+            </label>
+          )}
+
+          <button
+            type="button"
+            onClick={onClearFilters}
+            disabled={!hasActiveFilters}
+            className="px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-600 bg-slate-700/70 text-slate-200 hover:bg-slate-600 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            Limpiar filtros
+          </button>
+        </div>
       </div>
     </section>
   );
