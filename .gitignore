@@ -4,6 +4,7 @@ target/
 dist/
 
 # Entornos de Python y archivos del IDE
+.venv/
 __pycache__/
 .vscode/
 

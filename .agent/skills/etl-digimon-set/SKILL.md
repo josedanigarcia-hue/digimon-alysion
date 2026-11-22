@@ -34,15 +34,17 @@ Asegura la correspondencia exacta con las columnas de `cards`:
 - `inherited_effect` <- `card.get("source_effect")`
 - `image_url` <- `card.get("image_url")`
 
-### Regla para Alternate Arts (cuando se habiliten)
-- Antes de insertar variantes que compartan `card_number`, comprobar en `docs/GDD.md` y en MySQL si ya existen las columnas `is_alt_art` y `base_card_id` (o el sufijo de código acordado, ej. `BT1-001_P1`), para no colisionar con la restricción `UNIQUE` de `card_number`.
+### Regla para Alternate Arts y Variantes
+- La tabla `cards` usa clave única compuesta `uq_cards_number_variant (card_number, variant_code)` con columnas `variant_code` (`NORMAL`, `ALT_1`, `BOX_TOPPER`, etc.), `variant_label` e `is_alt_art`.
+- Extraer automáticamente las variantes del set actual desde el array `alt_arts` de `digimoncard.io/api/cards/database`, con soporte opcional de `data/card_variants_overrides.json`.
+- Usar `INSERT INTO cards (...) VALUES (...) AS new_card ON DUPLICATE KEY UPDATE ...` para actualizar cartas `NORMAL` existentes sin alterar sus `cards.id` ni disparar `ON DELETE CASCADE`.
 
 ## 4. Carga en MySQL (Load)
 1. **Integridad referencial primero:** Insertar el set en `sets` con `INSERT IGNORE INTO sets (set_code, name, release_date) VALUES (%s, %s, %s)` y recuperar su `id` con `SELECT id FROM sets WHERE set_code = %s`.
-2. **Inserción segura y masiva:** Usar consultas parametrizadas (`%s`) con `INSERT IGNORE INTO cards (...)` y `cursor.executemany(...)` seguido de `conexion.commit()`.
+2. **Upsert seguro:** Usar consultas parametrizadas (`%s`) con `ON DUPLICATE KEY UPDATE` sobre `(card_number, variant_code)` seguido de `conexion.commit()`.
 3. **Cierre limpio:** Cerrar siempre `cursor` y `conexion` en un bloque `finally`.
 
-## 5. Validación Post-Carga
-1. Informar cuántas cartas se extrajeron al JSON y cuántas filas nuevas (`cursor.rowcount`) se insertaron en MySQL.
-2. Verificar con una consulta de solo lectura el conteo por `set_id` y comprobar si algún campo obligatorio (`name`, `color`, `card_type`, `rarity`) llegó vacío.
-3. **Nota sobre imágenes:** Mantener las URLs externas en desarrollo local. Solo descargar los `.webp` a almacenamiento propio cuando el usuario inicie la fase `chore/self-hosted-images` del GDD.
+## 5. Validación Post-Carga e Imágenes WebP
+1. Informar cuántas cartas base y Alternate Arts se extrajeron al JSON y cuántas se insertaron/actualizaron en MySQL.
+2. Verificar con una consulta de solo lectura el conteo por `set_id` (base, variantes e imágenes locales `/images/cards/%`).
+3. **Imágenes locales (`.webp`):** `etl_images.py` descarga y optimiza a WebP (`<= 480px`, `quality=82`, escritura atómica) en `storage/cards/<set_code>/` (ignorado en Git) y almacena en MySQL la ruta relativa `/images/cards/<set_code>/<filename>.webp`.
