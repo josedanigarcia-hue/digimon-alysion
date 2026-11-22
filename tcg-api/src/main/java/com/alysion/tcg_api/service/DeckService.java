@@ -14,6 +14,7 @@ import com.alysion.tcg_api.repository.DeckRepository;
 import com.alysion.tcg_api.repository.DeckVoteRepository;
 import com.alysion.tcg_api.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
@@ -37,6 +38,9 @@ public class DeckService {
     private static final int MAX_SHARE_CODE_RETRIES = 5;
 
     private final SecureRandom secureRandom = new SecureRandom();
+
+    @Value("${alysion.limits.max-decks-per-user:50}")
+    private int maxDecksPerUser = 50;
 
     @Autowired
     private DeckRepository deckRepository;
@@ -96,10 +100,21 @@ public class DeckService {
         return DeckResponseDTO.from(deck, voteCount);
     }
 
+    public void enforceMaxDecksPerUser(Integer userId) {
+        long currentDecks = deckRepository.countByUserId(userId);
+        if (currentDecks >= maxDecksPerUser) {
+            throw new DeckValidationException(
+                    "Has alcanzado el límite máximo de " + maxDecksPerUser
+                            + " mazos guardados. Elimina alguno antes de crear o clonar otro."
+            );
+        }
+    }
+
     @Transactional
     public DeckResponseDTO createDeck(DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
+        enforceMaxDecksPerUser(userId);
 
         User owner = userRepository.findById(userId)
                 .orElseThrow(() -> new DeckValidationException("El usuario autenticado no existe."));
@@ -201,17 +216,25 @@ public class DeckService {
             return Map.of();
         }
 
-        // Agrupa posibles cardId repetidos en el payload
+        // Agrupa posibles cardId repetidos en el payload protegiendo frente a desbordamiento de enteros
         Map<Integer, Integer> quantitiesByCardId = new LinkedHashMap<>();
         for (DeckCardItemDTO item : items) {
-            if (item == null || item.cardId() == null) {
+            if (item == null || item.cardId() == null || item.cardId() <= 0) {
                 throw new DeckValidationException("Cada carta del mazo debe incluir un cardId válido.");
             }
-            if (item.quantity() == null || item.quantity() <= 0) {
+            if (item.quantity() == null || item.quantity() <= 0 || item.quantity() > MAX_COPIES_PER_CARD_NUMBER) {
                 throw new DeckValidationException(
-                        "La cantidad de copias para cardId=" + item.cardId() + " debe ser mayor que 0.");
+                        "La cantidad de copias para cardId=" + item.cardId()
+                                + " debe estar entre 1 y " + MAX_COPIES_PER_CARD_NUMBER + ".");
             }
-            quantitiesByCardId.merge(item.cardId(), item.quantity(), Integer::sum);
+            int previousQty = quantitiesByCardId.getOrDefault(item.cardId(), 0);
+            int nextQty = safeAddBounded(
+                    previousQty,
+                    item.quantity(),
+                    MAX_COPIES_PER_CARD_NUMBER,
+                    "Máximo " + MAX_COPIES_PER_CARD_NUMBER + " copias por carta (cardId=" + item.cardId() + ")."
+            );
+            quantitiesByCardId.put(item.cardId(), nextQty);
         }
 
         Map<Integer, Card> cardsById = cardRepository.findAllById(quantitiesByCardId.keySet())
@@ -235,33 +258,49 @@ public class DeckService {
 
             // Regla oficial de Digimon TCG: máximo 4 copias por card_number sumando NORMAL y Alternate Arts
             String normalizedCardNumber = card.getCardNumber().trim().toUpperCase(Locale.ROOT);
-            int totalForCardNumber = copiesByCardNumber.merge(normalizedCardNumber, quantity, Integer::sum);
-            if (totalForCardNumber > MAX_COPIES_PER_CARD_NUMBER) {
-                throw new DeckValidationException(
-                        "Máximo " + MAX_COPIES_PER_CARD_NUMBER + " copias por código de carta (incluyendo variantes/Alternate Arts): "
-                                + card.getName() + " (" + normalizedCardNumber + ") suma " + totalForCardNumber + ".");
-            }
+            int previousForCode = copiesByCardNumber.getOrDefault(normalizedCardNumber, 0);
+            int totalForCardNumber = safeAddBounded(
+                    previousForCode,
+                    quantity,
+                    MAX_COPIES_PER_CARD_NUMBER,
+                    "Máximo " + MAX_COPIES_PER_CARD_NUMBER
+                            + " copias por código de carta (incluyendo variantes/Alternate Arts): "
+                            + card.getName() + " (" + normalizedCardNumber + ")."
+            );
+            copiesByCardNumber.put(normalizedCardNumber, totalForCardNumber);
 
             if ("Digi-Egg".equalsIgnoreCase(card.getCardType())) {
-                eggCount += quantity;
+                eggCount = safeAddBounded(
+                        eggCount,
+                        quantity,
+                        MAX_DIGI_EGGS,
+                        "El mazo de Digi-Eggs no puede superar las " + MAX_DIGI_EGGS + " cartas."
+                );
             } else {
-                mainCount += quantity;
+                mainCount = safeAddBounded(
+                        mainCount,
+                        quantity,
+                        MAX_MAIN_DECK,
+                        "El Main Deck no puede superar las " + MAX_MAIN_DECK + " cartas."
+                );
             }
 
             validated.put(cardId, new ValidatedCardEntry(card, quantity));
         }
 
-        if (eggCount > MAX_DIGI_EGGS) {
-            throw new DeckValidationException(
-                    "El mazo de Digi-Eggs no puede superar las " + MAX_DIGI_EGGS + " cartas (enviadas: " + eggCount
-                            + ").");
-        }
-
-        if (mainCount > MAX_MAIN_DECK) {
-            throw new DeckValidationException(
-                    "El Main Deck no puede superar las " + MAX_MAIN_DECK + " cartas (enviadas: " + mainCount + ").");
-        }
-
         return validated;
+    }
+
+    private int safeAddBounded(int current, int delta, int maxAllowed, String errorMessage) {
+        final int sum;
+        try {
+            sum = Math.addExact(current, delta);
+        } catch (ArithmeticException ex) {
+            throw new DeckValidationException(errorMessage);
+        }
+        if (sum > maxAllowed) {
+            throw new DeckValidationException(errorMessage);
+        }
+        return sum;
     }
 }

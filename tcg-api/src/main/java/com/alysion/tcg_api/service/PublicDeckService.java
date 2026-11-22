@@ -14,20 +14,26 @@ import com.alysion.tcg_api.model.User;
 import com.alysion.tcg_api.repository.DeckRepository;
 import com.alysion.tcg_api.repository.DeckVoteRepository;
 import com.alysion.tcg_api.repository.UserRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class PublicDeckService {
 
     private static final int MAX_DECK_NAME_LENGTH = 100;
+    private static final int MAX_SEARCH_LENGTH = 80;
+    private static final int MAX_PAGE_SIZE = 50;
     private static final String CLONE_PREFIX = "Copia de ";
 
     private final DeckRepository deckRepository;
@@ -59,18 +65,29 @@ public class PublicDeckService {
     public List<PublicDeckSummaryDTO> listPublicDecks(
             String search,
             String sort,
+            int page,
+            int size,
             Integer currentUserId
     ) {
-        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
-        List<Deck> decks = deckRepository.findPublicDecks(normalizedSearch);
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(MAX_PAGE_SIZE, Math.max(1, size));
+        Pageable pageable = PageRequest.of(safePage, safeSize);
 
-        if (decks.isEmpty()) {
+        String escapedPattern = buildEscapedLikePattern(search);
+
+        // Paso 1: obtener solo los IDs de la página ya ordenados en SQL (sin paginar colecciones en memoria)
+        List<Integer> deckIds = "votes".equalsIgnoreCase(sort)
+                ? deckRepository.findPublicDeckIdsByVotes(escapedPattern, pageable)
+                : deckRepository.findPublicDeckIdsByRecent(escapedPattern, pageable);
+
+        if (deckIds.isEmpty()) {
             return List.of();
         }
 
-        List<Integer> deckIds = decks.stream()
-                .map(Deck::getId)
-                .toList();
+        // Paso 2: hidratar únicamente esa página y reordenar respetando exactamente el orden de deckIds
+        Map<Integer, Deck> decksById = deckRepository.findDetailedByIdIn(deckIds)
+                .stream()
+                .collect(Collectors.toMap(Deck::getId, Function.identity()));
 
         // Guarda explícita ante lista vacía y consulta agregada sin N+1
         Map<Integer, Long> voteCountsByDeckId = deckVoteRepository.countVotesByDeckIds(deckIds)
@@ -84,41 +101,49 @@ public class PublicDeckService {
                 ? deckVoteRepository.findVotedDeckIdsByUserIdAndDeckIds(currentUserId, deckIds)
                 : Set.of();
 
-        Comparator<PublicDeckSummaryDTO> comparator = "votes".equalsIgnoreCase(sort)
-                ? Comparator.comparingLong(PublicDeckSummaryDTO::voteCount).reversed()
-                        .thenComparing(
-                                PublicDeckSummaryDTO::updatedAt,
-                                Comparator.nullsLast(Comparator.reverseOrder())
-                        )
-                : Comparator.comparing(
-                        PublicDeckSummaryDTO::updatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())
-                );
+        List<PublicDeckSummaryDTO> orderedResults = new ArrayList<>(deckIds.size());
+        for (Integer deckId : deckIds) {
+            Deck deck = decksById.get(deckId);
+            if (deck == null) continue;
 
-        return decks.stream()
-                .map(deck -> {
-                    DeckMetaSummary meta = summarizeDeckCards(deck.getDeckCards());
-                    long voteCount = voteCountsByDeckId.getOrDefault(deck.getId(), 0L);
-                    boolean votedByMe = votedDeckIds.contains(deck.getId());
-                    String authorUsername = deck.getUser() != null
-                            ? deck.getUser().getUsername()
-                            : "Desconocido";
+            DeckMetaSummary meta = summarizeDeckCards(deck.getDeckCards());
+            long voteCount = voteCountsByDeckId.getOrDefault(deckId, 0L);
+            boolean votedByMe = votedDeckIds.contains(deckId);
+            String authorUsername = deck.getUser() != null
+                    ? deck.getUser().getUsername()
+                    : "Desconocido";
 
-                    return new PublicDeckSummaryDTO(
-                            deck.getShareCode(),
-                            deck.getName(),
-                            authorUsername,
-                            meta.mainCount(),
-                            meta.eggCount(),
-                            meta.colors(),
-                            meta.coverImageUrl(),
-                            voteCount,
-                            votedByMe,
-                            deck.getUpdatedAt()
-                    );
-                })
-                .sorted(comparator)
-                .toList();
+            orderedResults.add(new PublicDeckSummaryDTO(
+                    deck.getShareCode(),
+                    deck.getName(),
+                    authorUsername,
+                    meta.mainCount(),
+                    meta.eggCount(),
+                    meta.colors(),
+                    meta.coverImageUrl(),
+                    voteCount,
+                    votedByMe,
+                    deck.getUpdatedAt()
+            ));
+        }
+
+        return orderedResults;
+    }
+
+    private String buildEscapedLikePattern(String rawSearch) {
+        if (rawSearch == null || rawSearch.isBlank()) {
+            return null;
+        }
+        String trimmed = rawSearch.trim();
+        if (trimmed.length() > MAX_SEARCH_LENGTH) {
+            trimmed = trimmed.substring(0, MAX_SEARCH_LENGTH);
+        }
+        String escaped = trimmed
+                .toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     @Transactional(readOnly = true)
@@ -174,6 +199,7 @@ public class PublicDeckService {
 
     @Transactional
     public DeckResponseDTO clonePublicDeck(String shareCode, Integer userId) {
+        deckService.enforceMaxDecksPerUser(userId);
         Deck sourceDeck = findPublicDeckDetailedOrThrow(shareCode);
         User newOwner = userRepository.findById(userId)
                 .orElseThrow(InvalidCredentialsException::new);

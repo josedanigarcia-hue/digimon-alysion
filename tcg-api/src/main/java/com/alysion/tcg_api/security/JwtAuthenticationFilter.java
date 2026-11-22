@@ -20,10 +20,16 @@ import java.util.Optional;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final TokenRevocationService tokenRevocationService;
     private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            TokenRevocationService tokenRevocationService,
+            UserRepository userRepository
+    ) {
         this.jwtService = jwtService;
+        this.tokenRevocationService = tokenRevocationService;
         this.userRepository = userRepository;
     }
 
@@ -35,7 +41,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             extractTokenFromCookie(request)
-                    .flatMap(jwtService::extractUserId)
+                    .flatMap(jwtService::parseToken)
+                    .filter(parsed -> !tokenRevocationService.isRevoked(parsed.jti()))
+                    .map(JwtService.ParsedToken::userId)
                     .flatMap(userRepository::findById)
                     .ifPresent(user -> {
                         AuthenticatedUser principal = AuthenticatedUser.from(user);

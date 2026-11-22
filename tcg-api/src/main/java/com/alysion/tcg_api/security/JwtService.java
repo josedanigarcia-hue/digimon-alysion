@@ -2,6 +2,7 @@ package com.alysion.tcg_api.security;
 
 import com.alysion.tcg_api.model.User;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -11,13 +12,20 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class JwtService {
 
+    public static final String EXPECTED_ISSUER = "alysion-tcg-api";
+    public static final String EXPECTED_ALGORITHM = "HS256";
     private static final int MIN_SECRET_BYTES = 32;
+
+    public record ParsedToken(Integer userId, String jti, Instant expiresAt) {
+    }
 
     private final SecretKey signingKey;
     private final long expirationMs;
@@ -60,6 +68,8 @@ public class JwtService {
         Date expiresAt = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
+                .issuer(EXPECTED_ISSUER)
+                .id(UUID.randomUUID().toString())
                 .subject(String.valueOf(user.getId()))
                 .claim("username", user.getUsername())
                 .issuedAt(now)
@@ -68,26 +78,39 @@ public class JwtService {
                 .compact();
     }
 
-    public Optional<Integer> extractUserId(String token) {
+    public Optional<ParsedToken> parseToken(String token) {
         if (token == null || token.isBlank()) {
             return Optional.empty();
         }
 
         try {
-            Claims claims = Jwts.parser()
+            Jws<Claims> jws = Jwts.parser()
                     .verifyWith(signingKey)
+                    .requireIssuer(EXPECTED_ISSUER)
                     .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
+                    .parseSignedClaims(token);
 
-            String subject = claims.getSubject();
-            if (subject == null || subject.isBlank()) {
+            // Verificación explícita de algoritmo HS256 (rechaza HS384/HS512 aunque compartan clave)
+            if (!EXPECTED_ALGORITHM.equals(jws.getHeader().getAlgorithm())) {
                 return Optional.empty();
             }
-            return Optional.of(Integer.valueOf(subject));
+
+            Claims claims = jws.getPayload();
+            String subject = claims.getSubject();
+            String jti = claims.getId();
+            Date expiration = claims.getExpiration();
+            if (subject == null || subject.isBlank() || jti == null || jti.isBlank() || expiration == null) {
+                return Optional.empty();
+            }
+
+            return Optional.of(new ParsedToken(Integer.valueOf(subject), jti, expiration.toInstant()));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    public Optional<Integer> extractUserId(String token) {
+        return parseToken(token).map(ParsedToken::userId);
     }
 
     public ResponseCookie buildAuthCookie(String token) {

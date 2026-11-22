@@ -8,8 +8,10 @@ import com.alysion.tcg_api.exception.InvalidCredentialsException;
 import com.alysion.tcg_api.exception.TooManyRequestsException;
 import com.alysion.tcg_api.model.User;
 import com.alysion.tcg_api.repository.UserRepository;
+import com.alysion.tcg_api.security.ApiRateLimiter;
 import com.alysion.tcg_api.security.JwtService;
 import com.alysion.tcg_api.security.LoginRateLimiter;
+import com.alysion.tcg_api.security.TokenRevocationService;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,22 +20,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
+    private static final String REGISTER_CONFLICT_MESSAGE =
+            "No se pudo completar el registro con los datos proporcionados.";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginRateLimiter loginRateLimiter;
+    private final ApiRateLimiter apiRateLimiter;
+    private final TokenRevocationService tokenRevocationService;
     private final String dummyPasswordHash;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            LoginRateLimiter loginRateLimiter
+            LoginRateLimiter loginRateLimiter,
+            ApiRateLimiter apiRateLimiter,
+            TokenRevocationService tokenRevocationService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.loginRateLimiter = loginRateLimiter;
+        this.apiRateLimiter = apiRateLimiter;
+        this.tokenRevocationService = tokenRevocationService;
         // Hash dummy precalculado para igualar tiempos de respuesta cuando el usuario no existe
         this.dummyPasswordHash = passwordEncoder.encode("AlysionDummyTimingPassword1");
     }
@@ -41,17 +52,21 @@ public class AuthService {
     public record LoginResult(AuthUserResponseDTO user, ResponseCookie authCookie) {
     }
 
+    public String getAuthCookieName() {
+        return jwtService.getCookieName();
+    }
+
     @Transactional
-    public AuthUserResponseDTO register(RegisterRequestDTO request) {
+    public AuthUserResponseDTO register(RegisterRequestDTO request, String clientIp) {
+        apiRateLimiter.checkRegister(clientIp);
+
         String username = request.username().trim();
         String email = request.email().trim().toLowerCase();
 
-        if (userRepository.existsByUsernameIgnoreCase(username)) {
-            throw new ConflictException("El nombre de usuario ya está en uso.");
-        }
-
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ConflictException("El correo electrónico ya está registrado.");
+        // Mensaje unificado para evitar enumeración de correos o usuarios existentes
+        if (userRepository.existsByUsernameIgnoreCase(username)
+                || userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException(REGISTER_CONFLICT_MESSAGE);
         }
 
         User user = new User();
@@ -96,7 +111,11 @@ public class AuthService {
         return new LoginResult(AuthUserResponseDTO.from(user), cookie);
     }
 
-    public ResponseCookie logoutCookie() {
+    public ResponseCookie logout(String rawToken) {
+        if (rawToken != null && !rawToken.isBlank()) {
+            jwtService.parseToken(rawToken)
+                    .ifPresent(parsed -> tokenRevocationService.revoke(parsed.jti(), parsed.expiresAt()));
+        }
         return jwtService.buildLogoutCookie();
     }
 }

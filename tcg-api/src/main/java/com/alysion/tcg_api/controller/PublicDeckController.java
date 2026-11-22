@@ -4,6 +4,7 @@ import com.alysion.tcg_api.dto.DeckResponseDTO;
 import com.alysion.tcg_api.dto.DeckVoteResponseDTO;
 import com.alysion.tcg_api.dto.PublicDeckDetailDTO;
 import com.alysion.tcg_api.dto.PublicDeckSummaryDTO;
+import com.alysion.tcg_api.security.ApiRateLimiter;
 import com.alysion.tcg_api.security.AuthenticatedUser;
 import com.alysion.tcg_api.service.PublicDeckService;
 import org.springframework.http.HttpStatus;
@@ -17,20 +18,24 @@ import java.util.List;
 public class PublicDeckController {
 
     private final PublicDeckService publicDeckService;
+    private final ApiRateLimiter apiRateLimiter;
 
-    public PublicDeckController(PublicDeckService publicDeckService) {
+    public PublicDeckController(PublicDeckService publicDeckService, ApiRateLimiter apiRateLimiter) {
         this.publicDeckService = publicDeckService;
+        this.apiRateLimiter = apiRateLimiter;
     }
 
-    // GET http://localhost:8080/api/public/decks?search=...&sort=recent|votes
+    // GET http://localhost:8080/api/public/decks?search=...&sort=recent|votes&page=0&size=40
     @GetMapping
     public List<PublicDeckSummaryDTO> listPublicDecks(
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "recent") String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "40") int size,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
         Integer currentUserId = currentUser != null ? currentUser.id() : null;
-        return publicDeckService.listPublicDecks(search, sort, currentUserId);
+        return publicDeckService.listPublicDecks(search, sort, page, size, currentUserId);
     }
 
     // GET http://localhost:8080/api/public/decks/{shareCode}
@@ -49,6 +54,7 @@ public class PublicDeckController {
             @PathVariable String shareCode,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
+        apiRateLimiter.checkVoteMutation(currentUser.id());
         return publicDeckService.voteDeck(shareCode, currentUser.id());
     }
 
@@ -58,6 +64,7 @@ public class PublicDeckController {
             @PathVariable String shareCode,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
+        apiRateLimiter.checkVoteMutation(currentUser.id());
         return publicDeckService.removeVote(shareCode, currentUser.id());
     }
 
@@ -67,6 +74,7 @@ public class PublicDeckController {
             @PathVariable String shareCode,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
+        apiRateLimiter.checkDeckMutation(currentUser.id());
         DeckResponseDTO cloned = publicDeckService.clonePublicDeck(shareCode, currentUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(cloned);
     }

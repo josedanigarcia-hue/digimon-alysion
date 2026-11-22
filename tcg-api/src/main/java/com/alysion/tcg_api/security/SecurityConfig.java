@@ -61,6 +61,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // Instanciados aquí (sin @Component) para evitar doble registro en el contenedor de servlets
+        PayloadSizeLimitFilter payloadSizeLimitFilter = new PayloadSizeLimitFilter();
+        OriginValidationFilter originValidationFilter = new OriginValidationFilter(allowedOrigins);
+
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -74,6 +78,16 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(referrer ->
                                 referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+                        )
+                        .contentSecurityPolicy(csp ->
+                                csp.policyDirectives("default-src 'none'; img-src 'self'; frame-ancestors 'none'")
+                        )
+                        .permissionsPolicyHeader(permissions ->
+                                permissions.policy("camera=(), microphone=(), geolocation=()")
+                        )
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .maxAgeInSeconds(31536000)
+                                .includeSubDomains(true)
                         )
                 )
                 .exceptionHandling(exceptions -> exceptions
@@ -105,7 +119,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/collection/**").authenticated()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(originValidationFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(payloadSizeLimitFilter, OriginValidationFilter.class);
 
         return http.build();
     }

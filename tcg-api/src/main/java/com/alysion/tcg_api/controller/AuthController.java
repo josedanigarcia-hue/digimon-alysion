@@ -5,6 +5,7 @@ import com.alysion.tcg_api.dto.LoginRequestDTO;
 import com.alysion.tcg_api.dto.RegisterRequestDTO;
 import com.alysion.tcg_api.security.AuthenticatedUser;
 import com.alysion.tcg_api.service.AuthService;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -27,8 +28,12 @@ public class AuthController {
 
     // POST http://localhost:8080/api/auth/register
     @PostMapping("/register")
-    public ResponseEntity<AuthUserResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request) {
-        AuthUserResponseDTO created = authService.register(request);
+    public ResponseEntity<AuthUserResponseDTO> register(
+            @Valid @RequestBody RegisterRequestDTO request,
+            HttpServletRequest httpRequest
+    ) {
+        String clientIp = httpRequest.getRemoteAddr();
+        AuthUserResponseDTO created = authService.register(request, clientIp);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -38,7 +43,7 @@ public class AuthController {
             @Valid @RequestBody LoginRequestDTO request,
             HttpServletRequest httpRequest
     ) {
-        // Usamos exclusivamente getRemoteAddr() para no confiar en X-Forwarded-For falsificable
+        // Usamos exclusivamente getRemoteAddr() (resuelto por ForwardedHeaderFilter solo si el proxy es de confianza)
         String clientIp = httpRequest.getRemoteAddr();
         AuthService.LoginResult result = authService.login(request, clientIp);
 
@@ -49,8 +54,9 @@ public class AuthController {
 
     // POST http://localhost:8080/api/auth/logout
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout() {
-        ResponseCookie clearCookie = authService.logoutCookie();
+    public ResponseEntity<Map<String, String>> logout(HttpServletRequest httpRequest) {
+        String rawToken = extractAuthCookieValue(httpRequest);
+        ResponseCookie clearCookie = authService.logout(rawToken);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, clearCookie.toString())
                 .body(Map.of("message", "Sesión cerrada correctamente."));
@@ -63,5 +69,19 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         return ResponseEntity.ok(AuthUserResponseDTO.from(currentUser));
+    }
+
+    private String extractAuthCookieValue(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        String cookieName = authService.getAuthCookieName();
+        for (Cookie cookie : cookies) {
+            if (cookieName.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
     }
 }

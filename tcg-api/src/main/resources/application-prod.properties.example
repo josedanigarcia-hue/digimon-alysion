@@ -1,0 +1,36 @@
+# Plantilla de configuración endurecida para perfil de producción (spring.profiles.active=prod)
+# NO subir credenciales reales a Git. Inyectar secretos mediante variables de entorno del servidor.
+
+server.port=${PORT:8080}
+
+# Base de datos MySQL con TLS obligatorio y esquema validado (NUNCA create/update en prod)
+spring.datasource.url=jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:alysion_tcg}?sslMode=REQUIRED&serverTimezone=UTC
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
+spring.jpa.hibernate.ddl-auto=validate
+spring.jpa.show-sql=false
+
+# Seguridad JWT y Cookies (obligatorio cookie-secure=true bajo HTTPS)
+# Generar secreto aleatorio de 256+ bits en Base64: openssl rand -base64 32
+app.jwt.secret=${APP_JWT_SECRET}
+app.jwt.expiration-ms=86400000
+app.jwt.cookie-name=alysion_token
+app.jwt.cookie-secure=true
+
+# CORS estricto: origen HTTPS real del frontend (sin barras finales ni comodines)
+app.cors.allowed-origins=${APP_CORS_ALLOWED_ORIGINS:https://alysion.tudominio.com}
+
+# Reverse Proxy (Nginx / Cloudflare / PaaS): confiar en X-Forwarded-For SOLO desde la subred interna del proxy
+server.forward-headers-strategy=framework
+# Ajusta internal-proxies a la IP/subred exacta de tu reverse proxy de confianza (ej. loopback o red Docker privada)
+server.tomcat.remoteip.internal-proxies=127\\.0\\.0\\.1|::1|10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|172\\.(?:1[6-9]|2\\d|3[0-1])\\.\\d{1,3}\\.\\d{1,3}|192\\.168\\.\\d{1,3}\\.\\d{1,3}
+
+# Errores HTTP sin trazas ni detalles internos
+server.error.include-stacktrace=never
+server.error.include-message=never
+server.error.include-binding-errors=never
+server.error.whitelabel.enabled=false
+
+# Límites de negocio y almacenamiento de imágenes WebP
+alysion.limits.max-decks-per-user=50
+alysion.storage.cards-dir=${ALYSION_CARDS_DIR:/var/lib/alysion/storage/cards}

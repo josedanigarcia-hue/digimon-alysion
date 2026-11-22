@@ -4,6 +4,7 @@ import com.alysion.tcg_api.dto.CollectionImportRequestDTO;
 import com.alysion.tcg_api.dto.CollectionImportResponseDTO;
 import com.alysion.tcg_api.dto.CollectionItemResponseDTO;
 import com.alysion.tcg_api.dto.CollectionUpdateRequestDTO;
+import com.alysion.tcg_api.security.ApiRateLimiter;
 import com.alysion.tcg_api.security.AuthenticatedUser;
 import com.alysion.tcg_api.service.CollectionService;
 import jakarta.validation.Valid;
@@ -17,9 +18,11 @@ import java.util.List;
 public class CollectionController {
 
     private final CollectionService collectionService;
+    private final ApiRateLimiter apiRateLimiter;
 
-    public CollectionController(CollectionService collectionService) {
+    public CollectionController(CollectionService collectionService, ApiRateLimiter apiRateLimiter) {
         this.collectionService = collectionService;
+        this.apiRateLimiter = apiRateLimiter;
     }
 
     // GET http://localhost:8080/api/collection
@@ -58,6 +61,7 @@ public class CollectionController {
             @Valid @RequestBody CollectionImportRequestDTO request,
             @AuthenticationPrincipal AuthenticatedUser currentUser
     ) {
+        apiRateLimiter.checkCollectionImport(currentUser.id());
         CollectionImportResponseDTO result =
                 collectionService.importCollection(currentUser.id(), request);
         return ResponseEntity.ok(result);

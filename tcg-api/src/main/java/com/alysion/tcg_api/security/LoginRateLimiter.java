@@ -2,12 +2,16 @@ package com.alysion.tcg_api.security;
 
 import org.springframework.stereotype.Component;
 import java.time.Instant;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class LoginRateLimiter {
 
+    public static final int MAX_ENTRIES = 10_000;
+    private static final int MAX_IP_LENGTH = 64;
+    private static final int MAX_IDENTIFIER_LENGTH = 100;
     private static final int MAX_ATTEMPTS_PER_ACCOUNT = 5;
     private static final int MAX_ATTEMPTS_PER_IP = 25;
     private static final long WINDOW_MILLIS = 15L * 60L * 1000L; // 15 minutos
@@ -71,6 +75,13 @@ public class LoginRateLimiter {
             String key,
             long now
     ) {
+        if (!store.containsKey(key) && store.size() >= MAX_ENTRIES) {
+            purgeExpired(store, now);
+            if (store.size() >= MAX_ENTRIES) {
+                evictOldest(store);
+            }
+        }
+
         store.compute(key, (k, existing) -> {
             if (existing == null || now - existing.windowStartMillis() >= WINDOW_MILLIS) {
                 return new AttemptWindow(1, now);
@@ -85,17 +96,43 @@ public class LoginRateLimiter {
             return;
         }
         if (lastCleanupMillis.compareAndSet(previous, now)) {
-            accountAttempts.entrySet().removeIf(e -> now - e.getValue().windowStartMillis() >= WINDOW_MILLIS);
-            ipAttempts.entrySet().removeIf(e -> now - e.getValue().windowStartMillis() >= WINDOW_MILLIS);
+            purgeExpired(accountAttempts, now);
+            purgeExpired(ipAttempts, now);
+        }
+    }
+
+    private void purgeExpired(ConcurrentHashMap<String, AttemptWindow> store, long now) {
+        store.entrySet().removeIf(e -> now - e.getValue().windowStartMillis() >= WINDOW_MILLIS);
+    }
+
+    private void evictOldest(ConcurrentHashMap<String, AttemptWindow> store) {
+        String oldestKey = null;
+        long oldestStart = Long.MAX_VALUE;
+        for (Map.Entry<String, AttemptWindow> entry : store.entrySet()) {
+            long start = entry.getValue().windowStartMillis();
+            if (start < oldestStart) {
+                oldestStart = start;
+                oldestKey = entry.getKey();
+            }
+        }
+        if (oldestKey != null) {
+            store.remove(oldestKey);
         }
     }
 
     private String normalizeIp(String clientIp) {
-        return (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
+        if (clientIp == null || clientIp.isBlank()) {
+            return "unknown";
+        }
+        String trimmed = clientIp.trim();
+        return trimmed.length() > MAX_IP_LENGTH ? trimmed.substring(0, MAX_IP_LENGTH) : trimmed;
     }
 
     private String buildAccountKey(String normalizedIp, String identifier) {
         String normalizedId = (identifier == null) ? "" : identifier.trim().toLowerCase();
+        if (normalizedId.length() > MAX_IDENTIFIER_LENGTH) {
+            normalizedId = normalizedId.substring(0, MAX_IDENTIFIER_LENGTH);
+        }
         return normalizedIp + ":" + normalizedId;
     }
 }
