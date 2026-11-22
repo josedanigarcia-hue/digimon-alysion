@@ -5,6 +5,7 @@ import {
   getVariantDisplayLabel,
   isBoxTopperVariant,
 } from '../utils/cardVariants';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 const COLOR_BADGE_STYLES = {
   red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -274,11 +275,17 @@ function CardDetailModal({
         {/* Contenido principal: imagen a la izquierda y ficha a la derecha en escritorio */}
         <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           <div className="md:col-span-5 flex justify-center">
-            <img
-              src={card.imageUrl}
-              alt={card.name}
-              className="w-full max-w-xs md:max-w-full rounded-xl shadow-lg border border-slate-700/80"
-            />
+            {getSafeImageUrl(card.imageUrl) ? (
+              <img
+                src={getSafeImageUrl(card.imageUrl)}
+                alt={card.name}
+                className="w-full max-w-xs md:max-w-full rounded-xl shadow-lg border border-slate-700/80"
+              />
+            ) : (
+              <div className="w-full max-w-xs md:max-w-full aspect-[5/7] rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center text-sm text-slate-400">
+                Imagen no disponible
+              </div>
+            )}
           </div>
 
           <div className="md:col-span-7 flex flex-col gap-5">

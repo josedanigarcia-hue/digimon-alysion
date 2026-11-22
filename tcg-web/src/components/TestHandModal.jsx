@@ -13,6 +13,7 @@ import {
   analyzeOpeningHand,
 } from '../utils/testHandSimulator';
 import CardDetailModal from './CardDetailModal';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
   const [sim, setSim] = useState(() => createSimulation(mainEntries, eggEntries));
@@ -254,12 +255,18 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                               Robo #{index - OPENING_HAND_SIZE + 1}
                             </span>
                           )}
-                          <img
-                            src={item.card.imageUrl}
-                            alt={item.card.name}
-                            loading="lazy"
-                            className="w-full h-auto"
-                          />
+                          {getSafeImageUrl(item.card.imageUrl) ? (
+                            <img
+                              src={getSafeImageUrl(item.card.imageUrl)}
+                              alt={item.card.name}
+                              loading="lazy"
+                              className="w-full h-auto"
+                            />
+                          ) : (
+                            <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[11px] text-slate-500">
+                              Sin imagen
+                            </div>
+                          )}
                           <div className="p-2 text-center">
                             <p className="text-xs font-semibold text-white truncate">
                               {item.card.name}
@@ -336,12 +343,18 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                                   title="Ocultar carta de Security"
                                   className="text-left cursor-pointer"
                                 >
-                                  <img
-                                    src={item.card.imageUrl}
-                                    alt={item.card.name}
-                                    loading="lazy"
-                                    className="w-full h-auto"
-                                  />
+                                  {getSafeImageUrl(item.card.imageUrl) ? (
+                                    <img
+                                      src={getSafeImageUrl(item.card.imageUrl)}
+                                      alt={item.card.name}
+                                      loading="lazy"
+                                      className="w-full h-auto"
+                                    />
+                                  ) : (
+                                    <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[10px] text-slate-500">
+                                      Sin imagen
+                                    </div>
+                                  )}
                                   <div className="p-1.5 text-center">
                                     <p className="text-[11px] font-semibold text-white truncate">
                                       {item.card.name}
@@ -399,11 +412,17 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                         onClick={() => setInspectedCard(sim.hatchedEgg.card)}
                         className="w-full max-w-[160px] mx-auto block bg-slate-900 rounded-xl overflow-hidden border border-cyan-500/70 shadow hover:scale-[1.03] transition-transform cursor-pointer"
                       >
-                        <img
-                          src={sim.hatchedEgg.card.imageUrl}
-                          alt={sim.hatchedEgg.card.name}
-                          className="w-full h-auto"
-                        />
+                        {getSafeImageUrl(sim.hatchedEgg.card.imageUrl) ? (
+                          <img
+                            src={getSafeImageUrl(sim.hatchedEgg.card.imageUrl)}
+                            alt={sim.hatchedEgg.card.name}
+                            className="w-full h-auto"
+                          />
+                        ) : (
+                          <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[11px] text-slate-500">
+                            Sin imagen
+                          </div>
+                        )}
                         <div className="p-1.5 text-center">
                           <p className="text-xs font-semibold text-white truncate">
                             {sim.hatchedEgg.card.name}

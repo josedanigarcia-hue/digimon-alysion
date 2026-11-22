@@ -5,6 +5,7 @@ import DeckStatsPanel from './DeckStatsPanel';
 import DeckOverwriteModal from './DeckOverwriteModal';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -48,12 +49,21 @@ function DeckEntryRow({
           className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
           aria-hidden="true"
         />
-        <img
-          src={card.imageUrl}
-          alt=""
-          loading="lazy"
-          className="w-7 h-10 object-cover rounded shrink-0 border border-slate-700"
-        />
+        {getSafeImageUrl(card.imageUrl) ? (
+          <img
+            src={getSafeImageUrl(card.imageUrl)}
+            alt=""
+            loading="lazy"
+            className="w-7 h-10 object-cover rounded shrink-0 border border-slate-700"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="w-7 h-10 rounded shrink-0 border border-slate-700 bg-slate-800 flex items-center justify-center text-[9px] text-slate-500"
+          >
+            —
+          </span>
+        )}
         <div className="min-w-0">
           <p className="text-sm font-medium text-slate-100 group-hover:text-blue-300 truncate transition-colors">
             {card.name}

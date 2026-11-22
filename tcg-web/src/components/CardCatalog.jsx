@@ -1,5 +1,6 @@
 import { MAX_COPIES_PER_CARD } from '../hooks/useDeckBuilder';
 import VariantBadge from './VariantBadge';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 function CardCatalog({
   cards,
@@ -23,6 +24,8 @@ function CardCatalog({
       }
     >
       {cards.map((card) => {
+        const safeImageUrl = getSafeImageUrl(card.imageUrl);
+
         if (!isBuilder) {
           return (
             <button
@@ -32,12 +35,18 @@ function CardCatalog({
               className="text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
             >
               <div className="relative overflow-hidden">
-                <img
-                  src={card.imageUrl}
-                  alt={card.name}
-                  loading="lazy"
-                  className="w-full h-auto"
-                />
+                {safeImageUrl ? (
+                  <img
+                    src={safeImageUrl}
+                    alt={card.name}
+                    loading="lazy"
+                    className="w-full h-auto"
+                  />
+                ) : (
+                  <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
+                    Sin imagen
+                  </div>
+                )}
                 <VariantBadge
                   card={card}
                   compact
@@ -125,14 +134,20 @@ function CardCatalog({
               className="text-left focus:outline-none group cursor-pointer"
             >
               <div className="relative overflow-hidden">
-                <img
-                  src={card.imageUrl}
-                  alt={card.name}
-                  loading="lazy"
-                  className={`w-full h-auto transition-transform duration-200 group-hover:scale-[1.03] ${
-                    !canAdd ? 'opacity-70' : ''
-                  }`}
-                />
+                {safeImageUrl ? (
+                  <img
+                    src={safeImageUrl}
+                    alt={card.name}
+                    loading="lazy"
+                    className={`w-full h-auto transition-transform duration-200 group-hover:scale-[1.03] ${
+                      !canAdd ? 'opacity-70' : ''
+                    }`}
+                  />
+                ) : (
+                  <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
+                    Sin imagen
+                  </div>
+                )}
                 <VariantBadge
                   card={card}
                   compact

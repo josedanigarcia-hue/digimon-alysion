@@ -53,6 +53,12 @@ public class LoginRateLimiter {
         accountAttempts.remove(accountKey);
     }
 
+    public void clear() {
+        accountAttempts.clear();
+        ipAttempts.clear();
+        lastCleanupMillis.set(0L);
+    }
+
     private boolean isLimitReached(
             ConcurrentHashMap<String, AttemptWindow> store,
             String key,

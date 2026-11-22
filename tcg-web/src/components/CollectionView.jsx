@@ -11,6 +11,7 @@ import {
 } from '../utils/collectionExportImport';
 import CollectionImportModal from './CollectionImportModal';
 import VariantBadge from './VariantBadge';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'Todas' },
@@ -159,16 +160,22 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
         className="text-left focus:outline-none group cursor-pointer"
       >
         <div className="relative overflow-hidden bg-slate-900">
-          <img
-            src={card.imageUrl}
-            alt={card.name}
-            loading="lazy"
-            className={`w-full h-auto transition-all duration-300 group-hover:scale-[1.03] ${
-              isOwned
-                ? 'opacity-100 grayscale-0'
-                : 'opacity-45 grayscale group-hover:opacity-75 group-hover:grayscale-[35%]'
-            }`}
-          />
+          {getSafeImageUrl(card.imageUrl) ? (
+            <img
+              src={getSafeImageUrl(card.imageUrl)}
+              alt={card.name}
+              loading="lazy"
+              className={`w-full h-auto transition-all duration-300 group-hover:scale-[1.03] ${
+                isOwned
+                  ? 'opacity-100 grayscale-0'
+                  : 'opacity-45 grayscale group-hover:opacity-75 group-hover:grayscale-[35%]'
+              }`}
+            />
+          ) : (
+            <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
+              Sin imagen
+            </div>
+          )}
           <VariantBadge
             card={card}
             compact

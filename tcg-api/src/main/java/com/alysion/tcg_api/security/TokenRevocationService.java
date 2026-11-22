@@ -58,6 +58,11 @@ public class TokenRevocationService {
         return true;
     }
 
+    public void clear() {
+        revokedTokens.clear();
+        lastCleanupMillis.set(0L);
+    }
+
     private void purgeExpiredIfNeeded(Instant now) {
         long nowMillis = now.toEpochMilli();
         long previous = lastCleanupMillis.get();

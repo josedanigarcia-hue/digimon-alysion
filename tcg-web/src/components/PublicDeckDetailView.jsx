@@ -9,6 +9,7 @@ import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
@@ -505,12 +506,21 @@ function PublicDeckDetailView({
                               'bg-slate-500'
                             }`}
                           />
-                          <img
-                            src={entry.card.imageUrl}
-                            alt=""
-                            loading="lazy"
-                            className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
-                          />
+                          {getSafeImageUrl(entry.card.imageUrl) ? (
+                            <img
+                              src={getSafeImageUrl(entry.card.imageUrl)}
+                              alt=""
+                              loading="lazy"
+                              className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="w-8 h-11 rounded border border-slate-700 bg-slate-800 shrink-0 flex items-center justify-center text-[9px] text-slate-500"
+                            >
+                              —
+                            </span>
+                          )}
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-slate-100 group-hover:text-blue-300 truncate">
                               {entry.card.name}
@@ -592,12 +602,21 @@ function PublicDeckDetailView({
                                     'bg-slate-500'
                                   }`}
                                 />
-                                <img
-                                  src={entry.card.imageUrl}
-                                  alt=""
-                                  loading="lazy"
-                                  className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
-                                />
+                                {getSafeImageUrl(entry.card.imageUrl) ? (
+                                  <img
+                                    src={getSafeImageUrl(entry.card.imageUrl)}
+                                    alt=""
+                                    loading="lazy"
+                                    className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
+                                  />
+                                ) : (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-8 h-11 rounded border border-slate-700 bg-slate-800 shrink-0 flex items-center justify-center text-[9px] text-slate-500"
+                                  >
+                                    —
+                                  </span>
+                                )}
                                 <div className="min-w-0">
                                   <p className="text-sm font-semibold text-slate-100 group-hover:text-blue-300 truncate">
                                     {entry.card.name}

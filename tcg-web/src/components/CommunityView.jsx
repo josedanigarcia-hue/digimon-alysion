@@ -4,6 +4,7 @@ import {
   votePublicDeck,
   unvotePublicDeck,
 } from '../services/publicDeckApi';
+import { getSafeImageUrl } from '../utils/safeUrl';
 
 const COLOR_CHIP_STYLES = {
   Red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -271,9 +272,9 @@ function CommunityView({
               >
                 {/* Portada del mazo */}
                 <div className="relative h-44 bg-slate-900 overflow-hidden">
-                  {deck.coverImageUrl ? (
+                  {getSafeImageUrl(deck.coverImageUrl) ? (
                     <img
-                      src={deck.coverImageUrl}
+                      src={getSafeImageUrl(deck.coverImageUrl)}
                       alt={deck.name}
                       loading="lazy"
                       className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"

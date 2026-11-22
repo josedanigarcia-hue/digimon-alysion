@@ -10,6 +10,7 @@ import AuthModal from './components/AuthModal';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
 import { useCollection, computeCollectionStats } from './hooks/useCollection';
 import { useAuth } from './context/useAuth';
+import { apiUrl } from './config/api';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -177,7 +178,7 @@ function App() {
 
   // Se ejecuta una vez al cargar la página para pedir las cartas a Spring Boot
   useEffect(() => {
-    fetch('http://localhost:8080/api/cards')
+    fetch(apiUrl('/api/cards'))
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Error HTTP ${res.status}`);
@@ -190,7 +191,7 @@ function App() {
       })
       .catch((err) => {
         console.error('Error conectando con la API:', err);
-        setError('No se pudieron cargar las cartas. Comprueba que la API está ejecutándose en http://localhost:8080.');
+        setError('No se pudieron cargar las cartas. Comprueba que la API está en ejecución y accesible.');
       })
       .finally(() => {
         setLoading(false);

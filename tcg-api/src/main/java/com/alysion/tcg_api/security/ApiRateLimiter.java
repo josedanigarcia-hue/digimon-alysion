@@ -73,6 +73,11 @@ public class ApiRateLimiter {
         );
     }
 
+    public void clear() {
+        buckets.clear();
+        lastCleanupMillis.set(0L);
+    }
+
     public void consumeOrThrow(String key, int maxRequests, long windowDurationMillis, String errorMessage) {
         long now = Instant.now().toEpochMilli();
         cleanupExpiredIfNeeded(now);

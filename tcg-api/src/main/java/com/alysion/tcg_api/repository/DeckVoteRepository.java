@@ -44,7 +44,7 @@ public interface DeckVoteRepository extends JpaRepository<DeckVote, DeckVoteId> 
 
     @Modifying
     @Query(
-            value = "INSERT IGNORE INTO deck_votes (user_id, deck_id) VALUES (:userId, :deckId)",
+            value = "INSERT IGNORE INTO deck_votes (user_id, deck_id, created_at) VALUES (:userId, :deckId, CURRENT_TIMESTAMP)",
             nativeQuery = true
     )
     void insertVoteIgnore(@Param("userId") Integer userId, @Param("deckId") Integer deckId);

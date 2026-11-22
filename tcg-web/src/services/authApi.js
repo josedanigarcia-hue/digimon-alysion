@@ -1,4 +1,6 @@
-const AUTH_API_URL = 'http://localhost:8080/api/auth';
+import { apiUrl } from '../config/api';
+
+const AUTH_API_URL = apiUrl('/api/auth');
 
 function createApiError(message, status = 0, fieldErrors = null) {
   const error = new Error(message);
@@ -23,7 +25,7 @@ async function requestAuthJson(url, options = {}) {
     });
   } catch {
     throw createApiError(
-      'No se pudo conectar con tcg-api en http://localhost:8080. Comprueba que el servidor Spring Boot esté arrancado.',
+      'No se pudo conectar con la API de Alysion. Comprueba que el servidor Spring Boot esté arrancado.',
       0
     );
   }

@@ -1,4 +1,6 @@
-const DECKS_API_URL = 'http://localhost:8080/api/decks';
+import { apiUrl } from '../config/api';
+
+const DECKS_API_URL = apiUrl('/api/decks');
 
 function createApiError(message, status = 0) {
   const error = new Error(message);
@@ -22,7 +24,7 @@ async function requestJson(url, options = {}) {
     });
   } catch {
     throw createApiError(
-        'No se pudo conectar con tcg-api en http://localhost:8080. Comprueba que el servidor Spring Boot esté arrancado.',
+        'No se pudo conectar con la API de Alysion. Comprueba que el servidor Spring Boot esté arrancado.',
         0
       );
   }
