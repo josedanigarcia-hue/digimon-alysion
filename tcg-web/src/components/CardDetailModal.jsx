@@ -6,6 +6,7 @@ import {
   isBoxTopperVariant,
 } from '../utils/cardVariants';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { formatRarityLabel, isUnknownRarity } from '../utils/setOrder';
 
 const COLOR_BADGE_STYLES = {
   red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -51,6 +52,7 @@ const RARITY_BADGE_STYLES = {
   sr: 'bg-amber-900/50 text-amber-300 border-amber-600/60',
   sec: 'bg-fuchsia-900/50 text-fuchsia-300 border-fuchsia-600/60',
   p: 'bg-indigo-900/50 text-indigo-300 border-indigo-600/60',
+  unknown: 'bg-slate-800/90 text-slate-400 border-slate-700',
 };
 
 // Etiquetas oficiales de disparo/fase en Digimon TCG (badge azul)
@@ -323,9 +325,11 @@ function CardDetailModal({
 
                 {card.rarity && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase border ${rarityStyle}`}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                      isUnknownRarity(card.rarity) ? '' : 'uppercase'
+                    } ${rarityStyle}`}
                   >
-                    {card.rarity.toUpperCase()}
+                    {formatRarityLabel(card.rarity)}
                   </span>
                 )}
 

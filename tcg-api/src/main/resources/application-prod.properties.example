@@ -2,6 +2,7 @@
 # NO subir credenciales reales a Git. Inyectar secretos mediante variables de entorno del servidor.
 
 server.port=${PORT:8080}
+server.compression.enabled=true
 
 # Base de datos MySQL con TLS obligatorio y esquema validado (NUNCA create/update en prod)
 spring.datasource.url=jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:alysion_tcg}?sslMode=REQUIRED&serverTimezone=UTC

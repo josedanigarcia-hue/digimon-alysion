@@ -12,6 +12,7 @@ import {
 import CollectionImportModal from './CollectionImportModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { isUnknownRarity } from '../utils/setOrder';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'Todas' },
@@ -192,7 +193,9 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
           </p>
           <p className="text-xs text-slate-400 truncate">
             {card.cardNumber} · {card.color}
-            {card.rarity ? ` · ${card.rarity.toUpperCase()}` : ''}
+            {!isUnknownRarity(card.rarity)
+              ? ` · ${card.rarity.toUpperCase()}`
+              : ''}
           </p>
         </div>
       </button>

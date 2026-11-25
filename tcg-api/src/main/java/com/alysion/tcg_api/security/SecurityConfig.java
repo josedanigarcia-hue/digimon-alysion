@@ -1,5 +1,6 @@
 package com.alysion.tcg_api.security;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -99,9 +100,11 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/cards/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/images/cards/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/images/cards/**").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/public/decks",

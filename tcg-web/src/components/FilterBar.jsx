@@ -1,3 +1,5 @@
+import { formatRarityLabel } from '../utils/setOrder';
+
 export const NO_LEVEL_VALUE = 'NONE';
 
 function FilterBar({
@@ -123,7 +125,7 @@ function FilterBar({
             <option value="">Todas las rarezas</option>
             {options.rarities.map((rarity) => (
               <option key={rarity} value={rarity}>
-                {rarity.toUpperCase()}
+                {formatRarityLabel(rarity)}
               </option>
             ))}
           </select>

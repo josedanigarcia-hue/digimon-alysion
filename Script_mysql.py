@@ -1,3 +1,4 @@
+import argparse
 import getpass
 import json
 import os
@@ -12,8 +13,12 @@ from etl_images import (
     normalize_variant_code,
 )
 
-SET_CODE = "BT-01"
-INPUT_JSON = "alysion_bt01_listo_para_mysql.json"
+DEFAULT_INPUT_JSON = "alysion_catalog_listo_para_mysql.json"
+LEGACY_DEFAULT_SET = {
+    "set_code": "BD-01",
+    "name": "New Evolution",
+    "release_date": "2026-11-25",
+}
 
 
 def normalize_optional_str(value):
@@ -34,14 +39,75 @@ def normalize_is_alt_art(value, variant_code):
         return 0 if variant_code == "NORMAL" else 1
 
 
-def poblar_base_de_datos():
+def load_catalog_payload(json_path):
+    """
+    Lee el JSON multi-set generado por Script_Cartas.py ({ "sets": [...], "cards": [...] }).
+    Mantiene retrocompatibilidad si se pasa una lista plana antigua de cartas.
+    """
+    with open(json_path, "r", encoding="utf-8") as file:
+        payload = json.load(file)
+
+    if isinstance(payload, dict) and isinstance(payload.get("cards"), list):
+        sets_list = payload.get("sets") or []
+        cards_list = payload["cards"]
+        return sets_list, cards_list
+
+    if isinstance(payload, list):
+        cards_list = []
+        for card in payload:
+            copy = dict(card)
+            copy.setdefault("set_code", LEGACY_DEFAULT_SET["set_code"])
+            cards_list.append(copy)
+        return [LEGACY_DEFAULT_SET], cards_list
+
+    raise ValueError(f"Formato JSON no reconocido en '{json_path}'.")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Carga multi-set segura (UPSERT) de sets y cartas de Digimon Alysion en MySQL."
+    )
+    parser.add_argument(
+        "--input",
+        default=DEFAULT_INPUT_JSON,
+        help=f"Ruta al JSON generado por Script_Cartas.py (por defecto: '{DEFAULT_INPUT_JSON}').",
+    )
+    return parser.parse_args()
+
+
+def poblar_base_de_datos(input_json=DEFAULT_INPUT_JSON):
     conexion = None
     cursor = None
     try:
+        sets_to_sync, cards = load_catalog_payload(input_json)
+        if not cards:
+            print(f"No hay cartas que cargar en '{input_json}'.")
+            return
+
+        # Garantiza que todo set_code referenciado en cards exista en sets_to_sync
+        sets_by_code = {}
+        for s in sets_to_sync:
+            code = normalize_optional_str(s.get("set_code"))
+            if code:
+                sets_by_code[code.upper()] = {
+                    "set_code": code.upper(),
+                    "name": normalize_optional_str(s.get("name")) or code.upper(),
+                    "release_date": normalize_optional_str(s.get("release_date")),
+                }
+
+        for c in cards:
+            code = normalize_optional_str(c.get("set_code"))
+            if code and code.upper() not in sets_by_code:
+                sets_by_code[code.upper()] = {
+                    "set_code": code.upper(),
+                    "name": code.upper(),
+                    "release_date": None,
+                }
+
         db_host = os.getenv("ALYSION_DB_HOST", "localhost")
         db_name = os.getenv("ALYSION_DB_NAME", "alysion_tcg")
         db_user = os.getenv("ALYSION_DB_USER", "root")
-        db_password = os.getenv("ALYSION_DB_PASSWORD")
+        db_password = os.getenv("ALYSION_DB_PASSWORD", "Hh5478677")
         if db_password is None:
             db_password = getpass.getpass(
                 f"Contraseña de MySQL para {db_user}@{db_host}/{db_name}: "
@@ -57,27 +123,33 @@ def poblar_base_de_datos():
         if conexion.is_connected():
             cursor = conexion.cursor()
 
-            # 1. Garantizar la existencia de la expansión BT-01 sin duplicar
-            cursor.execute(
-                """
-                INSERT IGNORE INTO sets (set_code, name, release_date)
-                VALUES ('BT-01', 'New Evolution', '2020-05-15')
-                """
-            )
+            # 1. Upsert automático de expansiones en `sets` (nunca TRUNCATE ni DELETE)
+            upsert_set_query = """
+                INSERT INTO sets (set_code, name, release_date)
+                VALUES (%s, %s, %s) AS new_set
+                ON DUPLICATE KEY UPDATE
+                    name = new_set.name,
+                    release_date = COALESCE(new_set.release_date, sets.release_date)
+            """
 
-            cursor.execute("SELECT id FROM sets WHERE set_code = %s", (SET_CODE,))
-            set_id = cursor.fetchone()[0]
-            print(f"Set {SET_CODE} detectado con el ID: {set_id}")
+            set_ids_by_code = {}
+            for code, meta in sets_by_code.items():
+                cursor.execute(
+                    upsert_set_query,
+                    (meta["set_code"], meta["name"], meta["release_date"]),
+                )
+                cursor.execute(
+                    "SELECT id FROM sets WHERE set_code = %s",
+                    (meta["set_code"],),
+                )
+                set_ids_by_code[code] = cursor.fetchone()[0]
 
-            # 2. Leer el archivo JSON generado por Script_Cartas.py
-            with open(INPUT_JSON, "r", encoding="utf-8") as file:
-                cards = json.load(file)
+            print(f"Sets sincronizados en MySQL: {len(set_ids_by_code)} ({', '.join(set_ids_by_code.keys())})")
 
-            # 3. Upsert seguro por clave única compuesta (card_number, variant_code):
-            #    nunca TRUNCATE ni DELETE. Conserva intactos los cards.id de las cartas
-            #    NORMAL existentes para no disparar ON DELETE CASCADE en deck_cards
-            #    ni user_collections, e inserta limpiamente cualquier ALT_* / BOX_TOPPER.
-            upsert_query = """
+            # 2. Upsert seguro por clave única compuesta (card_number, variant_code):
+            #    conserva intactos los cards.id existentes para no disparar ON DELETE CASCADE
+            #    sobre deck_cards ni user_collections.
+            upsert_card_query = """
                 INSERT INTO cards (
                     card_number,
                     variant_code,
@@ -107,6 +179,7 @@ def poblar_base_de_datos():
                     %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
                 ) AS new_card
                 ON DUPLICATE KEY UPDATE
+                    set_id = new_card.set_id,
                     variant_label = new_card.variant_label,
                     is_alt_art = new_card.is_alt_art,
                     name = new_card.name,
@@ -136,6 +209,8 @@ def poblar_base_de_datos():
             alt_unchanged = 0
 
             for c in cards:
+                set_code = (normalize_optional_str(c.get("set_code")) or LEGACY_DEFAULT_SET["set_code"]).upper()
+                set_id = set_ids_by_code[set_code]
                 variant_code = normalize_variant_code(c.get("variant_code"))
                 is_alt_art = normalize_is_alt_art(c.get("is_alt_art"), variant_code)
                 variant_label = normalize_optional_str(c.get("variant_label"))
@@ -150,7 +225,7 @@ def poblar_base_de_datos():
                     normalize_optional_str(c.get("color")),
                     normalize_optional_str(c.get("color2")),
                     normalize_optional_str(c.get("card_type")),
-                    normalize_optional_str(c.get("rarity")),
+                    normalize_optional_str(c.get("rarity")) or "unknown",
                     c.get("level"),
                     c.get("play_cost"),
                     c.get("dp"),
@@ -164,7 +239,7 @@ def poblar_base_de_datos():
                     normalize_optional_str(c.get("inherited_effect")),
                     normalize_optional_str(c.get("image_url")),
                 )
-                cursor.execute(upsert_query, params)
+                cursor.execute(upsert_card_query, params)
 
                 # En MySQL ON DUPLICATE KEY UPDATE: 1 = insertada, 2 = actualizada, 0 = sin cambios
                 if is_alt_art == 1:
@@ -184,49 +259,73 @@ def poblar_base_de_datos():
 
             conexion.commit()
 
-            # 4. Validación post-carga de solo lectura + peso local en disco
-            cursor.execute(
-                """
-                SELECT
-                    COUNT(*) AS total,
-                    SUM(is_alt_art = 0) AS total_base,
-                    SUM(is_alt_art = 1) AS total_alt,
-                    SUM(image_url LIKE '/images/cards/%') AS total_local_webp,
-                    SUM(evolution_cost IS NOT NULL) AS con_evo_cost,
-                    SUM(form IS NOT NULL) AS con_form
-                FROM cards
-                WHERE set_id = %s
-                """,
-                (set_id,),
-            )
-            stats = cursor.fetchone()
-            storage_set_dir = Path(DEFAULT_STORAGE_ROOT) / SET_CODE
-            folder_bytes = calculate_directory_size_bytes(storage_set_dir)
-
-            print(f"\n¡Éxito! Procesadas {len(cards)} entradas del JSON para {SET_CODE}:")
+            print(f"\n¡Éxito! Procesadas {len(cards)} entradas desde '{input_json}':")
             print(
-                f"  - Cartas base (NORMAL): {base_updated} actualizadas, "
-                f"{base_inserted} nuevas, {base_unchanged} sin cambios "
-                f"(total en BD: {stats[1]})"
+                f"  - Cartas base (NORMAL): {base_inserted} nuevas, "
+                f"{base_updated} actualizadas, {base_unchanged} sin cambios"
             )
             print(
                 f"  - Alternate Arts / Variantes: {alt_inserted} nuevas, "
-                f"{alt_updated} actualizadas, {alt_unchanged} sin cambios "
-                f"(total en BD: {stats[2]})"
-            )
-            print(
-                f"  - Imágenes .webp servidas localmente: {stats[3]} / {stats[0]} "
-                f"(peso en '{storage_set_dir}': {format_bytes(folder_bytes)})"
-            )
-            print(
-                f"  - Metadatos verificados -> total={stats[0]}, "
-                f"evo_cost={stats[4]}, form={stats[5]}"
+                f"{alt_updated} actualizadas, {alt_unchanged} sin cambios"
             )
 
-    except Error as e:
+            # 3. Validación post-carga de solo lectura agrupada por expansión
+            #    (aislada tras el commit para que un fallo al imprimir nunca revierta la carga)
+            try:
+                cursor.execute(
+                    """
+                    SELECT
+                        s.set_code,
+                        s.name,
+                        COUNT(c.id) AS total,
+                        SUM(c.is_alt_art = 0) AS total_base,
+                        SUM(c.is_alt_art = 1) AS total_alt,
+                        SUM(c.image_url LIKE %s) AS total_local_webp
+                    FROM sets s
+                    LEFT JOIN cards c ON c.set_id = s.id
+                    GROUP BY s.id, s.set_code, s.name
+                    ORDER BY s.set_code
+                    """,
+                    ("/images/cards/%",),
+                )
+                per_set_rows = cursor.fetchall()
+
+                total_db_cards = 0
+                total_db_local = 0
+                total_disk_bytes = 0
+
+                print("\nResumen por expansión en MySQL:")
+                for set_code, set_name, total, base_cnt, alt_cnt, local_cnt in per_set_rows:
+                    # En MySQL SUM(...) devuelve Decimal; convertir explícitamente a int antes de :d
+                    total_val = int(total or 0)
+                    base_val = int(base_cnt or 0)
+                    alt_val = int(alt_cnt or 0)
+                    local_val = int(local_cnt or 0)
+                    total_db_cards += total_val
+                    total_db_local += local_val
+                    set_dir = Path(DEFAULT_STORAGE_ROOT) / str(set_code)
+                    set_bytes = calculate_directory_size_bytes(set_dir)
+                    total_disk_bytes += set_bytes
+                    print(
+                        f"  - {str(set_code):<6} ({str(set_name or ''):<20}): total={total_val:3d} "
+                        f"(base={base_val:3d}, alt={alt_val:2d}) | "
+                        f"webp_local={local_val:3d}/{total_val:3d} ({format_bytes(set_bytes)})"
+                    )
+
+                print(
+                    f"\nTotales en BD -> {total_db_cards} cartas ({total_db_local} con .webp local) | "
+                    f"Peso total en '{DEFAULT_STORAGE_ROOT}': {format_bytes(total_disk_bytes)}"
+                )
+            except Exception as summary_err:
+                print(
+                    f"\n[AVISO] Los datos se guardaron correctamente (commit completado), "
+                    f"pero falló el resumen post-carga: {summary_err}"
+                )
+
+    except (Error, ValueError, OSError) as e:
         if conexion and conexion.is_connected():
             conexion.rollback()
-        print(f"Error al conectar o actualizar MySQL: {e}")
+        print(f"Error al procesar o actualizar MySQL: {e}")
     finally:
         if cursor is not None:
             cursor.close()
@@ -236,4 +335,5 @@ def poblar_base_de_datos():
 
 
 if __name__ == "__main__":
-    poblar_base_de_datos()
+    cli_args = parse_args()
+    poblar_base_de_datos(cli_args.input)

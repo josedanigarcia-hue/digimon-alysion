@@ -1,4 +1,5 @@
 import argparse
+from collections import defaultdict
 import json
 from pathlib import Path
 import re
@@ -12,10 +13,111 @@ from etl_images import (
     process_card_images,
 )
 
-SET_CODE = "BT-01"
-SET_API_NAME = "BT-01: Booster New Evolution"
-OUTPUT_FILENAME = "alysion_bt01_listo_para_mysql.json"
+DEFAULT_SERIES = "Digimon Alysion"
+DEFAULT_OUTPUT_FILENAME = "alysion_catalog_listo_para_mysql.json"
 OVERRIDES_PATH = Path(__file__).resolve().parent / "data" / "card_variants_overrides.json"
+
+# Catálogo oficial de sets de lanzamiento de Digimon Alysion (13 sets -> 617 cartas base + 75 Alt Arts)
+ALYSION_SETS = [
+    {
+        "set_code": "BD-01",
+        "name": "New Evolution",
+        "release_date": "2026-11-25",
+        "prefixes": ("BT1", "BD01", "BD1"),
+        "alt_art_set_name": "BT-01: Booster New Evolution",
+    },
+    {
+        "set_code": "BD-02",
+        "name": "Ultimate Power",
+        "release_date": "2026-11-25",
+        "prefixes": ("BT2", "BD02", "BD2"),
+        "alt_art_set_name": "BT-02: Booster Ultimate Power",
+    },
+    {
+        "set_code": "BD-03",
+        "name": "Union Impact",
+        "release_date": "2026-11-25",
+        "prefixes": ("BT3", "BD03", "BD3"),
+        "alt_art_set_name": "BT-03: Booster Union Impact",
+    },
+    {
+        "set_code": "BD-04",
+        "name": "Great Legend",
+        "release_date": "2026-11-25",
+        "prefixes": ("BT4", "BD04", "BD4"),
+        "alt_art_set_name": "BT-04: Booster Great Legend",
+    },
+    {
+        "set_code": "SD-01",
+        "name": "Gemmon",
+        "release_date": "2026-11-25",
+        "prefixes": ("SD01", "SD1"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "SD-02",
+        "name": "Renamon",
+        "release_date": "2026-11-25",
+        "prefixes": ("SD02", "SD2"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-01",
+        "name": "Gaia Red",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST1", "ST01"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-02",
+        "name": "Cocytus Blue",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST2", "ST02"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-03",
+        "name": "Heaven's Yellow",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST3", "ST03"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-04",
+        "name": "Giga Green",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST4", "ST04"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-05",
+        "name": "Mugen Black",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST5", "ST05"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "ST-06",
+        "name": "Venom Violet",
+        "release_date": "2026-11-25",
+        "prefixes": ("ST6", "ST06"),
+        "alt_art_set_name": None,
+    },
+    {
+        "set_code": "P",
+        "name": "Promotional Cards",
+        "release_date": "2026-11-25",
+        "prefixes": ("P",),
+        "alt_art_set_name": None,
+    },
+]
+
+SET_BY_CODE = {entry["set_code"]: entry for entry in ALYSION_SETS}
+PREFIX_TO_SET = {
+    prefix.upper(): entry
+    for entry in ALYSION_SETS
+    for prefix in entry["prefixes"]
+}
 
 INHERITED_PREFIX_RE = re.compile(r"^\s*inherited\s+effect\s*:?\s*", re.IGNORECASE)
 SECURITY_PREFIX_RE = re.compile(r"^\s*security\s+effect\s*:?\s*", re.IGNORECASE)
@@ -23,18 +125,35 @@ SPLIT_SECONDARY_BLOCK_RE = re.compile(
     r"(?:\r?\n)+\s*(inherited|security)\s+effect\s*:?\s*",
     re.IGNORECASE,
 )
+WIKI_ARTIFACT_RE = re.compile(r"^\|[a-zA-Z0-9_\s-]+=\s*$")
 
 
 def clean_str(value, max_len=None):
-    """Normaliza cadenas vacías o espacios a None y aplica longitud máxima opcional."""
+    """Normaliza espacios no separables, cadenas vacías y aplica longitud máxima opcional."""
     if value is None:
         return None
-    text = str(value).strip()
+    text = str(value).replace("\u00a0", " ").strip()
     if not text:
         return None
     if max_len is not None and len(text) > max_len:
         return text[:max_len]
     return text
+
+
+def clean_effect_text(value):
+    """Limpia texto de efectos eliminando residuos de plantillas wiki (ej. '|applinkdp =')."""
+    text = clean_str(value)
+    if not text:
+        return None
+    if WIKI_ARTIFACT_RE.match(text):
+        return None
+    # Elimina líneas sueltas que sean únicamente residuos de plantilla wiki
+    cleaned_lines = [
+        line for line in text.splitlines()
+        if not WIKI_ARTIFACT_RE.match(line.strip())
+    ]
+    cleaned = "\n".join(cleaned_lines).strip()
+    return cleaned or None
 
 
 def clean_int(value):
@@ -64,7 +183,7 @@ def join_slash(values, max_len=None):
             for elem in raw:
                 add_piece(elem)
             return
-        for chunk in str(raw).split("/"):
+        for chunk in str(raw).replace("\u00a0", " ").split("/"):
             cleaned = chunk.strip()
             if not cleaned:
                 continue
@@ -106,8 +225,8 @@ def strip_secondary_prefix(text):
 
 def normalize_effects(raw_effect, raw_inherited):
     """Separa y limpia effect e inherited_effect para cartas con 'Inherited Effect' o 'Security Effect'."""
-    effect = clean_str(raw_effect)
-    inherited = strip_secondary_prefix(clean_str(raw_inherited))
+    effect = clean_effect_text(raw_effect)
+    inherited = strip_secondary_prefix(clean_effect_text(raw_inherited))
 
     if effect:
         if INHERITED_PREFIX_RE.match(effect) or SECURITY_PREFIX_RE.match(effect):
@@ -118,8 +237,10 @@ def normalize_effects(raw_effect, raw_inherited):
         else:
             split_match = SPLIT_SECONDARY_BLOCK_RE.search(effect)
             if split_match:
-                main_part = clean_str(effect[: split_match.start()])
-                secondary_part = strip_secondary_prefix(effect[split_match.end() :])
+                main_part = clean_effect_text(effect[: split_match.start()])
+                secondary_part = strip_secondary_prefix(
+                    clean_effect_text(effect[split_match.end() :])
+                )
                 effect = main_part
                 if not inherited and secondary_part:
                     inherited = secondary_part
@@ -127,7 +248,23 @@ def normalize_effects(raw_effect, raw_inherited):
     return effect, inherited
 
 
-def map_card_record(card):
+def normalize_rarity(raw_rarity):
+    """Normaliza la rareza en minúsculas (conserva 'unknown' si la API aún no la publica)."""
+    cleaned = clean_str(raw_rarity, max_len=16)
+    if not cleaned:
+        return "unknown"
+    return cleaned.lower()
+
+
+def resolve_set_for_card_number(card_number):
+    """Resuelve la definición de set oficial en ALYSION_SETS a partir del prefijo del card_number."""
+    if not card_number or "-" not in card_number:
+        return None
+    prefix = card_number.split("-", 1)[0].strip().upper()
+    return PREFIX_TO_SET.get(prefix)
+
+
+def map_card_record(card, set_code):
     """Mapea una carta base cruda de digimoncard.io al esquema normalizado de alysion_tcg."""
     evolution_level_raw = card.get("evolution_level")
     if evolution_level_raw is None:
@@ -149,6 +286,7 @@ def map_card_record(card):
             card.get("digi_type2"),
             card.get("digi_type3"),
             card.get("digi_type4"),
+            card.get("digi_type5"),
             card.get("traits"),
         ],
         max_len=120,
@@ -160,6 +298,7 @@ def map_card_record(card):
     )
 
     return {
+        "set_code": set_code,
         "card_number": clean_str(card.get("card_number"), max_len=32),
         "variant_code": "NORMAL",
         "variant_label": None,
@@ -168,7 +307,7 @@ def map_card_record(card):
         "color": clean_str(card.get("color"), max_len=32),
         "color2": clean_str(card.get("color2"), max_len=32),
         "card_type": clean_str(card.get("type") or card.get("card_type"), max_len=32),
-        "rarity": clean_str(card.get("rarity"), max_len=16),
+        "rarity": normalize_rarity(card.get("rarity")),
         "level": clean_int(card.get("level")),
         "play_cost": clean_int(card.get("play_cost")),
         "dp": clean_int(card.get("dp")),
@@ -188,7 +327,7 @@ def allocate_unique_variant_code(base_code, used_codes, numbered_from_one=False)
     """
     Asigna un variant_code único para una carta evitando colisiones en (card_number, variant_code).
     - Si numbered_from_one=True (ej. base_code='ALT'): prueba ALT_1, ALT_2, ALT_3...
-    - Si numbered_from_one=False (ej. base_code='BOX_TOPPER'): prueba BOX_TOPPER, BOX_TOPPER_2, BOX_TOPPER_3...
+    - Si numbered_from_one=False (ej. base_code='BOX_TOPPER'): prueba BOX_TOPPER, BOX_TOPPER_2...
     """
     clean_base = re.sub(r"[^A-Z0-9_]+", "_", base_code.strip().upper()).strip("_") or "ALT"
 
@@ -221,6 +360,9 @@ def build_api_alt_variants(raw_card, base_record, target_set_name, used_codes):
     Extrae las variantes de `alt_arts` pertenecientes al set actual y genera entradas
     adicionales heredando los metadatos de la carta base.
     """
+    if not target_set_name:
+        return []
+
     raw_alts = raw_card.get("alt_arts") or []
     if not isinstance(raw_alts, list):
         return []
@@ -235,7 +377,6 @@ def build_api_alt_variants(raw_card, base_record, target_set_name, used_codes):
         and clean_str(alt.get("image_url"))
     ]
 
-    # Orden estable por variant_number e id interno de la API
     matched_alts.sort(
         key=lambda a: (
             clean_int(a.get("variant_number")) or 0,
@@ -273,12 +414,7 @@ def build_api_alt_variants(raw_card, base_record, target_set_name, used_codes):
 
 
 def load_variant_overrides(set_code, overrides_path=OVERRIDES_PATH):
-    """
-    Carga overrides opcionales desde data/card_variants_overrides.json si el archivo existe.
-    Soporta dos formatos:
-      1) Diccionario por set: { "BT-01": [ { "card_number": "BT1-025", "variant_code": "ALT_2", ... } ] }
-      2) Lista plana con campo opcional "set_code": [ { "set_code": "BT-01", "card_number": ... } ]
-    """
+    """Carga overrides opcionales desde data/card_variants_overrides.json si el archivo existe."""
     path = Path(overrides_path)
     if not path.exists():
         return []
@@ -309,11 +445,7 @@ def load_variant_overrides(set_code, overrides_path=OVERRIDES_PATH):
 
 
 def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
-    """
-    Aplica variantes manuales o sobrescrituras definidas en data/card_variants_overrides.json.
-    Si el par (card_number, variant_code) ya existe, actualiza sus campos; si no existe,
-    hereda los metadatos de la carta NORMAL correspondiente (o usa el objeto completo si es exclusiva).
-    """
+    """Aplica variantes manuales o sobrescrituras definidas en data/card_variants_overrides.json."""
     overrides = load_variant_overrides(set_code, overrides_path=overrides_path)
     if not overrides:
         return records, 0
@@ -361,12 +493,13 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
 
         base = base_by_card_number.get(norm_num)
         new_record = dict(base) if base is not None else {
+            "set_code": set_code,
             "card_number": card_num,
             "name": clean_str(override.get("name")),
             "color": clean_str(override.get("color"), max_len=32),
             "color2": clean_str(override.get("color2"), max_len=32),
             "card_type": clean_str(override.get("card_type"), max_len=32),
-            "rarity": clean_str(override.get("rarity"), max_len=16),
+            "rarity": normalize_rarity(override.get("rarity")),
             "level": clean_int(override.get("level")),
             "play_cost": clean_int(override.get("play_cost")),
             "dp": clean_int(override.get("dp")),
@@ -376,11 +509,12 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
             "form": clean_str(override.get("form"), max_len=40),
             "attribute": clean_str(override.get("attribute"), max_len=40),
             "traits": clean_str(override.get("traits"), max_len=120),
-            "effect": clean_str(override.get("effect")),
-            "inherited_effect": clean_str(override.get("inherited_effect")),
+            "effect": clean_effect_text(override.get("effect")),
+            "inherited_effect": clean_effect_text(override.get("inherited_effect")),
             "image_url": clean_str(override.get("image_url")),
         }
 
+        new_record["set_code"] = base["set_code"] if base is not None else set_code
         new_record["card_number"] = base["card_number"] if base is not None else card_num
         new_record["variant_code"] = variant_code
         is_alt = 0 if variant_code == "NORMAL" else 1
@@ -402,62 +536,111 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
     return records, applied_count
 
 
-def fetch_bt01_cards():
-    all_cards = []
+def fetch_raw_cards_from_api(series_name):
+    """
+    Descarga las cartas crudas paginadas desde digimoncard.io/api/cards/database.
+    Para 'Digimon Alysion' usa el filtro oficial alysion=1 (617 cartas).
+    """
+    all_raw_cards = []
     page = 1
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
     }
 
-    while True:
-        api_url = (
-            f"https://digimoncard.io/api/cards/database?page={page}"
-            "&series=Digimon+Card+Game"
-            "&setname=BT-01%3A+Booster+New+Evolution"
-            "&sort=card_number&sortdirection=asc"
-        )
+    is_alysion_series = series_name.strip().lower() in ("digimon alysion", "alysion")
+    base_params = {
+        "sort": "card_number",
+        "sortdirection": "asc",
+    }
+    if is_alysion_series:
+        base_params["alysion"] = "1"
+    else:
+        base_params["series"] = series_name
 
-        print(f"Descargando página {page}...")
+    session = requests.Session()
+    session.headers.update(headers)
 
-        try:
-            response = requests.get(api_url, headers=headers, timeout=20)
-            response.raise_for_status()
+    try:
+        while True:
+            params = {**base_params, "page": page}
+            print(f"Descargando página {page}...")
 
-            json_data = response.json()
-            cards_array = json_data.get("data", [])
-
-            if not cards_array:
-                break
-
-            for raw_card in cards_array:
-                base_record = map_card_record(raw_card)
-                if not base_record.get("card_number"):
-                    continue
-
-                used_codes = {"NORMAL"}
-                all_cards.append(base_record)
-
-                alt_variants = build_api_alt_variants(
-                    raw_card,
-                    base_record,
-                    SET_API_NAME,
-                    used_codes,
+            try:
+                response = session.get(
+                    "https://digimoncard.io/api/cards/database",
+                    params=params,
+                    timeout=20,
                 )
-                all_cards.extend(alt_variants)
+                response.raise_for_status()
 
-            page += 1
-            time.sleep(1)  # Pausa respetuosa entre páginas
+                json_data = response.json()
+                cards_array = json_data.get("data", [])
 
-        except Exception as e:
-            print(f"Error en la página {page}: {e}")
-            break
+                if not cards_array:
+                    break
 
-    return all_cards
+                all_raw_cards.extend(cards_array)
+
+                last_page = clean_int(json_data.get("last_page"))
+                if last_page is not None and page >= last_page:
+                    break
+
+                page += 1
+                time.sleep(0.35)  # Pausa respetuosa entre páginas
+            except Exception as exc:
+                print(f"Error en la página {page}: {exc}")
+                break
+    finally:
+        session.close()
+
+    return all_raw_cards
+
+
+def parse_selected_sets(raw_set_args, all_sets_flag):
+    """Resuelve los códigos de set solicitados por CLI (por defecto todos los de ALYSION_SETS)."""
+    if all_sets_flag or not raw_set_args:
+        return [entry["set_code"] for entry in ALYSION_SETS]
+
+    selected = []
+    seen = set()
+    for arg in raw_set_args:
+        for chunk in str(arg).split(","):
+            code = chunk.strip().upper()
+            if not code:
+                continue
+            if code not in SET_BY_CODE:
+                valid_list = ", ".join(SET_BY_CODE.keys())
+                raise SystemExit(
+                    f"Error: set desconocido '{code}'. Sets disponibles: {valid_list}"
+                )
+            if code not in seen:
+                seen.add(code)
+                selected.append(code)
+    return selected
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Extrae cartas y Alternate Arts de BT-01 desde digimoncard.io y optimiza sus imágenes a WebP local."
+        description=(
+            "ETL multi-set de Digimon Alysion: extrae cartas y Alternate Arts desde digimoncard.io "
+            "y optimiza sus imágenes a WebP local organizadas por expansión."
+        )
+    )
+    parser.add_argument(
+        "--series",
+        default=DEFAULT_SERIES,
+        help=f"Serie objetivo en digimoncard.io (por defecto: '{DEFAULT_SERIES}').",
+    )
+    parser.add_argument(
+        "--set",
+        dest="sets",
+        action="append",
+        help="Código de expansión a extraer (ej. --set BD-01 --set ST-01 o --set BD-01,BD-02).",
+    )
+    parser.add_argument(
+        "--all-sets",
+        action="store_true",
+        help="Extrae las 13 expansiones oficiales de lanzamiento de Digimon Alysion (opción por defecto si no se indica --set).",
     )
     parser.add_argument(
         "--force",
@@ -469,51 +652,145 @@ def parse_args():
         action="store_true",
         help="Omite la descarga local de imágenes (mantiene las URLs remotas de digimoncard.io).",
     )
+    parser.add_argument(
+        "--output",
+        default=DEFAULT_OUTPUT_FILENAME,
+        help=f"Archivo JSON de salida (por defecto: '{DEFAULT_OUTPUT_FILENAME}').",
+    )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-    print(f"Iniciando extracción de {SET_CODE} (cartas base + Alternate Arts)...")
-    datos = fetch_bt01_cards()
-
-    if not datos:
-        print("\nNo se pudieron extraer datos.")
-        return
-
-    datos, overrides_applied = apply_variant_overrides(datos, SET_CODE)
-    if overrides_applied:
-        print(f"Aplicados {overrides_applied} overrides desde '{OVERRIDES_PATH}'.")
-
-    # Orden determinista: card_number ASC, is_alt_art ASC, variant_code ASC
-    datos.sort(key=lambda c: (c["card_number"], c["is_alt_art"], c["variant_code"]))
-
-    base_count = sum(1 for c in datos if c["is_alt_art"] == 0)
-    alt_count = sum(1 for c in datos if c["is_alt_art"] == 1)
-
-    if not args.skip_images:
-        print(
-            f"\nProcesando imágenes WebP locales en '{DEFAULT_STORAGE_ROOT / SET_CODE}' "
-            f"(force={'sí' if args.force else 'no'})..."
-        )
-        img_stats = process_card_images(datos, SET_CODE, force=args.force)
-        print(
-            "Resumen de imágenes -> "
-            f"descargadas={img_stats['downloaded']}, "
-            f"reutilizadas={img_stats['skipped_existing']}, "
-            f"respaldo_remoto={img_stats['fallback_remote']}, "
-            f"peso_carpeta={format_bytes(img_stats['total_bytes'])}"
-        )
-    else:
-        print("\nDescarga de imágenes omitida (--skip-images). Se mantienen las URLs remotas.")
-
-    with open(OUTPUT_FILENAME, "w", encoding="utf-8") as f:
-        json.dump(datos, f, ensure_ascii=False, indent=4)
+    selected_set_codes = parse_selected_sets(args.sets, args.all_sets)
+    selected_set_lookup = set(selected_set_codes)
 
     print(
-        f"\n¡Misión cumplida! Guardadas {len(datos)} entradas en '{OUTPUT_FILENAME}' "
-        f"({base_count} cartas base + {alt_count} Alternate Arts / variantes)."
+        f"Iniciando ETL multi-set para '{args.series}' "
+        f"(sets seleccionados: {', '.join(selected_set_codes)})..."
     )
+
+    raw_cards = fetch_raw_cards_from_api(args.series)
+    if not raw_cards:
+        print("\nNo se pudieron extraer datos desde digimoncard.io.")
+        return
+
+    records_by_set = defaultdict(list)
+    unmapped_card_numbers = []
+    seen_base_card_numbers = set()
+
+    for raw_card in raw_cards:
+        card_number = clean_str(raw_card.get("card_number"), max_len=32)
+        if not card_number:
+            continue
+
+        norm_card_number = card_number.upper()
+        if norm_card_number in seen_base_card_numbers:
+            continue
+        seen_base_card_numbers.add(norm_card_number)
+
+        set_meta = resolve_set_for_card_number(card_number)
+        if set_meta is None:
+            unmapped_card_numbers.append(card_number)
+            continue
+
+        set_code = set_meta["set_code"]
+        if set_code not in selected_set_lookup:
+            continue
+
+        base_record = map_card_record(raw_card, set_code)
+        used_codes = {"NORMAL"}
+        records_by_set[set_code].append(base_record)
+
+        alt_variants = build_api_alt_variants(
+            raw_card,
+            base_record,
+            set_meta.get("alt_art_set_name"),
+            used_codes,
+        )
+        records_by_set[set_code].extend(alt_variants)
+
+    exported_sets = []
+    all_cards = []
+    total_downloaded = 0
+    total_skipped = 0
+    total_fallback = 0
+    total_disk_bytes = 0
+
+    for set_code in selected_set_codes:
+        set_meta = SET_BY_CODE[set_code]
+        set_cards = records_by_set.get(set_code, [])
+
+        set_cards, overrides_applied = apply_variant_overrides(set_cards, set_code)
+        if overrides_applied:
+            print(f"  [{set_code}] Aplicados {overrides_applied} overrides desde '{OVERRIDES_PATH}'.")
+
+        set_cards.sort(key=lambda c: (c["card_number"], c["is_alt_art"], c["variant_code"]))
+
+        if not set_cards:
+            print(f"  [{set_code}] Sin cartas encontradas para este set.")
+            continue
+
+        exported_sets.append(
+            {
+                "set_code": set_meta["set_code"],
+                "name": set_meta["name"],
+                "release_date": set_meta["release_date"],
+            }
+        )
+
+        if not args.skip_images:
+            img_stats = process_card_images(set_cards, set_code, force=args.force)
+            total_downloaded += img_stats["downloaded"]
+            total_skipped += img_stats["skipped_existing"]
+            total_fallback += img_stats["fallback_remote"]
+            total_disk_bytes += img_stats["total_bytes"]
+            print(
+                f"  [{set_code:<5}] {len(set_cards):3d} cartas "
+                f"(base={sum(1 for c in set_cards if c['is_alt_art'] == 0)}, "
+                f"alt={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | "
+                f"img: nuevas={img_stats['downloaded']}, caché={img_stats['skipped_existing']}, "
+                f"fallback={img_stats['fallback_remote']}, peso={format_bytes(img_stats['total_bytes'])}"
+            )
+        else:
+            print(
+                f"  [{set_code:<5}] {len(set_cards):3d} cartas "
+                f"(base={sum(1 for c in set_cards if c['is_alt_art'] == 0)}, "
+                f"alt={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | imágenes omitidas"
+            )
+
+        all_cards.extend(set_cards)
+
+    payload = {
+        "series": args.series,
+        "sets": exported_sets,
+        "cards": all_cards,
+    }
+
+    with open(args.output, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=4)
+
+    base_total = sum(1 for c in all_cards if c["is_alt_art"] == 0)
+    alt_total = sum(1 for c in all_cards if c["is_alt_art"] == 1)
+
+    print(
+        f"\n¡Misión cumplida! Guardadas {len(all_cards)} entradas en '{args.output}' "
+        f"({len(exported_sets)} sets · {base_total} cartas base + {alt_total} Alternate Arts)."
+    )
+    if not args.skip_images:
+        print(
+            f"Imágenes WebP en '{DEFAULT_STORAGE_ROOT}': "
+            f"descargadas={total_downloaded}, reutilizadas={total_skipped}, "
+            f"respaldo_remoto={total_fallback}, peso_total={format_bytes(total_disk_bytes)}"
+        )
+
+    if unmapped_card_numbers:
+        unique_unmapped = sorted(set(unmapped_card_numbers))
+        print(
+            f"\n[AVISO] Se detectaron {len(unique_unmapped)} cartas con prefijo no mapeado en ALYSION_SETS "
+            "(posible nueva expansión añadida a digimoncard.io):"
+        )
+        print("  " + ", ".join(unique_unmapped))
 
 
 if __name__ == "__main__":

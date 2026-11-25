@@ -3,18 +3,27 @@ package com.alysion.tcg_api.security;
 import com.alysion.tcg_api.model.User;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.test.web.servlet.MvcResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class HeadersAndCsrfSecurityTest extends AbstractSecurityIntegrationTest {
+
+    @Value("${alysion.storage.cards-dir}")
+    private String testCardsDir;
 
     @Test
     void mutatingRequest_withDisallowedOriginRefererOrCrossSiteSecFetch_returns403() throws Exception {
@@ -70,6 +79,36 @@ class HeadersAndCsrfSecurityTest extends AbstractSecurityIntegrationTest {
                         "default-src 'none'; img-src 'self'; frame-ancestors 'none'"))
                 .andExpect(header().string("Permissions-Policy",
                         "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void staticImagesEndpoint_servesExistingWebpForGetAndHead_andReturns404Never401ForMissing() throws Exception {
+        Path setDir = Paths.get(testCardsDir).toAbsolutePath().normalize().resolve("BD-04");
+        Path sampleWebp = setDir.resolve("TEST-001.webp");
+        byte[] fakeWebpBytes = "RIFF\0\0\0\0WEBP".getBytes();
+
+        Files.createDirectories(setDir);
+        Files.write(sampleWebp, fakeWebpBytes);
+
+        try {
+            // GET sin cookie -> 200 con contenido real
+            mockMvc.perform(get("/images/cards/BD-04/TEST-001.webp"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes(fakeWebpBytes));
+
+            // HEAD sin cookie -> 200
+            mockMvc.perform(head("/images/cards/BD-04/TEST-001.webp"))
+                    .andExpect(status().isOk());
+
+            // Archivo inexistente -> 404 real (nunca 401 enmascarado por Spring Security)
+            mockMvc.perform(get("/images/cards/BD-04/NO-EXISTE.webp"))
+                    .andExpect(status().isNotFound());
+
+            mockMvc.perform(head("/images/cards/BD-04/NO-EXISTE.webp"))
+                    .andExpect(status().isNotFound());
+        } finally {
+            Files.deleteIfExists(sampleWebp);
+        }
     }
 
     @Test

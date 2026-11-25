@@ -12,13 +12,13 @@ Sigue este procedimiento cada vez que se incorpore una nueva expansión, cartas 
 2. Nunca ejecutes `TRUNCATE`, `DROP` ni `DELETE` sobre `cards` o `sets` sin confirmación explícita del usuario.
 
 ## 2. Extracción (Extract)
-- **Fuente base (`digimoncard.io`):**
+- **Fuente oficial de Digimon Alysion (`digimoncard.io`):**
   - Endpoint paginado:
-    `https://digimoncard.io/api/cards/database?page={page}&series=Digimon+Card+Game&setname={SET_ENCODED}&sort=card_number&sortdirection=asc`
-  - Iterar incrementando `page` desde `1` hasta recibir `"data": []`.
-  - Mantener `User-Agent` de navegador y `time.sleep(1)` entre peticiones para no saturar el servidor externo.
-- **Fuentes futuras (cartas exclusivas de Alysion):**
-  - Guardar siempre un respaldo intermedio en JSON limpio (`alysion_<set_code>.json`) antes de tocar MySQL para poder auditar el mapeo.
+    `https://digimoncard.io/api/cards/database?alysion=1&page={page}&sort=card_number&sortdirection=asc`
+  - `Script_Cartas.py` soporta CLI multi-set (`--all-sets`, `--set BD-01`, `--force`, `--skip-images`, `--output`) mapeando automáticamente los prefijos (`BT1/BD01/BD1 → BD-01`, `BD-02..04`, `SD-01..02`, `ST-01..06`, `P`) y avisando si aparecen prefijos nuevos sin mapear.
+  - Mantener `User-Agent` de navegador y pausa respetuosa entre páginas para no saturar el servidor externo.
+- **Respaldo intermedio:**
+  - Guardar siempre un JSON multi-set limpio (`alysion_catalog_listo_para_mysql.json` con `sets` y `cards`) antes de tocar MySQL para auditar el mapeo.
 
 ## 3. Transformación y Mapeo (Transform)
 Asegura la correspondencia exacta con las columnas de `cards`:

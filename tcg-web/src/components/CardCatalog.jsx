@@ -1,6 +1,7 @@
 import { MAX_COPIES_PER_CARD } from '../hooks/useDeckBuilder';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { isUnknownRarity } from '../utils/setOrder';
 
 function CardCatalog({
   cards,
@@ -57,7 +58,9 @@ function CardCatalog({
                 <p className="text-sm font-semibold truncate">{card.name}</p>
                 <p className="text-xs text-slate-400 truncate">
                   {card.cardNumber} · {card.color}
-                  {card.rarity ? ` · ${card.rarity.toUpperCase()}` : ''}
+                  {!isUnknownRarity(card.rarity)
+                    ? ` · ${card.rarity.toUpperCase()}`
+                    : ''}
                 </p>
               </div>
             </button>

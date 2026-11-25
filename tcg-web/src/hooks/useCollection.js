@@ -4,6 +4,7 @@ import {
   updateCardQuantity,
   importCollection as importCollectionRequest,
 } from '../services/collectionApi';
+import { compareSetCodes } from '../utils/setOrder';
 
 export const MIN_COLLECTION_QTY = 0;
 export const MAX_COLLECTION_QTY = 999;
@@ -74,7 +75,7 @@ export function computeCollectionStats(targetCards, quantitiesByCardId) {
       : 0;
 
   const setProgress = [...setsMap.values()]
-    .sort((a, b) => a.setCode.localeCompare(b.setCode))
+    .sort((a, b) => compareSetCodes(a.setCode, b.setCode))
     .map((entry) => ({
       ...entry,
       percent:

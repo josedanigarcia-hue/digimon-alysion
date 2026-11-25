@@ -11,6 +11,7 @@ import { useDeckBuilder } from './hooks/useDeckBuilder';
 import { useCollection, computeCollectionStats } from './hooks/useCollection';
 import { useAuth } from './context/useAuth';
 import { apiUrl } from './config/api';
+import { compareSetCodes } from './utils/setOrder';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -22,7 +23,7 @@ const INITIAL_FILTERS = {
   includeAltArts: true,
 };
 
-const RARITY_ORDER = ['c', 'u', 'r', 'sr', 'sec', 'p'];
+const RARITY_ORDER = ['c', 'u', 'r', 'sr', 'sec', 'p', 'unknown'];
 const TYPE_ORDER = ['Digi-Egg', 'Digimon', 'Tamer', 'Option'];
 
 function sortByPredefinedOrder(values, predefinedOrder, caseInsensitive = false) {
@@ -238,7 +239,9 @@ function App() {
       levels: [...levelSet].sort((a, b) => a - b),
       hasNullLevel,
       rarities: sortByPredefinedOrder(rarityMap.values(), RARITY_ORDER, true),
-      sets: [...setsMap.values()].sort((a, b) => a.setCode.localeCompare(b.setCode)),
+      sets: [...setsMap.values()].sort((a, b) =>
+        compareSetCodes(a.setCode, b.setCode)
+      ),
     };
   }, [cards]);
 
