@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class HeadersAndCsrfSecurityTest extends AbstractSecurityIntegrationTest {
@@ -79,6 +80,17 @@ class HeadersAndCsrfSecurityTest extends AbstractSecurityIntegrationTest {
                         "default-src 'none'; img-src 'self'; frame-ancestors 'none'"))
                 .andExpect(header().string("Permissions-Policy",
                         "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void healthEndpoint_isPublicForGetAndHead_andReturnsOkJson() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value("ok"));
+
+        mockMvc.perform(head("/api/health"))
+                .andExpect(status().isOk());
     }
 
     @Test

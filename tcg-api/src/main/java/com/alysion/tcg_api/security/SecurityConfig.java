@@ -102,6 +102,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/cards/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/images/cards/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/images/cards/**").permitAll()

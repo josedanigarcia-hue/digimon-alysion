@@ -10,6 +10,8 @@ __pycache__/
 
 # ¡OJO! Evita subir contraseñas reales a internet
 tcg-api/src/main/resources/application.properties
+.env.prod
+deploy/backups/
 
 *zip
 cookies*.txt

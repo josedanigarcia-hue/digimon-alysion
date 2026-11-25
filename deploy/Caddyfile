@@ -1,0 +1,45 @@
+# Configuración de Caddy 2 para Digimon Alysion TCG
+# SITE_ADDRESS admite un dominio real (ej. alysion.tudominio.com → HTTPS automático con Let's Encrypt)
+# o :80 para pruebas locales sin TLS.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# 1) API Spring Boot: mantiene intactas las cabeceras de seguridad/CSP de Spring Security
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# 2) Imágenes WebP servidas directamente desde disco (sin duplicar /images/cards/ ni listar directorios)
+	handle_path /images/cards/* {
+		root * /srv/images/cards
+		header {
+			Cache-Control "public, max-age=2592000, immutable"
+			X-Content-Type-Options "nosniff"
+		}
+		file_server
+	}
+
+	# 3) Frontend React SPA + cabeceras de seguridad específicas del frontend
+	handle {
+		root * /srv/www
+
+		header {
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		}
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+}
