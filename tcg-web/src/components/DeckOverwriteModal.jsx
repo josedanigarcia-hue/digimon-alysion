@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 
 function DeckOverwriteModal({
   originalName,
@@ -9,6 +10,8 @@ function DeckOverwriteModal({
   onSaveAsNew,
   onOverwrite,
 }) {
+  const { t } = useI18n();
+
   // Bloquea el scroll del fondo mientras el modal está abierto
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -34,7 +37,7 @@ function DeckOverwriteModal({
   }, [isSaving, onCancel]);
 
   const trimmedCurrent = (currentName ?? '').trim();
-  const trimmedOriginal = (originalName ?? '').trim() || 'Mazo sin nombre';
+  const trimmedOriginal = (originalName ?? '').trim() || t('common.unnamedDeck');
   const renamed = Boolean(trimmedCurrent) && trimmedCurrent !== trimmedOriginal;
 
   return createPortal(
@@ -54,15 +57,15 @@ function DeckOverwriteModal({
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800">
           <h2
             id="deck-overwrite-title"
-            className="text-base font-bold text-white"
+            className="font-display text-base font-bold text-white"
           >
-            Confirmar actualización de mazo
+            {t('deck.overwrite.title')}
           </h2>
           <button
             type="button"
             onClick={onCancel}
             disabled={isSaving}
-            aria-label="Cerrar confirmación"
+            aria-label={t('deck.overwrite.closeAria')}
             className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
           >
             ✕
@@ -72,16 +75,12 @@ function DeckOverwriteModal({
         {/* Cuerpo */}
         <div className="p-5 space-y-4">
           <p className="text-sm text-slate-200 leading-relaxed">
-            ¿Estás seguro de que quieres sobrescribir el mazo{' '}
-            <strong className="text-white">&quot;{trimmedOriginal}&quot;</strong>?
+            {t('deck.overwrite.prompt', { name: trimmedOriginal })}
           </p>
 
           {renamed && (
             <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/60 border border-amber-700/60 text-xs text-amber-200 leading-relaxed">
-              Si sobrescribes, el mazo pasará a llamarse{' '}
-              <strong>&quot;{trimmedCurrent}&quot;</strong> y reemplazará al
-              anterior. Si prefieres conservar ambos, elige{' '}
-              <strong>Guardar como mazo nuevo</strong>.
+              {t('deck.overwrite.renamedNotice', { newName: trimmedCurrent })}
             </div>
           )}
 
@@ -92,7 +91,7 @@ function DeckOverwriteModal({
               disabled={isSaving}
               className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
             >
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -100,7 +99,7 @@ function DeckOverwriteModal({
               disabled={isSaving}
               className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white border border-slate-600 disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
             >
-              {isSaving ? 'Guardando...' : 'Guardar como mazo nuevo'}
+              {isSaving ? t('deck.saving') : t('deck.overwrite.saveAsNew')}
             </button>
             <button
               type="button"
@@ -108,7 +107,7 @@ function DeckOverwriteModal({
               disabled={isSaving}
               className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
             >
-              {isSaving ? 'Guardando...' : 'Sobrescribir'}
+              {isSaving ? t('deck.saving') : t('deck.overwrite.overwrite')}
             </button>
           </div>
         </div>

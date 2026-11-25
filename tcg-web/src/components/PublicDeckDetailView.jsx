@@ -10,6 +10,7 @@ import DeckStatsPanel from './DeckStatsPanel';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { useI18n } from '../i18n/useI18n';
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
@@ -51,11 +52,11 @@ function sortMainEntries(a, b) {
   return compareVariantOrder(a, b);
 }
 
-function formatDate(isoDate) {
+function formatDate(isoDate, locale) {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -74,6 +75,7 @@ function PublicDeckDetailView({
   onRequireAuth,
   onSessionExpired,
 }) {
+  const { t, locale, resolveMessage } = useI18n();
   const [deck, setDeck] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -115,7 +117,7 @@ function PublicDeckDetailView({
           setNotFound(true);
           setDeck(null);
         } else {
-          setError(err.message || 'No se pudo cargar el mazo compartido.');
+          setError(err.message || { key: 'community.errorLoadDetail' });
         }
       } finally {
         if (!cancelled) {
@@ -194,7 +196,7 @@ function PublicDeckDetailView({
 
     const groupsMap = new Map();
     for (const entry of main) {
-      const type = entry.card.cardType || 'Otros';
+      const type = entry.card.cardType || t('common.others');
       if (!groupsMap.has(type)) {
         groupsMap.set(type, { type, total: 0, entries: [] });
       }
@@ -210,7 +212,7 @@ function PublicDeckDetailView({
       mainGroups: [...groupsMap.values()],
       totalCards: total,
     };
-  }, [deck, catalogById]);
+  }, [deck, catalogById, t]);
 
   const deckStats = useMemo(() => computeDeckStats(allEntries), [allEntries]);
 
@@ -232,9 +234,9 @@ function PublicDeckDetailView({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopyFeedback('¡Enlace copiado!');
+      setCopyFeedback({ key: 'deck.linkCopied' });
     } catch {
-      setCopyFeedback('No se pudo copiar automáticamente.');
+      setCopyFeedback({ key: 'community.copyErrorAuto' });
     }
 
     if (copyTimerRef.current) {
@@ -248,9 +250,7 @@ function PublicDeckDetailView({
   const handleToggleVote = async () => {
     if (!deck) return;
     if (!isAuthenticated) {
-      onRequireAuth?.(
-        'Inicia sesión o crea una cuenta para votar este mazo de la comunidad.'
-      );
+      onRequireAuth?.({ key: 'community.requireAuthVote' });
       return;
     }
     if (isVoting) return;
@@ -277,7 +277,7 @@ function PublicDeckDetailView({
         setNotFound(true);
         setDeck(null);
       } else {
-        setError(err.message || 'No se pudo actualizar tu voto.');
+        setError(err.message || { key: 'community.errorVote' });
       }
     } finally {
       setIsVoting(false);
@@ -287,9 +287,7 @@ function PublicDeckDetailView({
   const handleCloneDeck = async () => {
     if (!deck) return;
     if (!isAuthenticated) {
-      onRequireAuth?.(
-        'Inicia sesión o crea una cuenta para clonar este mazo en tu colección de mazos.'
-      );
+      onRequireAuth?.({ key: 'community.requireAuthClone' });
       return;
     }
     if (isCloning) return;
@@ -306,17 +304,21 @@ function PublicDeckDetailView({
         setNotFound(true);
         setDeck(null);
       } else {
-        setError(err.message || 'No se pudo clonar el mazo.');
+        setError(err.message || { key: 'community.errorClone' });
       }
     } finally {
       setIsCloning(false);
     }
   };
 
+  const resolvedError = resolveMessage(error);
+  const cardUnit =
+    totalCards === 1 ? t('common.cardSingular') : t('common.cardPlural');
+
   if (isLoading) {
     return (
       <p className="text-center text-slate-400 py-14">
-        Cargando detalle del mazo compartido...
+        {t('community.loadingDetail')}
       </p>
     );
   }
@@ -324,19 +326,19 @@ function PublicDeckDetailView({
   if (notFound) {
     return (
       <section className="max-w-lg mx-auto mt-10 p-6 sm:p-8 rounded-2xl bg-slate-800/80 border border-slate-700 shadow-xl text-center space-y-4">
-        <p className="text-4xl font-bold text-slate-500">404</p>
-        <h2 className="text-xl font-bold text-white">
-          Mazo no disponible
+        <p className="font-display text-4xl font-bold text-slate-500">404</p>
+        <h2 className="font-display text-xl font-bold text-white">
+          {t('community.notFoundTitle')}
         </h2>
         <p className="text-sm text-slate-300 leading-relaxed">
-          Este enlace de mazo no existe o su autor lo ha cambiado a privado.
+          {t('community.notFoundBody')}
         </p>
         <button
           type="button"
           onClick={onBackToCommunity}
           className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
         >
-          ← Volver a Comunidad
+          {t('community.backToCommunity')}
         </button>
       </section>
     );
@@ -346,14 +348,14 @@ function PublicDeckDetailView({
     return (
       <section className="max-w-lg mx-auto mt-10 p-6 rounded-2xl bg-red-950/50 border border-red-800 text-center space-y-4">
         <p className="text-sm text-red-200">
-          {error || 'No se pudo cargar este mazo.'}
+          {resolvedError || t('community.errorLoadDetail')}
         </p>
         <button
           type="button"
           onClick={onBackToCommunity}
           className="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 transition-colors cursor-pointer"
         >
-          ← Volver a Comunidad
+          {t('community.backToCommunity')}
         </button>
       </section>
     );
@@ -369,7 +371,7 @@ function PublicDeckDetailView({
             onClick={onBackToCommunity}
             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
           >
-            ← Volver a Comunidad
+            {t('community.backToCommunity')}
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -379,12 +381,12 @@ function PublicDeckDetailView({
               disabled={deck.mainCount < 5}
               title={
                 deck.mainCount < 5
-                  ? 'Se necesitan al menos 5 cartas en el Main Deck para simular'
-                  : 'Probar mano inicial con este mazo'
+                  ? t('community.testHandDisabledTitle')
+                  : t('community.testHandTitle')
               }
               className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              Probar mano
+              {t('deck.testHand')}
             </button>
 
             <button
@@ -392,7 +394,7 @@ function PublicDeckDetailView({
               onClick={handleCopyShareLink}
               className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
             >
-              {copyFeedback || 'Copiar enlace'}
+              {copyFeedback ? resolveMessage(copyFeedback) : t('deck.copyLink')}
             </button>
 
             <button
@@ -407,7 +409,8 @@ function PublicDeckDetailView({
             >
               <span aria-hidden="true">{deck.votedByMe ? '♥' : '♡'}</span>
               <span>
-                {deck.votedByMe ? 'Votado' : 'Votar'} ({deck.voteCount})
+                {deck.votedByMe ? t('community.voted') : t('community.vote')} (
+                <span className="font-display">{deck.voteCount}</span>)
               </span>
             </button>
 
@@ -417,23 +420,31 @@ function PublicDeckDetailView({
               disabled={isCloning}
               className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
             >
-              {isCloning ? 'Clonando...' : 'Clonar a mis mazos'}
+              {isCloning
+                ? t('community.cloning')
+                : t('community.cloneToMyDecks')}
             </button>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 border-t border-slate-700/70">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
               {deck.name}
             </h2>
             <p className="text-sm text-slate-400 mt-1">
-              Creado por{' '}
+              {t('community.createdBy')}{' '}
               <span className="font-semibold text-blue-300">
                 @{deck.authorUsername}
               </span>
               {deck.updatedAt && (
-                <> · Actualizado el {formatDate(deck.updatedAt)}</>
+                <>
+                  {' '}
+                  ·{' '}
+                  {t('community.updatedOn', {
+                    date: formatDate(deck.updatedAt, locale),
+                  })}
+                </>
               )}
             </p>
           </div>
@@ -448,21 +459,23 @@ function PublicDeckDetailView({
             >
               <span>
                 {totalMissingCopies === 0
-                  ? `✓ Colección: tienes todas las cartas (${totalCards}/${totalCards})`
-                  : `Colección: te faltan ${totalMissingCopies} de ${totalCards} ${
-                      totalCards === 1 ? 'carta' : 'cartas'
-                    }`}
+                  ? t('deck.collectionComplete', { total: totalCards })
+                  : t('deck.collectionMissing', {
+                      missing: totalMissingCopies,
+                      total: totalCards,
+                      unit: cardUnit,
+                    })}
               </span>
             </div>
           )}
         </div>
 
-        {error && (
+        {resolvedError && (
           <div
             role="alert"
             className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs"
           >
-            {error}
+            {resolvedError}
           </div>
         )}
       </section>
@@ -476,12 +489,14 @@ function PublicDeckDetailView({
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
                 Digi-Eggs
               </h3>
-              <span className="text-xs text-slate-400">{deck.eggCount}/5</span>
+              <span className="font-display text-xs text-slate-400">
+                {deck.eggCount}/5
+              </span>
             </div>
 
             {eggEntries.length === 0 ? (
               <p className="text-xs text-slate-500 italic">
-                Este mazo no incluye Digi-Eggs.
+                {t('community.noEggs')}
               </p>
             ) : (
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -526,7 +541,7 @@ function PublicDeckDetailView({
                               {entry.card.name}
                             </p>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs text-slate-400">
+                              <span className="font-display text-xs text-slate-400">
                                 {entry.card.cardNumber}
                                 {entry.card.level != null
                                   ? ` · Lv.${entry.card.level}`
@@ -535,17 +550,25 @@ function PublicDeckDetailView({
                               <VariantBadge card={entry.card} compact />
                               {missing > 0 && (
                                 <span
-                                  title={`Tienes ${owned} de ${entry.quantity} copias de esta variante en tu colección (faltan ${missing})`}
+                                  title={t('deck.missingVariantTooltip', {
+                                    owned,
+                                    qty: entry.quantity,
+                                    missing,
+                                  })}
                                   className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
                                 >
-                                  {owned}/{entry.quantity} · Faltan {missing}
+                                  {t('deck.missingVariantShort', {
+                                    owned,
+                                    qty: entry.quantity,
+                                    missing,
+                                  })}
                                 </span>
                               )}
                             </div>
                           </div>
                         </div>
 
-                        <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
+                        <span className="font-display px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
                           x{entry.quantity}
                         </span>
                       </button>
@@ -562,14 +585,14 @@ function PublicDeckDetailView({
               <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
                 Main Deck
               </h3>
-              <span className="text-xs text-slate-400">
+              <span className="font-display text-xs text-slate-400">
                 {deck.mainCount}/50
               </span>
             </div>
 
             {mainGroups.length === 0 ? (
               <p className="text-xs text-slate-500 italic">
-                Este mazo no contiene cartas en el Main Deck.
+                {t('community.noMainCards')}
               </p>
             ) : (
               <div className="space-y-4">
@@ -622,7 +645,7 @@ function PublicDeckDetailView({
                                     {entry.card.name}
                                   </p>
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-xs text-slate-400">
+                                    <span className="font-display text-xs text-slate-400">
                                       {entry.card.cardNumber}
                                       {entry.card.level != null
                                         ? ` · Lv.${entry.card.level}`
@@ -631,18 +654,25 @@ function PublicDeckDetailView({
                                     <VariantBadge card={entry.card} compact />
                                     {missing > 0 && (
                                       <span
-                                        title={`Tienes ${owned} de ${entry.quantity} copias de esta variante en tu colección (faltan ${missing})`}
+                                        title={t('deck.missingVariantTooltip', {
+                                          owned,
+                                          qty: entry.quantity,
+                                          missing,
+                                        })}
                                         className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
                                       >
-                                        {owned}/{entry.quantity} · Faltan{' '}
-                                        {missing}
+                                        {t('deck.missingVariantShort', {
+                                          owned,
+                                          qty: entry.quantity,
+                                          missing,
+                                        })}
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </div>
 
-                              <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
+                              <span className="font-display px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
                                 x{entry.quantity}
                               </span>
                             </button>

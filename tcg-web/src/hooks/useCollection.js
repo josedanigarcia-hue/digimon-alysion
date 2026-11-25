@@ -170,7 +170,7 @@ export function useCollection(
       if (err.status === 401) {
         handleUnauthorized();
       } else {
-        setError(err.message || 'No se pudo cargar tu colección.');
+        setError(err.message || { key: 'collection.errorLoad' });
       }
     } finally {
       if (generation === sessionGenerationRef.current) {
@@ -203,7 +203,7 @@ export function useCollection(
         if (err.status === 401) {
           handleUnauthorized();
         } else {
-          setError(err.message || 'No se pudo cargar tu colección.');
+          setError(err.message || { key: 'collection.errorLoad' });
         }
       } finally {
         if (!cancelled && generation === sessionGenerationRef.current) {
@@ -325,9 +325,7 @@ export function useCollection(
             }
             return next;
           });
-          setError(
-            err.message || 'No se pudo actualizar la cantidad en el servidor.'
-          );
+          setError(err.message || { key: 'collection.errorUpdate' });
         }
       }, DEBOUNCE_MS);
 
@@ -340,7 +338,9 @@ export function useCollection(
   const importCollection = useCallback(
     async (mode, items) => {
       if (!isAuthenticated) {
-        throw new Error('Debes iniciar sesión para importar tu colección.');
+        const authError = new Error('Authentication required');
+        authError.i18nKey = 'collection.errorImportAuth';
+        throw authError;
       }
 
       clearAllTimers();

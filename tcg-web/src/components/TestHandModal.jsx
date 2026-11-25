@@ -14,8 +14,10 @@ import {
 } from '../utils/testHandSimulator';
 import CardDetailModal from './CardDetailModal';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { useI18n } from '../i18n/useI18n';
 
 function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
+  const { t } = useI18n();
   const [sim, setSim] = useState(() => createSimulation(mainEntries, eggEntries));
   const [inspectedCard, setInspectedCard] = useState(null);
 
@@ -97,21 +99,24 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
             <div className="min-w-0">
               <h2
                 id="test-hand-modal-title"
-                className="text-lg font-bold text-white truncate"
+                className="font-display text-lg font-bold text-white truncate"
               >
-                Simulador de Mano Inicial
+                {t('testHand.title')}
               </h2>
               <p className="text-xs text-slate-400 truncate">
-                {deckName?.trim() || 'Mazo sin nombre'} · Main{' '}
-                {sim.initialMainCount}/{FULL_MAIN_DECK_SIZE} · Eggs{' '}
-                {sim.initialEggCount}
+                {deckName?.trim() || t('common.unnamedDeck')} · Main{' '}
+                <span className="font-display">
+                  {sim.initialMainCount}/{FULL_MAIN_DECK_SIZE}
+                </span>{' '}
+                · Eggs{' '}
+                <span className="font-display">{sim.initialEggCount}</span>
               </p>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Cerrar simulador de mano"
+              aria-label={t('testHand.closeAria')}
               className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer shrink-0"
             >
               ✕
@@ -122,11 +127,13 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
             {hasTooFewCards ? (
               <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-8 text-center space-y-3">
                 <p className="text-base font-semibold text-white">
-                  Faltan cartas para simular una mano inicial
+                  {t('testHand.tooFewTitle')}
                 </p>
                 <p className="text-sm text-slate-400">
-                  Añade al menos {OPENING_HAND_SIZE} cartas al Main Deck para
-                  probar robos iniciales (actualmente hay {sim.initialMainCount}).
+                  {t('testHand.tooFewBody', {
+                    min: OPENING_HAND_SIZE,
+                    current: sim.initialMainCount,
+                  })}
                 </p>
               </div>
             ) : (
@@ -137,9 +144,10 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                     role="status"
                     className="px-3.5 py-2 rounded-lg bg-amber-950/50 border border-amber-700/60 text-amber-200 text-xs"
                   >
-                    Mazo incompleto ({sim.initialMainCount}/{FULL_MAIN_DECK_SIZE}{' '}
-                    cartas en Main Deck): la simulación reparte usando las cartas
-                    actuales.
+                    {t('testHand.incompleteNotice', {
+                      current: sim.initialMainCount,
+                      full: FULL_MAIN_DECK_SIZE,
+                    })}
                   </div>
                 )}
 
@@ -151,7 +159,7 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                       onClick={handleNewHand}
                       className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
                     >
-                      Nueva mano
+                      {t('testHand.newHand')}
                     </button>
 
                     <button
@@ -160,14 +168,16 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                       disabled={!mulliganAllowed}
                       title={
                         sim.mulliganUsed
-                          ? 'Ya utilizaste tu mulligan en esta mano'
+                          ? t('testHand.mulliganAlreadyUsedTitle')
                           : sim.turnDraws > 0 || sim.hatchedEgg !== null
-                            ? 'Solo puedes hacer mulligan antes de robar cartas extra o eclosionar un huevo'
-                            : 'Devuelve mano y Security al mazo, baraja y reparte de nuevo'
+                            ? t('testHand.mulliganBlockedTitle')
+                            : t('testHand.mulliganReadyTitle')
                       }
                       className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-35 disabled:hover:bg-amber-600 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                      {sim.mulliganUsed ? 'Mulligan usado' : 'Mulligan'}
+                      {sim.mulliganUsed
+                        ? t('testHand.mulliganUsed')
+                        : t('testHand.mulligan')}
                     </button>
 
                     <button
@@ -176,7 +186,9 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                       disabled={sim.remainingDeck.length === 0}
                       className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                      Robar +1 ({sim.remainingDeck.length} en mazo)
+                      {t('testHand.drawOne', {
+                        remaining: sim.remainingDeck.length,
+                      })}
                     </button>
 
                     {sim.initialEggCount > 0 && (
@@ -186,14 +198,21 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                         disabled={sim.remainingEggs.length === 0}
                         className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-900/70 hover:bg-cyan-800 text-cyan-100 border border-cyan-600/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
-                        Eclosionar huevo ({sim.remainingEggs.length})
+                        {t('testHand.hatchEgg', {
+                          remaining: sim.remainingEggs.length,
+                        })}
                       </button>
                     )}
                   </div>
 
                   <span className="text-xs text-slate-400">
-                    Mano: <strong className="text-white">{sim.hand.length}</strong>
-                    {sim.turnDraws > 0 ? ` (+${sim.turnDraws} robos)` : ''}
+                    {t('testHand.handCounter')}{' '}
+                    <strong className="font-display text-white">
+                      {sim.hand.length}
+                    </strong>
+                    {sim.turnDraws > 0
+                      ? ` ${t('testHand.extraDraws', { count: sim.turnDraws })}`
+                      : ''}
                   </span>
                 </div>
 
@@ -207,8 +226,10 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                     }`}
                   >
                     {handAnalysis.hasLv3
-                      ? `✓ Lv.3 jugable en mano (${handAnalysis.lv3Count})`
-                      : '⚠ Sin Digimon Lv.3 en mano'}
+                      ? t('testHand.lv3Playable', {
+                          count: handAnalysis.lv3Count,
+                        })
+                      : t('testHand.noLv3')}
                   </span>
 
                   <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-blue-300 border border-slate-700">
@@ -224,15 +245,17 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
 
                 {/* Zona Mano actual */}
                 <section
-                  aria-label="Mano actual"
+                  aria-label={t('testHand.currentHandAria')}
                   className="rounded-xl bg-slate-800/60 border border-slate-700/80 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                      Mano actual ({sim.hand.length})
+                      {t('testHand.currentHandTitle', {
+                        count: sim.hand.length,
+                      })}
                     </h3>
                     <span className="text-[11px] text-slate-400">
-                      Haz clic en una carta para ver su detalle ampliado
+                      {t('testHand.inspectHint')}
                     </span>
                   </div>
 
@@ -252,7 +275,9 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                         >
                           {isExtraDraw && (
                             <span className="absolute top-1.5 right-1.5 z-10 px-1.5 py-0.5 rounded bg-cyan-600/90 text-[10px] font-bold text-white shadow">
-                              Robo #{index - OPENING_HAND_SIZE + 1}
+                              {t('testHand.extraDrawBadge', {
+                                number: index - OPENING_HAND_SIZE + 1,
+                              })}
                             </span>
                           )}
                           {getSafeImageUrl(item.card.imageUrl) ? (
@@ -264,14 +289,14 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                             />
                           ) : (
                             <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[11px] text-slate-500">
-                              Sin imagen
+                              {t('common.noImage')}
                             </div>
                           )}
                           <div className="p-2 text-center">
                             <p className="text-xs font-semibold text-white truncate">
                               {item.card.name}
                             </p>
-                            <p className="text-[11px] text-slate-400 truncate">
+                            <p className="font-display text-[11px] text-slate-400 truncate">
                               {item.card.cardNumber}
                               {item.card.level != null
                                 ? ` · Lv.${item.card.level}`
@@ -288,17 +313,18 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   {/* Pila de Security */}
                   <section
-                    aria-label="Pila de Security"
+                    aria-label={t('testHand.securityAria')}
                     className="lg:col-span-9 rounded-xl bg-slate-800/60 border border-slate-700/80 p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                          Pila de Security ({sim.security.length})
+                          {t('testHand.securityTitle', {
+                            count: sim.security.length,
+                          })}
                         </h3>
                         <p className="text-[11px] text-slate-400">
-                          Haz clic en cualquier carta boca abajo para revelarla
-                          u ocultarla
+                          {t('testHand.securityHint')}
                         </p>
                       </div>
 
@@ -309,16 +335,15 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                           className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 border border-slate-600 transition-colors cursor-pointer"
                         >
                           {allSecurityRevealed
-                            ? 'Ocultar todas'
-                            : 'Revelar todas'}
+                            ? t('testHand.hideAll')
+                            : t('testHand.revealAll')}
                         </button>
                       )}
                     </div>
 
                     {sim.security.length === 0 ? (
                       <p className="text-xs text-slate-500 italic">
-                        No quedaron cartas suficientes en el Main Deck para
-                        colocar Security.
+                        {t('testHand.noSecurity')}
                       </p>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -329,8 +354,10 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                                 <button
                                   type="button"
                                   onClick={() => setInspectedCard(item.card)}
-                                  title="Ver detalle de la carta"
-                                  aria-label={`Ver detalle de ${item.card.name}`}
+                                  title={t('testHand.inspectCardTitle')}
+                                  aria-label={t('catalog.inspectAria', {
+                                    name: item.card.name,
+                                  })}
                                   className="absolute top-1.5 left-1.5 z-10 w-6 h-6 rounded-full bg-slate-900/90 hover:bg-blue-600 text-slate-200 border border-slate-600 flex items-center justify-center text-[10px] cursor-pointer"
                                 >
                                   🔍
@@ -340,7 +367,7 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                                   onClick={() =>
                                     handleToggleSecurity(item.instanceKey)
                                   }
-                                  title="Ocultar carta de Security"
+                                  title={t('testHand.hideSecurityTitle')}
                                   className="text-left cursor-pointer"
                                 >
                                   {getSafeImageUrl(item.card.imageUrl) ? (
@@ -352,7 +379,7 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                                     />
                                   ) : (
                                     <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[10px] text-slate-500">
-                                      Sin imagen
+                                      {t('common.noImage')}
                                     </div>
                                   )}
                                   <div className="p-1.5 text-center">
@@ -368,17 +395,19 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                                 onClick={() =>
                                   handleToggleSecurity(item.instanceKey)
                                 }
-                                title={`Revelar Security #${idx + 1}`}
+                                title={t('testHand.revealSecurityTitle', {
+                                  number: idx + 1,
+                                })}
                                 className="w-full aspect-[5/7] rounded-xl bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 border-2 border-slate-700 hover:border-amber-400/80 shadow-inner flex flex-col items-center justify-center gap-1.5 p-2 transition-all duration-150 hover:scale-[1.02] cursor-pointer"
                               >
-                                <span className="w-9 h-9 rounded-full bg-slate-800/90 border border-amber-500/40 flex items-center justify-center text-xs font-bold text-amber-300">
+                                <span className="font-display w-9 h-9 rounded-full bg-slate-800/90 border border-amber-500/40 flex items-center justify-center text-xs font-bold text-amber-300">
                                   S{idx + 1}
                                 </span>
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                                   Security
                                 </span>
                                 <span className="text-[10px] text-slate-500">
-                                  Clic para ver
+                                  {t('testHand.clickToView')}
                                 </span>
                               </button>
                             )}
@@ -390,21 +419,23 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
 
                   {/* Zona Breeding */}
                   <section
-                    aria-label="Zona Breeding"
+                    aria-label={t('testHand.breedingAria')}
                     className="lg:col-span-3 rounded-xl bg-slate-800/60 border border-slate-700/80 p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                        Breeding
+                        {t('testHand.breedingTitle')}
                       </h3>
-                      <span className="text-[11px] text-slate-400">
-                        {sim.remainingEggs.length} restantes
+                      <span className="font-display text-[11px] text-slate-400">
+                        {t('testHand.remainingEggs', {
+                          count: sim.remainingEggs.length,
+                        })}
                       </span>
                     </div>
 
                     {sim.initialEggCount === 0 ? (
                       <p className="text-xs text-slate-500 italic py-4 text-center">
-                        Este mazo no incluye Digi-Eggs.
+                        {t('testHand.noEggs')}
                       </p>
                     ) : sim.hatchedEgg ? (
                       <button
@@ -420,14 +451,14 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                           />
                         ) : (
                           <div className="w-full aspect-[5/7] bg-slate-800 flex items-center justify-center text-[11px] text-slate-500">
-                            Sin imagen
+                            {t('common.noImage')}
                           </div>
                         )}
                         <div className="p-1.5 text-center">
                           <p className="text-xs font-semibold text-white truncate">
                             {sim.hatchedEgg.card.name}
                           </p>
-                          <p className="text-[10px] text-cyan-300">
+                          <p className="font-display text-[10px] text-cyan-300">
                             {sim.hatchedEgg.card.cardNumber}
                           </p>
                         </div>
@@ -439,13 +470,13 @@ function TestHandModal({ deckName, mainEntries, eggEntries, onClose }) {
                         className="w-full max-w-[160px] mx-auto aspect-[5/7] rounded-xl bg-gradient-to-br from-cyan-950/80 via-slate-900 to-slate-950 border-2 border-dashed border-cyan-700/70 hover:border-cyan-400 flex flex-col items-center justify-center gap-1.5 p-3 transition-colors cursor-pointer"
                       >
                         <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-                          Egg Deck
+                          {t('testHand.eggDeck')}
                         </span>
-                        <span className="text-lg font-bold text-white">
+                        <span className="font-display text-lg font-bold text-white">
                           {sim.remainingEggs.length}
                         </span>
                         <span className="text-[10px] text-slate-400 text-center">
-                          Clic para eclosionar
+                          {t('testHand.clickToHatch')}
                         </span>
                       </button>
                     )}

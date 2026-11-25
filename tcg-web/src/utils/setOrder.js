@@ -44,9 +44,9 @@ export function isUnknownRarity(rarity) {
   return !normalized || normalized === 'unknown';
 }
 
-export function formatRarityLabel(rarity) {
+export function formatRarityLabel(rarity, t) {
   if (isUnknownRarity(rarity)) {
-    return 'Sin confirmar';
+    return t ? t('common.unconfirmedRarity') : 'Unconfirmed';
   }
   return rarity.trim().toUpperCase();
 }

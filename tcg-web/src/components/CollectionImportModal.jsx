@@ -4,6 +4,7 @@ import {
   MAX_IMPORT_FILE_BYTES,
   parseAndValidateCollectionJson,
 } from '../utils/collectionExportImport';
+import { useI18n } from '../i18n/useI18n';
 
 function CollectionImportModal({
   catalogCards,
@@ -11,6 +12,7 @@ function CollectionImportModal({
   onImport,
   onClose,
 }) {
+  const { t, resolveMessage } = useI18n();
   const [rawJson, setRawJson] = useState('');
   const [selectedFileName, setSelectedFileName] = useState('');
   const [fileError, setFileError] = useState(null);
@@ -51,7 +53,12 @@ function CollectionImportModal({
   }, [rawJson, catalogCards]);
 
   const preview = validation?.ok ? validation.preview : null;
-  const parseError = validation && !validation.ok ? validation.error : null;
+  const parseError =
+    validation && !validation.ok
+      ? validation.errorKey
+        ? t(validation.errorKey, validation.errorParams)
+        : validation.error
+      : null;
 
   const isEmptyItemsBlocked =
     Boolean(preview) && preview.items.length === 0 && mode === 'MERGE';
@@ -67,9 +74,7 @@ function CollectionImportModal({
     setImportResult(null);
 
     if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setFileError(
-        'El archivo supera el límite máximo permitido de 2 MB.'
-      );
+      setFileError({ key: 'collectionImport.fileTooLarge' });
       setSelectedFileName('');
       return;
     }
@@ -81,7 +86,7 @@ function CollectionImportModal({
       setRawJson(typeof reader.result === 'string' ? reader.result : '');
     };
     reader.onerror = () => {
-      setFileError('No se pudo leer el archivo seleccionado.');
+      setFileError({ key: 'collectionImport.fileReadError' });
     };
     reader.readAsText(file, 'utf-8');
   };
@@ -107,11 +112,18 @@ function CollectionImportModal({
         onClose();
         return;
       }
-      setServerError(
-        error.message || 'No se pudo completar la importación en el servidor.'
-      );
+      if (error.i18nKey) {
+        setServerError({ key: error.i18nKey });
+      } else {
+        setServerError(
+          error.message || { key: 'collectionImport.serverErrorFallback' }
+        );
+      }
     }
   };
+
+  const activeError =
+    resolveMessage(fileError) || parseError || resolveMessage(serverError);
 
   return createPortal(
     <div
@@ -131,19 +143,19 @@ function CollectionImportModal({
           <div>
             <h2
               id="collection-import-title"
-              className="text-lg font-bold text-white"
+              className="font-display text-lg font-bold text-white"
             >
-              Importar colección (JSON)
+              {t('collectionImport.title')}
             </h2>
             <p className="text-xs text-slate-400">
-              Sube un archivo exportado de Alysion o pega el JSON directamente.
+              {t('collectionImport.subtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isImporting}
-            aria-label="Cerrar modal de importación"
+            aria-label={t('collectionImport.closeAria')}
             className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
           >
             ✕
@@ -156,30 +168,30 @@ function CollectionImportModal({
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-emerald-950/60 border border-emerald-600/60 space-y-2">
                 <h3 className="text-sm font-bold text-emerald-300">
-                  ✓ Importación completada correctamente
+                  {t('collectionImport.successTitle')}
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                   <div className="rounded-lg bg-slate-900/70 border border-slate-700/80 p-2.5 text-center">
                     <p className="text-[11px] uppercase text-slate-400">
-                      Importadas / actualizadas
+                      {t('collectionImport.importedUpdated')}
                     </p>
-                    <p className="text-lg font-bold text-emerald-300">
+                    <p className="font-display text-lg font-bold text-emerald-300">
                       {importResult.importedCount}
                     </p>
                   </div>
                   <div className="rounded-lg bg-slate-900/70 border border-slate-700/80 p-2.5 text-center">
                     <p className="text-[11px] uppercase text-slate-400">
-                      Eliminadas
+                      {t('collectionImport.removed')}
                     </p>
-                    <p className="text-lg font-bold text-amber-300">
+                    <p className="font-display text-lg font-bold text-amber-300">
                       {importResult.removedCount}
                     </p>
                   </div>
                   <div className="col-span-2 sm:col-span-1 rounded-lg bg-slate-900/70 border border-slate-700/80 p-2.5 text-center">
                     <p className="text-[11px] uppercase text-slate-400">
-                      Códigos ignorados
+                      {t('collectionImport.ignoredCodes')}
                     </p>
-                    <p className="text-lg font-bold text-slate-200">
+                    <p className="font-display text-lg font-bold text-slate-200">
                       {importResult.ignoredCardNumbers?.length ?? 0}
                     </p>
                   </div>
@@ -189,7 +201,7 @@ function CollectionImportModal({
               {importResult.ignoredCardNumbers?.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-amber-950/50 border border-amber-700/60 text-xs text-amber-200 space-y-1.5">
                   <p className="font-semibold">
-                    Códigos ignorados (no existen en la base de datos actual):
+                    {t('collectionImport.ignoredDetailTitle')}
                   </p>
                   <p className="font-mono text-[11px] break-all text-amber-100/90">
                     {importResult.ignoredCardNumbers.join(', ')}
@@ -203,7 +215,7 @@ function CollectionImportModal({
                   onClick={onClose}
                   className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
                 >
-                  Listo
+                  {t('common.done')}
                 </button>
               </div>
             </div>
@@ -214,11 +226,13 @@ function CollectionImportModal({
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-200">
                     {selectedFileName
-                      ? `Archivo cargado: ${selectedFileName}`
-                      : 'Seleccionar archivo .json (máx. 2 MB)'}
+                      ? t('collectionImport.fileLoaded', {
+                          name: selectedFileName,
+                        })
+                      : t('collectionImport.selectFilePrompt')}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Formato esperado: alysion-collection (v1)
+                    {t('collectionImport.expectedFormat')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -235,7 +249,7 @@ function CollectionImportModal({
                     onClick={() => fileInputRef.current?.click()}
                     className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 disabled:opacity-40 transition-colors cursor-pointer"
                   >
-                    Subir archivo .json
+                    {t('collectionImport.uploadButton')}
                   </button>
                 </div>
               </div>
@@ -246,7 +260,7 @@ function CollectionImportModal({
                   htmlFor="collection-import-textarea"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  O pega aquí el contenido JSON
+                  {t('collectionImport.pasteLabel')}
                 </label>
                 <textarea
                   id="collection-import-textarea"
@@ -260,12 +274,12 @@ function CollectionImportModal({
               </div>
 
               {/* Errores de archivo, validación local o servidor */}
-              {(fileError || parseError || serverError) && (
+              {activeError && (
                 <div
                   role="alert"
                   className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs leading-relaxed"
                 >
-                  {fileError || parseError || serverError}
+                  {activeError}
                 </div>
               )}
 
@@ -274,35 +288,44 @@ function CollectionImportModal({
                 <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                      Vista previa antes de importar
+                      {t('collectionImport.previewTitle')}
                     </h3>
                     {preview.duplicateCount > 0 && (
                       <span className="text-[11px] text-slate-400">
-                        {preview.duplicateCount}{' '}
                         {preview.duplicateCount === 1
-                          ? 'duplicado (se aplica el último valor)'
-                          : 'duplicados (se aplica el último valor)'}
+                          ? t('collectionImport.duplicateSingular', {
+                              count: preview.duplicateCount,
+                            })
+                          : t('collectionImport.duplicatePlural', {
+                              count: preview.duplicateCount,
+                            })}
                       </span>
                     )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 text-center">
                     <div className="rounded-lg bg-slate-900/80 border border-slate-700/70 p-2.5">
-                      <p className="text-[11px] text-slate-400">Registros únicos</p>
-                      <p className="text-base font-bold text-white">
+                      <p className="text-[11px] text-slate-400">
+                        {t('collectionImport.uniqueRecords')}
+                      </p>
+                      <p className="font-display text-base font-bold text-white">
                         {preview.uniqueCount}
                       </p>
                     </div>
                     <div className="rounded-lg bg-slate-900/80 border border-slate-700/70 p-2.5">
-                      <p className="text-[11px] text-slate-400">Copias totales</p>
-                      <p className="text-base font-bold text-blue-300">
+                      <p className="text-[11px] text-slate-400">
+                        {t('collectionImport.totalCopies')}
+                      </p>
+                      <p className="font-display text-base font-bold text-blue-300">
                         {preview.totalCopies}
                       </p>
                     </div>
                     <div className="rounded-lg bg-slate-900/80 border border-slate-700/70 p-2.5">
-                      <p className="text-[11px] text-slate-400">Desconocidos</p>
+                      <p className="text-[11px] text-slate-400">
+                        {t('collectionImport.unknown')}
+                      </p>
                       <p
-                        className={`text-base font-bold ${
+                        className={`font-display text-base font-bold ${
                           preview.unknownCardNumbers.length > 0
                             ? 'text-amber-300'
                             : 'text-emerald-300'
@@ -316,12 +339,14 @@ function CollectionImportModal({
                   {preview.duplicateCount > 0 && preview.duplicateLabels?.length > 0 && (
                     <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 space-y-1">
                       <p className="font-semibold text-slate-200">
-                        Entradas repetidas en el JSON (se conservará la última cantidad):
+                        {t('collectionImport.duplicatesListTitle')}
                       </p>
                       <p className="font-mono text-[11px] break-all text-slate-400">
                         {preview.duplicateLabels.slice(0, 15).join(', ')}
                         {preview.duplicateLabels.length > 15
-                          ? ` (+${preview.duplicateLabels.length - 15} más)`
+                          ? ` ${t('collectionImport.moreCount', {
+                              count: preview.duplicateLabels.length - 15,
+                            })}`
                           : ''}
                       </p>
                     </div>
@@ -330,12 +355,14 @@ function CollectionImportModal({
                   {preview.unknownCardNumbers.length > 0 && (
                     <div className="p-2.5 rounded-lg bg-amber-950/50 border border-amber-700/60 text-xs text-amber-200 space-y-1">
                       <p className="font-semibold">
-                        Estos códigos / variantes no existen en el catálogo actual y serán ignorados:
+                        {t('collectionImport.unknownListTitle')}
                       </p>
                       <p className="font-mono text-[11px] break-all">
                         {preview.unknownCardNumbers.slice(0, 20).join(', ')}
                         {preview.unknownCardNumbers.length > 20
-                          ? ` (+${preview.unknownCardNumbers.length - 20} más)`
+                          ? ` ${t('collectionImport.moreCount', {
+                              count: preview.unknownCardNumbers.length - 20,
+                            })}`
                           : ''}
                       </p>
                     </div>
@@ -346,7 +373,7 @@ function CollectionImportModal({
               {/* Selector de modo: MERGE vs REPLACE */}
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Modo de importación
+                  {t('collectionImport.modeLabel')}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
@@ -359,9 +386,11 @@ function CollectionImportModal({
                         : 'bg-slate-950/60 border-slate-700 text-slate-300 hover:border-slate-500'
                     }`}
                   >
-                    <p className="text-sm font-bold">Combinar (MERGE)</p>
+                    <p className="text-sm font-bold">
+                      {t('collectionImport.mergeTitle')}
+                    </p>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Conserva tus cartas actuales y actualiza o añade las del archivo.
+                      {t('collectionImport.mergeDesc')}
                     </p>
                   </button>
 
@@ -375,9 +404,11 @@ function CollectionImportModal({
                         : 'bg-slate-950/60 border-slate-700 text-slate-300 hover:border-slate-500'
                     }`}
                   >
-                    <p className="text-sm font-bold">Reemplazar todo (REPLACE)</p>
+                    <p className="text-sm font-bold">
+                      {t('collectionImport.replaceTitle')}
+                    </p>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Sustituye toda tu colección actual por el contenido del archivo.
+                      {t('collectionImport.replaceDesc')}
                     </p>
                   </button>
                 </div>
@@ -387,28 +418,15 @@ function CollectionImportModal({
                     role="alert"
                     className="px-3.5 py-2.5 rounded-lg bg-amber-950/60 border border-amber-600/70 text-amber-200 text-xs leading-relaxed"
                   >
-                    {preview && preview.items.length === 0 ? (
-                      <>
-                        <strong>Atención:</strong> el archivo no contiene cartas.
-                        En modo <strong>REPLACE</strong> se vaciará por completo
-                        tu colección guardada.
-                      </>
-                    ) : (
-                      <>
-                        <strong>Atención:</strong> en modo <strong>REPLACE</strong>{' '}
-                        se eliminarán todas las cartas de tu colección actual que no
-                        figuren en el archivo.
-                      </>
-                    )}
+                    {preview && preview.items.length === 0
+                      ? t('collectionImport.replaceEmptyWarning')
+                      : t('collectionImport.replaceWarning')}
                   </div>
                 )}
 
                 {isEmptyItemsBlocked && (
                   <div className="px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 text-xs">
-                    El archivo no contiene cartas para combinar en modo{' '}
-                    <strong>MERGE</strong>. Selecciona{' '}
-                    <strong>Reemplazar todo (REPLACE)</strong> si deseas vaciar tu
-                    colección.
+                    {t('collectionImport.emptyMergeBlocked')}
                   </div>
                 )}
               </div>
@@ -421,7 +439,7 @@ function CollectionImportModal({
                   disabled={isImporting}
                   className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
                 >
-                  Cancelar
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="button"
@@ -434,10 +452,10 @@ function CollectionImportModal({
                   }`}
                 >
                   {isImporting
-                    ? 'Importando...'
+                    ? t('collectionImport.importing')
                     : mode === 'REPLACE'
-                      ? 'Confirmar reemplazo'
-                      : 'Confirmar importación'}
+                      ? t('collectionImport.confirmReplace')
+                      : t('collectionImport.confirmImport')}
                 </button>
               </div>
             </>

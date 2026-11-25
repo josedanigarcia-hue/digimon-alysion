@@ -33,3 +33,29 @@ export function getSafeImageUrl(rawUrl) {
 
   return null;
 }
+
+/**
+ * Valida enlaces externos (ej. VITE_KOFI_URL) exigiendo estrictamente protocolo https:.
+ * Devuelve null si no está definida o no es una URL https válida.
+ */
+export function getSafeExternalHttpsUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') {
+    return null;
+  }
+
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}

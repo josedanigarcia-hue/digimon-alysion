@@ -6,6 +6,7 @@ import DeckOverwriteModal from './DeckOverwriteModal';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { useI18n } from '../i18n/useI18n';
 
 const COLOR_DOT_STYLES = {
   Red: 'bg-red-500',
@@ -32,10 +33,12 @@ function DeckEntryRow({
   onRemoveCard,
   onInspectCard,
 }) {
+  const { t, resolveMessage } = useI18n();
   const { card, quantity } = entry;
   const dotColor = COLOR_DOT_STYLES[card.color] ?? 'bg-slate-500';
   const showMissingBadge = ownedQuantity !== null && ownedQuantity < quantity;
   const missingCount = showMissingBadge ? quantity - ownedQuantity : 0;
+  const resolvedRestriction = resolveMessage(addRestriction);
 
   return (
     <li className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/70 hover:border-slate-600 transition-colors">
@@ -43,7 +46,7 @@ function DeckEntryRow({
         type="button"
         onClick={() => onInspectCard(card)}
         className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group"
-        title={`Ver detalle de ${card.name}`}
+        title={t('catalog.inspectAria', { name: card.name })}
       >
         <span
           className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
@@ -69,17 +72,25 @@ function DeckEntryRow({
             {card.name}
           </p>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <p className="text-xs text-slate-400 truncate">
+            <p className="font-display text-xs text-slate-400 truncate">
               {card.cardNumber}
               {card.level != null ? ` · Lv.${card.level}` : ''}
             </p>
             <VariantBadge card={card} compact />
             {showMissingBadge && (
               <span
-                title={`Tienes ${ownedQuantity} de ${quantity} copias de esta variante en tu colección (faltan ${missingCount})`}
+                title={t('deck.missingVariantTooltip', {
+                  owned: ownedQuantity,
+                  qty: quantity,
+                  missing: missingCount,
+                })}
                 className="px-1.5 py-0.2 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300 shrink-0"
               >
-                {ownedQuantity}/{quantity} · Faltan {missingCount}
+                {t('deck.missingVariantShort', {
+                  owned: ownedQuantity,
+                  qty: quantity,
+                  missing: missingCount,
+                })}
               </span>
             )}
           </div>
@@ -90,20 +101,22 @@ function DeckEntryRow({
         <button
           type="button"
           onClick={() => onRemoveCard(card.id)}
-          aria-label={`Quitar 1 copia de ${card.name}`}
+          aria-label={t('catalog.removeCopyAria', { name: card.name })}
           className="w-6 h-6 rounded bg-slate-800 hover:bg-red-600/80 border border-slate-600 text-slate-200 text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
         >
           −
         </button>
-        <span className="w-6 text-center text-xs font-bold text-blue-300">
+        <span className="font-display w-6 text-center text-xs font-bold text-blue-300">
           x{quantity}
         </span>
         <button
           type="button"
           onClick={() => onAddCard(card)}
           disabled={!canAdd}
-          title={addRestriction ?? `Añadir 1 copia de ${card.name}`}
-          aria-label={`Añadir 1 copia de ${card.name}`}
+          title={
+            resolvedRestriction || t('catalog.addCopyAria', { name: card.name })
+          }
+          aria-label={t('catalog.addCopyAria', { name: card.name })}
           className="w-6 h-6 rounded bg-slate-800 hover:bg-blue-600 border border-slate-600 text-slate-200 text-xs font-bold flex items-center justify-center disabled:opacity-35 disabled:hover:bg-slate-800 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           +
@@ -150,6 +163,7 @@ function DeckPanel({
   onLoadDeck,
   onDeleteSavedDeck,
 }) {
+  const { t, resolveMessage } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(true);
   const [savedOpen, setSavedOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('list');
@@ -174,9 +188,9 @@ function DeckPanel({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopyFeedback('¡Enlace copiado!');
+      setCopyFeedback({ key: 'deck.linkCopied' });
     } catch {
-      setCopyFeedback('No se pudo copiar');
+      setCopyFeedback({ key: 'deck.linkCopyError' });
     }
 
     if (copyTimerRef.current) {
@@ -228,7 +242,7 @@ function DeckPanel({
   const mainGroups = useMemo(() => {
     const groupsMap = new Map();
     for (const entry of mainEntries) {
-      const type = entry.card.cardType || 'Otros';
+      const type = entry.card.cardType || t('common.others');
       if (!groupsMap.has(type)) {
         groupsMap.set(type, { type, total: 0, entries: [] });
       }
@@ -237,7 +251,7 @@ function DeckPanel({
       group.total += entry.quantity;
     }
     return [...groupsMap.values()];
-  }, [mainEntries]);
+  }, [mainEntries, t]);
 
   const totalCards = eggCount + mainCount;
   const mainProgress = Math.min((mainCount / MAX_MAIN_CARDS) * 100, 100);
@@ -258,9 +272,14 @@ function DeckPanel({
     return missing;
   }, [showCollectionCheck, getOwnedQuantity, eggEntries, mainEntries]);
 
+  const resolvedApiError = resolveMessage(apiError);
+  const resolvedFeedback = resolveMessage(feedback);
+  const cardUnit =
+    totalCards === 1 ? t('common.cardSingular') : t('common.cardPlural');
+
   return (
     <aside
-      aria-label="Panel del mazo activo"
+      aria-label={t('deck.panelAria')}
       className="bg-slate-800/90 border border-slate-700/80 rounded-xl shadow-xl overflow-hidden lg:sticky lg:top-6"
     >
       {/* Cabecera colapsable en móvil */}
@@ -271,14 +290,14 @@ function DeckPanel({
       >
         <div className="min-w-0">
           <p className="text-sm font-bold text-white truncate">
-            {activeDeck.name.trim() || 'Mazo sin nombre'}
+            {activeDeck.name.trim() || t('common.unnamedDeck')}
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="font-display text-xs text-slate-400">
             Main {mainCount}/{MAX_MAIN_CARDS} · Eggs {eggCount}/{MAX_EGG_CARDS}
           </p>
         </div>
         <span className="text-xs font-medium text-blue-400 shrink-0">
-          {mobileOpen ? 'Ocultar ▲' : 'Mostrar ▼'}
+          {mobileOpen ? t('deck.hide') : t('deck.show')}
         </span>
       </button>
 
@@ -290,7 +309,7 @@ function DeckPanel({
               htmlFor="deck-name-input"
               className="block text-xs font-medium uppercase tracking-wider text-slate-400"
             >
-              Nombre del mazo
+              {t('deck.nameLabel')}
             </label>
             <span
               className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${activeDeck.id != null
@@ -299,10 +318,10 @@ function DeckPanel({
                 }`}
             >
               {activeDeck.id != null
-                ? `Editando #${activeDeck.id}`
+                ? t('deck.editingBadge', { id: activeDeck.id })
                 : isAuthenticated
-                  ? 'Sin guardar'
-                  : 'Borrador local'}
+                  ? t('deck.unsavedBadge')
+                  : t('deck.localDraftBadge')}
             </span>
           </div>
           <input
@@ -310,13 +329,13 @@ function DeckPanel({
             type="text"
             value={activeDeck.name}
             onChange={(event) => onDeckNameChange(event.target.value)}
-            placeholder="Ej. Red Aggro BT-01"
+            placeholder={t('deck.namePlaceholder')}
             maxLength={100}
             className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
           />
           {hasNameChanged && (
             <p className="mt-1 text-[11px] text-amber-300/90 truncate">
-              Editando el mazo guardado &quot;{originalDeckName}&quot;
+              {t('deck.editingSavedHint', { name: originalDeckName })}
             </p>
           )}
         </div>
@@ -330,28 +349,28 @@ function DeckPanel({
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
           >
             {isSaving
-              ? 'Guardando...'
+              ? t('deck.saving')
               : activeDeck.id != null
-                ? 'Actualizar'
-                : 'Guardar'}
+                ? t('deck.update')
+                : t('deck.save')}
           </button>
           <button
             type="button"
             onClick={onCreateNewDeck}
             disabled={isSaving}
-            title="Inicia un mazo nuevo desde cero sin modificar los mazos guardados"
+            title={t('deck.newDeckTitle')}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            Nuevo
+            {t('deck.newDeck')}
           </button>
           <button
             type="button"
             onClick={onClearDeck}
             disabled={totalCards === 0 || isSaving}
-            title="Vacía las cartas del mazo actual sin crear uno nuevo"
+            title={t('deck.clearCardsTitle')}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            Vaciar cartas
+            {t('deck.clearCards')}
           </button>
         </div>
 
@@ -360,12 +379,12 @@ function DeckPanel({
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Visibilidad
+                {t('deck.visibilityLabel')}
               </span>
 
               <div
                 role="group"
-                aria-label="Visibilidad del mazo"
+                aria-label={t('deck.visibilityAria')}
                 className="inline-flex rounded-lg bg-slate-950 border border-slate-700 p-0.5"
               >
                 <button
@@ -378,7 +397,7 @@ function DeckPanel({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Privado
+                  {t('deck.private')}
                 </button>
                 <button
                   type="button"
@@ -390,7 +409,7 @@ function DeckPanel({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Público
+                  {t('deck.public')}
                 </button>
               </div>
             </div>
@@ -398,7 +417,7 @@ function DeckPanel({
             {activeDeck.isPublic && activeDeck.shareCode && (
               <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
                 <span className="text-[11px] text-emerald-300 truncate">
-                  Visible en Comunidad
+                  {t('deck.visibleInCommunity')}
                   {activeDeck.voteCount > 0 ? ` · ♥ ${activeDeck.voteCount}` : ''}
                 </span>
                 <button
@@ -406,7 +425,7 @@ function DeckPanel({
                   onClick={handleCopyShareLink}
                   className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-950/70 hover:bg-emerald-800/70 text-emerald-200 border border-emerald-600/60 transition-colors cursor-pointer shrink-0"
                 >
-                  {copyFeedback || 'Copiar enlace'}
+                  {copyFeedback ? resolveMessage(copyFeedback) : t('deck.copyLink')}
                 </button>
               </div>
             )}
@@ -414,25 +433,25 @@ function DeckPanel({
         )}
 
         {/* Error de API / Validación del servidor */}
-        {apiError && (
+        {resolvedApiError && (
           <div
             role="alert"
             className="flex items-start justify-between gap-2 px-3 py-2 rounded-lg border bg-red-950/70 border-red-700/70 text-red-200 text-xs"
           >
             <div className="space-y-1">
-              <p>{apiError}</p>
+              <p>{resolvedApiError}</p>
               <button
                 type="button"
                 onClick={onReloadDecks}
                 className="underline text-red-300 hover:text-white cursor-pointer"
               >
-                Reintentar conexión
+                {t('deck.retryConnection')}
               </button>
             </div>
             <button
               type="button"
               onClick={onDismissError}
-              aria-label="Cerrar error"
+              aria-label={t('deck.dismissErrorAria')}
               className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
             >
               ✕
@@ -441,17 +460,17 @@ function DeckPanel({
         )}
 
         {/* Aviso discreto (límite alcanzado / guardado / cargado) */}
-        {feedback && (
+        {feedback && resolvedFeedback && (
           <div
             role="status"
             className={`flex items-start justify-between gap-2 px-3 py-2 rounded-lg border text-xs ${FEEDBACK_STYLES[feedback.type] ?? FEEDBACK_STYLES.info
               }`}
           >
-            <span>{feedback.message}</span>
+            <span>{resolvedFeedback}</span>
             <button
               type="button"
               onClick={onDismissFeedback}
-              aria-label="Cerrar aviso"
+              aria-label={t('deck.dismissFeedbackAria')}
               className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
             >
               ✕
@@ -465,7 +484,7 @@ function DeckPanel({
             <div>
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-slate-400">Digi-Eggs</span>
-                <span className="font-bold text-slate-100">
+                <span className="font-display font-bold text-slate-100">
                   {eggCount}/{MAX_EGG_CARDS}
                 </span>
               </div>
@@ -481,7 +500,7 @@ function DeckPanel({
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-slate-400">Main Deck</span>
                 <span
-                  className={`font-bold ${mainCount === MAX_MAIN_CARDS
+                  className={`font-display font-bold ${mainCount === MAX_MAIN_CARDS
                       ? 'text-emerald-400'
                       : 'text-slate-100'
                     }`}
@@ -508,8 +527,10 @@ function DeckPanel({
               }`}
           >
             {isDeckValid
-              ? '✓ Mazo válido y listo para jugar'
-              : `Faltan ${MAX_MAIN_CARDS - mainCount} cartas en el Main Deck`}
+              ? t('deck.validDeck')
+              : t('deck.missingMainCards', {
+                  count: MAX_MAIN_CARDS - mainCount,
+                })}
           </div>
 
           {/* Resumen de sinergia con la colección (solo con sesión activa) */}
@@ -531,8 +552,12 @@ function DeckPanel({
               </svg>
               <span>
                 {totalMissingCopies === 0
-                  ? `✓ Colección: tienes todas las cartas (${totalCards}/${totalCards})`
-                  : `Colección: te faltan ${totalMissingCopies} de ${totalCards} ${totalCards === 1 ? 'carta' : 'cartas'}`}
+                  ? t('deck.collectionComplete', { total: totalCards })
+                  : t('deck.collectionMissing', {
+                      missing: totalMissingCopies,
+                      total: totalCards,
+                      unit: cardUnit,
+                    })}
               </span>
             </div>
           )}
@@ -542,7 +567,7 @@ function DeckPanel({
         <div className="flex items-center gap-2">
           <div
             role="tablist"
-            aria-label="Vista del mazo activo"
+            aria-label={t('deck.viewTabsAria')}
             className="flex-1 grid grid-cols-2 rounded-lg bg-slate-900 border border-slate-700/80 p-1"
           >
             <button
@@ -556,7 +581,7 @@ function DeckPanel({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Lista
+              {t('deck.tabList')}
             </button>
             <button
               type="button"
@@ -569,7 +594,7 @@ function DeckPanel({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Estadísticas
+              {t('deck.tabStats')}
             </button>
           </div>
 
@@ -579,12 +604,12 @@ function DeckPanel({
             disabled={mainCount < 5}
             title={
               mainCount < 5
-                ? 'Añade al menos 5 cartas al Main Deck para probar una mano inicial'
-                : 'Simular mano inicial, mulligan y Security'
+                ? t('deck.testHandDisabledTitle')
+                : t('deck.testHandTitle')
             }
             className="px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/50 disabled:opacity-35 disabled:hover:bg-indigo-600/90 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
           >
-            Probar mano
+            {t('deck.testHand')}
           </button>
         </div>
 
@@ -600,14 +625,14 @@ function DeckPanel({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
                     Digi-Eggs
                   </h3>
-                  <span className="text-xs text-slate-400">
+                  <span className="font-display text-xs text-slate-400">
                     {eggCount}/{MAX_EGG_CARDS}
                   </span>
                 </div>
 
                 {eggEntries.length === 0 ? (
                   <p className="text-xs text-slate-500 italic px-1">
-                    Sin Digi-Eggs (0 a 5 opcionales).
+                    {t('deck.noEggs')}
                   </p>
                 ) : (
                   <ul className="space-y-1.5">
@@ -639,14 +664,14 @@ function DeckPanel({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
                     Main Deck
                   </h3>
-                  <span className="text-xs text-slate-400">
+                  <span className="font-display text-xs text-slate-400">
                     {mainCount}/{MAX_MAIN_CARDS}
                   </span>
                 </div>
 
                 {mainGroups.length === 0 ? (
                   <p className="text-xs text-slate-500 italic px-1">
-                    Haz clic en cualquier carta del catálogo para empezar tu mazo.
+                    {t('deck.noMainCards')}
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -695,7 +720,8 @@ function DeckPanel({
               className="flex-1 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer"
             >
               <span>
-                Mazos guardados{isAuthenticated ? ` (${savedDecks.length})` : ''}
+                {t('deck.savedDecks')}
+                {isAuthenticated ? ` (${savedDecks.length})` : ''}
               </span>
               <span>{savedOpen ? '▲' : '▼'}</span>
             </button>
@@ -705,8 +731,8 @@ function DeckPanel({
                 type="button"
                 onClick={onReloadDecks}
                 disabled={isLoadingDecks}
-                title="Recargar mazos desde MySQL"
-                aria-label="Recargar mazos desde MySQL"
+                title={t('deck.reloadDecksTitle')}
+                aria-label={t('deck.reloadDecksAria')}
                 className="px-2 py-0.5 rounded text-xs text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
               >
                 ↻
@@ -716,101 +742,102 @@ function DeckPanel({
 
           {savedOpen && (
             <div className="mt-2.5 space-y-2 max-h-48 overflow-y-auto pr-0.5">
-                {!isAuthenticated ? (
-              <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 space-y-2.5">
-                <p className="leading-relaxed">
-                  Inicia sesión para guardar tus mazos en tu cuenta y acceder a ellos desde cualquier sesión.
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuthModal('login')}
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors cursor-pointer"
-                  >
-                    Iniciar sesión
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuthModal('register')}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-medium transition-colors cursor-pointer"
-                  >
-                    Crear cuenta
-                  </button>
+              {!isAuthenticated ? (
+                <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-300 space-y-2.5">
+                  <p className="leading-relaxed">
+                    {t('deck.loginToSavePrompt')}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuthModal('login')}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors cursor-pointer"
+                    >
+                      {t('nav.logIn')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuthModal('register')}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-medium transition-colors cursor-pointer"
+                    >
+                      {t('deck.createAccount')}
+                    </button>
+                  </div>
                 </div>
-              </div>
               ) : isLoadingDecks ? (
-              <p className="text-xs text-slate-400 italic">
-                Cargando mazos desde MySQL...
-              </p>
+                <p className="text-xs text-slate-400 italic">
+                  {t('deck.loadingDecks')}
+                </p>
               ) : savedDecks.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">
-                Todavía no hay mazos guardados en tu cuenta.
-              </p>
+                <p className="text-xs text-slate-500 italic">
+                  {t('deck.noSavedDecks')}
+                </p>
               ) : (
                 savedDecks.map((deck) => {
                   const counts = getDeckCounts(deck);
-              const isCurrent = deck.id === activeDeck.id;
-              const isLoadingThis = loadingDeckId === deck.id;
-              const isDeletingThis = deletingDeckId === deck.id;
-              const isBusy = isLoadingThis || isDeletingThis || isSaving;
+                  const isCurrent = deck.id === activeDeck.id;
+                  const isLoadingThis = loadingDeckId === deck.id;
+                  const isDeletingThis = deletingDeckId === deck.id;
+                  const isBusy = isLoadingThis || isDeletingThis || isSaving;
 
-              return (
-              <div
-                key={deck.id}
-                className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${isCurrent
-                    ? 'bg-blue-950/40 border-blue-600/60'
-                    : 'bg-slate-900/70 border-slate-700/70'
-                  }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="font-semibold text-slate-100 truncate">
-                      {deck.name}
-                    </p>
-                    {isCurrent && (
-                      <span className="text-[10px] uppercase text-blue-400 shrink-0">
-                        (Activo)
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                    <p className="text-[11px] text-slate-400">
-                      Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
-                      {counts.eggCount}/{MAX_EGG_CARDS}
-                    </p>
-                    {deck.isPublic ? (
-                      <span className="px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-700/60 text-[10px] font-semibold text-emerald-300">
-                        Público{deck.voteCount > 0 ? ` · ♥ ${deck.voteCount}` : ''}
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-[10px] font-medium text-slate-400">
-                        Privado
-                      </span>
-                    )}
-                  </div>
-                </div>
+                  return (
+                    <div
+                      key={deck.id}
+                      className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${isCurrent
+                          ? 'bg-blue-950/40 border-blue-600/60'
+                          : 'bg-slate-900/70 border-slate-700/70'
+                        }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="font-semibold text-slate-100 truncate">
+                            {deck.name}
+                          </p>
+                          {isCurrent && (
+                            <span className="text-[10px] uppercase text-blue-400 shrink-0">
+                              {t('deck.activeTag')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                          <p className="font-display text-[11px] text-slate-400">
+                            Main {counts.mainCount}/{MAX_MAIN_CARDS} · Eggs{' '}
+                            {counts.eggCount}/{MAX_EGG_CARDS}
+                          </p>
+                          {deck.isPublic ? (
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-700/60 text-[10px] font-semibold text-emerald-300">
+                              {t('deck.public')}
+                              {deck.voteCount > 0 ? ` · ♥ ${deck.voteCount}` : ''}
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-[10px] font-medium text-slate-400">
+                              {t('deck.private')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onLoadDeck(deck.id)}
-                    disabled={isBusy}
-                    className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                  >
-                    {isLoadingThis ? '...' : 'Cargar'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteSavedDeck(deck.id)}
-                    disabled={isBusy}
-                    aria-label={`Borrar mazo ${deck.name}`}
-                    className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                  >
-                    {isDeletingThis ? '...' : 'Borrar'}
-                  </button>
-                </div>
-              </div>
-              );
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onLoadDeck(deck.id)}
+                          disabled={isBusy}
+                          className="px-2 py-1 rounded bg-slate-700 hover:bg-blue-600 text-slate-100 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          {isLoadingThis ? '...' : t('deck.load')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteSavedDeck(deck.id)}
+                          disabled={isBusy}
+                          aria-label={t('deck.deleteDeckAria', { name: deck.name })}
+                          className="px-2 py-1 rounded bg-slate-800 hover:bg-red-700 text-slate-300 hover:text-white border border-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          {isDeletingThis ? '...' : t('deck.delete')}
+                        </button>
+                      </div>
+                    </div>
+                  );
                 })
               )}
             </div>

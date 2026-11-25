@@ -7,6 +7,7 @@ import {
 } from '../utils/cardVariants';
 import { getSafeImageUrl } from '../utils/safeUrl';
 import { formatRarityLabel, isUnknownRarity } from '../utils/setOrder';
+import { useI18n } from '../i18n/useI18n';
 
 const COLOR_BADGE_STYLES = {
   red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -168,6 +169,8 @@ function CardDetailModal({
   totalCount,
   zIndexClass = 'z-50',
 }) {
+  const { t, locale } = useI18n();
+
   // Bloquea el scroll del fondo mientras el modal está montado y lo restaura al cerrar
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -238,6 +241,13 @@ function CardDetailModal({
       : card.setCode
     : null;
 
+  const safeImageUrl = getSafeImageUrl(card.imageUrl);
+  const foilClass = card.isAltArt
+    ? isBoxTopperVariant(card)
+      ? 'alt-art-foil alt-art-foil--box-topper'
+      : 'alt-art-foil'
+    : '';
+
   return createPortal(
     <div
       role="dialog"
@@ -254,12 +264,15 @@ function CardDetailModal({
         {/* Barra superior con código, posición y botón de cierre */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-3.5 bg-slate-900/95 backdrop-blur border-b border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700">
+            <span className="font-display text-xs uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700">
               {card.cardNumber}
             </span>
             {totalCount > 1 && (
               <span className="text-xs text-slate-400">
-                Carta {currentPosition} de {totalCount}
+                {t('cardDetail.position', {
+                  current: currentPosition,
+                  total: totalCount,
+                })}
               </span>
             )}
           </div>
@@ -267,7 +280,7 @@ function CardDetailModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar detalle de carta"
+            aria-label={t('cardDetail.closeAria')}
             className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer"
           >
             ✕
@@ -277,15 +290,19 @@ function CardDetailModal({
         {/* Contenido principal: imagen a la izquierda y ficha a la derecha en escritorio */}
         <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           <div className="md:col-span-5 flex justify-center">
-            {getSafeImageUrl(card.imageUrl) ? (
-              <img
-                src={getSafeImageUrl(card.imageUrl)}
-                alt={card.name}
-                className="w-full max-w-xs md:max-w-full rounded-xl shadow-lg border border-slate-700/80"
-              />
+            {safeImageUrl ? (
+              <div
+                className={`relative w-full max-w-xs md:max-w-full rounded-xl overflow-hidden shadow-lg border border-slate-700/80 ${foilClass}`}
+              >
+                <img
+                  src={safeImageUrl}
+                  alt={card.name}
+                  className="w-full h-auto block"
+                />
+              </div>
             ) : (
               <div className="w-full max-w-xs md:max-w-full aspect-[5/7] rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center text-sm text-slate-400">
-                Imagen no disponible
+                {t('common.imageUnavailable')}
               </div>
             )}
           </div>
@@ -294,7 +311,7 @@ function CardDetailModal({
             <div>
               <h2
                 id="card-detail-title"
-                className="text-2xl sm:text-3xl font-bold text-white leading-tight"
+                className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight"
               >
                 {card.name}
               </h2>
@@ -329,7 +346,7 @@ function CardDetailModal({
                       isUnknownRarity(card.rarity) ? '' : 'uppercase'
                     } ${rarityStyle}`}
                   >
-                    {formatRarityLabel(card.rarity)}
+                    {formatRarityLabel(card.rarity, t)}
                   </span>
                 )}
 
@@ -346,11 +363,11 @@ function CardDetailModal({
               {variants.length > 1 && onSelectVariant && (
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Variantes:
+                    {t('cardDetail.variantsLabel')}
                   </span>
                   <div
                     role="tablist"
-                    aria-label="Seleccionar variante de arte"
+                    aria-label={t('cardDetail.variantsAria')}
                     className="inline-flex flex-wrap gap-1.5"
                   >
                     {variants.map((variantCard) => {
@@ -358,6 +375,7 @@ function CardDetailModal({
                       const isBoxTopper = isBoxTopperVariant(variantCard);
                       const label = getVariantDisplayLabel(variantCard, {
                         compact: false,
+                        t,
                       });
 
                       const activeClass = !variantCard.isAltArt
@@ -396,29 +414,29 @@ function CardDetailModal({
                   <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Nivel
+                        {t('cardDetail.level')}
                       </p>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
                         {card.level != null ? `Lv.${card.level}` : '—'}
                       </p>
                     </div>
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        DP
+                        {t('cardDetail.dp')}
                       </p>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
                         {card.dp != null
-                          ? card.dp.toLocaleString('es-ES')
+                          ? card.dp.toLocaleString(locale)
                           : '—'}
                       </p>
                     </div>
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Coste de juego
+                        {t('cardDetail.playCost')}
                       </p>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
                         {card.playCost != null ? card.playCost : '—'}
                       </p>
                     </div>
@@ -430,18 +448,18 @@ function CardDetailModal({
                   <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Coste de evolución
+                        {t('cardDetail.evolutionCost')}
                       </p>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
                         {card.evolutionCost != null ? card.evolutionCost : '—'}
                       </p>
                     </div>
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Nivel de evolución
+                        {t('cardDetail.evolutionLevel')}
                       </p>
-                      <p className="mt-0.5 text-base sm:text-lg font-bold text-white">
+                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
                         {card.evolutionLevel != null
                           ? `Lv.${card.evolutionLevel}`
                           : '—'}
@@ -450,7 +468,7 @@ function CardDetailModal({
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0 flex flex-col justify-center">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Color de evolución
+                        {t('cardDetail.evolutionColor')}
                       </p>
                       {evolutionColors.length > 0 ? (
                         <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
@@ -477,7 +495,7 @@ function CardDetailModal({
                   <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Forma
+                        {t('cardDetail.form')}
                       </p>
                       <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
                         {formText || '—'}
@@ -486,7 +504,7 @@ function CardDetailModal({
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Atributo
+                        {t('cardDetail.attribute')}
                       </p>
                       <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
                         {attributeText || '—'}
@@ -495,7 +513,7 @@ function CardDetailModal({
 
                     <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
                       <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        Naturaleza
+                        {t('cardDetail.traits')}
                       </p>
                       <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
                         {traitParts.length > 0 ? traitParts.join(' / ') : '—'}
@@ -510,7 +528,7 @@ function CardDetailModal({
             {mainEffect && (
               <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-4 space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-                  Efecto
+                  {t('cardDetail.effect')}
                 </h3>
                 <EffectText text={mainEffect} />
               </div>
@@ -520,7 +538,9 @@ function CardDetailModal({
             {inheritedEffect && (
               <div className="rounded-xl bg-slate-800/80 border border-amber-500/30 p-4 space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                  {isSecurityBox ? 'Efecto de Seguridad' : 'Efecto Heredado'}
+                  {isSecurityBox
+                    ? t('cardDetail.securityEffect')
+                    : t('cardDetail.inheritedEffect')}
                 </h3>
                 <EffectText text={inheritedEffect} />
               </div>
@@ -537,11 +557,11 @@ function CardDetailModal({
               disabled={!hasPrev}
               className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              ← Anterior
+              {t('cardDetail.prev')}
             </button>
 
             <span className="hidden sm:inline text-xs text-slate-500">
-              Usa ← / → para navegar · Esc para cerrar
+              {t('cardDetail.keyboardHint')}
             </span>
 
             <button
@@ -550,7 +570,7 @@ function CardDetailModal({
               disabled={!hasNext}
               className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              Siguiente →
+              {t('cardDetail.next')}
             </button>
           </div>
         )}

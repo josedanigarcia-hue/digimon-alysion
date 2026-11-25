@@ -13,20 +13,28 @@ import CollectionImportModal from './CollectionImportModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
 import { isUnknownRarity } from '../utils/setOrder';
+import { isBoxTopperVariant } from '../utils/cardVariants';
+import { useI18n } from '../i18n/useI18n';
 
 const STATUS_OPTIONS = [
-  { id: 'all', label: 'Todas' },
-  { id: 'owned', label: 'En colección' },
-  { id: 'missing', label: 'Faltantes' },
-  { id: 'playset', label: 'Playset (4+)' },
+  { id: 'all', labelKey: 'collection.statusAll' },
+  { id: 'owned', labelKey: 'collection.statusOwned' },
+  { id: 'missing', labelKey: 'collection.statusMissing' },
+  { id: 'playset', labelKey: 'collection.statusPlayset' },
 ];
 
 function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
+  const { t } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
   const [draftValue, setDraftValue] = useState('');
 
   const isOwned = ownedQuantity > 0;
   const isPlayset = ownedQuantity >= PLAYSET_QTY;
+  const foilClass = card.isAltArt
+    ? isBoxTopperVariant(card)
+      ? 'alt-art-foil alt-art-foil--box-topper'
+      : 'alt-art-foil'
+    : '';
 
   const commitDraftValue = (rawValue) => {
     const trimmed = rawValue.trim();
@@ -117,8 +125,8 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
       <button
         type="button"
         onClick={() => onInspectCard(card)}
-        title="Ver detalle de la carta (o clic derecho)"
-        aria-label={`Ver detalle de ${card.name}`}
+        title={t('catalog.inspectTitle')}
+        aria-label={t('catalog.inspectAria', { name: card.name })}
         className="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-600/80 flex items-center justify-center shadow transition-colors cursor-pointer"
       >
         <svg
@@ -139,7 +147,7 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
       {/* Badge de copias / playset */}
       {isOwned && (
         <span
-          className={`absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-xs font-bold shadow-md border ${
+          className={`font-display absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-xs font-bold shadow-md border ${
             isPlayset
               ? 'bg-emerald-600 text-white border-emerald-400'
               : 'bg-blue-600 text-white border-blue-400'
@@ -155,12 +163,12 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
         onClick={handleIncrement}
         title={
           isOwned
-            ? `Añadir otra copia de ${card.name}`
-            : `Marcar ${card.name} como obtenida (+1)`
+            ? t('collection.cardAddAnotherTitle', { name: card.name })
+            : t('collection.cardMarkOwnedTitle', { name: card.name })
         }
         className="text-left focus:outline-none group cursor-pointer"
       >
-        <div className="relative overflow-hidden bg-slate-900">
+        <div className={`relative overflow-hidden bg-slate-900 ${foilClass}`}>
           {getSafeImageUrl(card.imageUrl) ? (
             <img
               src={getSafeImageUrl(card.imageUrl)}
@@ -174,7 +182,7 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
             />
           ) : (
             <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-              Sin imagen
+              {t('common.noImage')}
             </div>
           )}
           <VariantBadge
@@ -191,7 +199,7 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
           >
             {card.name}
           </p>
-          <p className="text-xs text-slate-400 truncate">
+          <p className="font-display text-xs text-slate-400 truncate">
             {card.cardNumber} · {card.color}
             {!isUnknownRarity(card.rarity)
               ? ` · ${card.rarity.toUpperCase()}`
@@ -206,7 +214,7 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
           type="button"
           onClick={handleDecrement}
           disabled={ownedQuantity <= MIN_COLLECTION_QTY}
-          aria-label={`Quitar 1 copia de ${card.name}`}
+          aria-label={t('collection.cardDecrementAria', { name: card.name })}
           className="w-8 py-1 rounded-lg bg-slate-700/80 hover:bg-red-600/80 text-slate-200 hover:text-white text-sm font-bold disabled:opacity-30 disabled:hover:bg-slate-700/80 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           −
@@ -215,20 +223,20 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
         <input
           type="text"
           inputMode="numeric"
-          aria-label={`Copias de ${card.name} en colección`}
+          aria-label={t('collection.cardQuantityAria', { name: card.name })}
           value={isEditing ? draftValue : String(ownedQuantity)}
           onFocus={handleInputFocus}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
           onKeyDown={handleInputKeyDown}
-          className="flex-1 min-w-0 py-1 px-1 text-center rounded-lg bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-blue-500 transition-colors"
+          className="font-display flex-1 min-w-0 py-1 px-1 text-center rounded-lg bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-blue-500 transition-colors"
         />
 
         <button
           type="button"
           onClick={handleIncrement}
           disabled={ownedQuantity >= MAX_COLLECTION_QTY}
-          aria-label={`Añadir 1 copia de ${card.name}`}
+          aria-label={t('collection.cardIncrementAria', { name: card.name })}
           className="w-8 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold disabled:opacity-35 disabled:hover:bg-blue-600 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           +
@@ -252,6 +260,7 @@ function CollectionView({
   onInspectCard,
   onOpenAuthModal,
 }) {
+  const { t, resolveMessage } = useI18n();
   const [statusFilter, setStatusFilter] = useState('all');
   const [setsExpanded, setSetsExpanded] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -385,14 +394,11 @@ function CollectionView({
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-white">
-            Tu Binder de Colección
+          <h2 className="font-display text-2xl font-bold text-white">
+            {t('collection.guestTitle')}
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Lleva el control exacto de cuántas copias tienes de cada carta,
-            consulta tu porcentaje de completado por expansión, exporta o
-            importa copias de seguridad y descubre qué cartas te faltan en el
-            Deck Builder.
+            {t('collection.guestBody')}
           </p>
         </div>
 
@@ -402,32 +408,34 @@ function CollectionView({
             onClick={() => onOpenAuthModal('login')}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
           >
-            Iniciar sesión
+            {t('nav.logIn')}
           </button>
           <button
             type="button"
             onClick={() => onOpenAuthModal('register')}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-700 text-slate-100 border border-slate-600 transition-colors cursor-pointer"
           >
-            Crear cuenta gratis
+            {t('collection.createFreeAccount')}
           </button>
         </div>
       </section>
     );
   }
 
+  const resolvedError = resolveMessage(error);
+
   return (
     <div className="space-y-6">
       {/* Panel de progreso dinámico + acciones Export/Import + expansiones colapsables */}
       <section
-        aria-label="Resumen de progreso de colección"
+        aria-label={t('collection.summaryAria')}
         className="rounded-xl bg-slate-800/80 border border-slate-700/80 p-4 sm:p-5 shadow-lg space-y-4"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-white">
-                Progreso de tu Colección
+              <h2 className="font-display text-lg font-bold text-white">
+                {t('collection.progressTitle')}
               </h2>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
@@ -436,11 +444,13 @@ function CollectionView({
                     : 'bg-slate-900 text-slate-300 border-slate-600'
                 }`}
               >
-                {includeAltArts ? 'Master Set' : 'Set Base'}
+                {includeAltArts
+                  ? t('collection.masterSet')
+                  : t('collection.baseSet')}
               </span>
               {hasActiveCatalogFilters && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-950/80 text-blue-300 border border-blue-600/60">
-                  Mostrando progreso filtrado
+                  {t('collection.filteredBadge')}
                 </span>
               )}
             </div>
@@ -448,25 +458,27 @@ function CollectionView({
             {hasActiveCatalogFilters ? (
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span>
-                  Global:{' '}
-                  <strong className="text-slate-200">
-                    {globalStats.ownedUniqueCount}/{globalStats.totalCardsCount}
-                  </strong>{' '}
-                  únicas ({globalStats.completionPercent}%) ·{' '}
-                  {globalStats.totalCopiesCount} copias
+                  {t('collection.globalLabel')}{' '}
+                  <span className="text-slate-200">
+                    {t('collection.globalStats', {
+                      owned: globalStats.ownedUniqueCount,
+                      total: globalStats.totalCardsCount,
+                      percent: globalStats.completionPercent,
+                      copies: globalStats.totalCopiesCount,
+                    })}
+                  </span>
                 </span>
                 <button
                   type="button"
                   onClick={onClearCatalogFilters}
                   className="text-blue-400 hover:text-blue-300 underline cursor-pointer"
                 >
-                  Limpiar filtros
+                  {t('filters.clearFilters')}
                 </button>
               </div>
             ) : (
               <p className="text-xs text-slate-400">
-                Haz clic en una carta o usa − / + para actualizar tus copias al
-                instante.
+                {t('collection.quickHint')}
               </p>
             )}
           </div>
@@ -480,8 +492,10 @@ function CollectionView({
               onClick={() => onToggleIncludeAltArts?.(!includeAltArts)}
               title={
                 includeAltArts
-                  ? 'Mostrando Master Set (cartas base + Alternate Arts / Box Toppers). Haz clic para ver solo Set Base.'
-                  : `Mostrando Set Base (${totalAltArtsInCatalog} Alternate Arts ocultas). Haz clic para activar Master Set.`
+                  ? t('collection.includeAltArtsOnTitle')
+                  : t('collection.includeAltArtsOffTitle', {
+                      hidden: totalAltArtsInCatalog,
+                    })
               }
               className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 includeAltArts
@@ -501,7 +515,7 @@ function CollectionView({
                   }`}
                 />
               </span>
-              <span>Incluir Alternate Arts</span>
+              <span>{t('collection.includeAltArts')}</span>
             </button>
 
             <button
@@ -510,12 +524,12 @@ function CollectionView({
               disabled={!hasAnyOwnedCard}
               title={
                 !hasAnyOwnedCard
-                  ? 'Añade al menos 1 carta antes de exportar'
-                  : 'Descargar copia de seguridad completa en JSON (incluye Alternate Arts)'
+                  ? t('collection.exportDisabledTitle')
+                  : t('collection.exportTitle')
               }
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              Exportar JSON
+              {t('collection.exportJson')}
             </button>
             <button
               type="button"
@@ -523,7 +537,7 @@ function CollectionView({
               disabled={isImporting}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 transition-colors cursor-pointer"
             >
-              Importar
+              {t('collection.import')}
             </button>
             <button
               type="button"
@@ -531,7 +545,7 @@ function CollectionView({
               disabled={isLoading || isImporting}
               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
             >
-              {isLoading ? 'Sincronizando...' : '↻ Sincronizar'}
+              {isLoading ? t('collection.syncing') : t('collection.sync')}
             </button>
           </div>
         </div>
@@ -542,14 +556,14 @@ function CollectionView({
             <div className="flex items-baseline justify-between">
               <span className="text-xs uppercase tracking-wider text-slate-400">
                 {hasActiveCatalogFilters
-                  ? 'Cartas únicas (filtro)'
-                  : 'Cartas únicas'}
+                  ? t('collection.uniqueCardsFiltered')
+                  : t('collection.uniqueCards')}
               </span>
-              <span className="text-sm font-bold text-blue-400">
+              <span className="font-display text-sm font-bold text-blue-400">
                 {filteredStats.completionPercent}%
               </span>
             </div>
-            <p className="text-xl font-bold text-white">
+            <p className="font-display text-xl font-bold text-white">
               {filteredStats.ownedUniqueCount}{' '}
               <span className="text-sm font-normal text-slate-400">
                 / {filteredStats.totalCardsCount}
@@ -566,28 +580,28 @@ function CollectionView({
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/70 p-3.5 flex flex-col justify-between">
             <span className="text-xs uppercase tracking-wider text-slate-400">
               {hasActiveCatalogFilters
-                ? 'Copias totales (filtro)'
-                : 'Copias totales'}
+                ? t('collection.totalCopiesFiltered')
+                : t('collection.totalCopies')}
             </span>
-            <p className="text-2xl font-bold text-white mt-1">
+            <p className="font-display text-2xl font-bold text-white mt-1">
               {filteredStats.totalCopiesCount}
             </p>
             <p className="text-xs text-slate-400 mt-1">
-              Unidades en propiedad en esta selección
+              {t('collection.totalCopiesSub')}
             </p>
           </div>
 
           <div className="rounded-xl bg-slate-900/80 border border-slate-700/70 p-3.5 flex flex-col justify-between">
             <span className="text-xs uppercase tracking-wider text-slate-400">
               {hasActiveCatalogFilters
-                ? 'Playsets 4+ (filtro)'
-                : 'Playsets completos (4+)'}
+                ? t('collection.playsetsFiltered')
+                : t('collection.playsets')}
             </span>
-            <p className="text-2xl font-bold text-emerald-400 mt-1">
+            <p className="font-display text-2xl font-bold text-emerald-400 mt-1">
               {filteredStats.playsetsCount}
             </p>
             <p className="text-xs text-slate-400 mt-1">
-              Cartas con 4 o más copias listas para mazo
+              {t('collection.playsetsSub')}
             </p>
           </div>
         </div>
@@ -598,17 +612,22 @@ function CollectionView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3.5 py-2.5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 min-w-0">
                 <span className="font-semibold text-white">
-                  Expansiones ({globalStats.setProgress.length})
+                  {t('collection.expansionsTitle', {
+                    count: globalStats.setProgress.length,
+                  })}
                 </span>
                 {activeSetSummary ? (
                   <span className="px-2 py-0.5 rounded-full bg-blue-950/80 border border-blue-700/60 text-blue-200 truncate">
-                    Filtro activo: {activeSetSummary.setCode} (
-                    {activeSetSummary.ownedUnique}/{activeSetSummary.totalCards}{' '}
-                    · {activeSetSummary.percent}%)
+                    {t('collection.activeSetBadge', {
+                      code: activeSetSummary.setCode,
+                      owned: activeSetSummary.ownedUnique,
+                      total: activeSetSummary.totalCards,
+                      percent: activeSetSummary.percent,
+                    })}
                   </span>
                 ) : (
                   <span className="text-slate-400">
-                    Despliega para ver el detalle o filtrar por expansión
+                    {t('collection.expansionsHint')}
                   </span>
                 )}
               </div>
@@ -620,8 +639,8 @@ function CollectionView({
                 className="self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 transition-colors cursor-pointer shrink-0"
               >
                 {setsExpanded
-                  ? 'Ocultar progreso por expansión ▲'
-                  : 'Ver progreso por expansión ▼'}
+                  ? t('collection.hideSets')
+                  : t('collection.showSets')}
               </button>
             </div>
 
@@ -636,8 +655,12 @@ function CollectionView({
                       onClick={() => handleToggleSetCard(setItem.setCode)}
                       title={
                         isSelectedSet
-                          ? `Quitar filtro de ${setItem.setCode}`
-                          : `Filtrar por ${setItem.setCode}`
+                          ? t('collection.clearSetFilterTitle', {
+                              code: setItem.setCode,
+                            })
+                          : t('collection.applySetFilterTitle', {
+                              code: setItem.setCode,
+                            })
                       }
                       className={`text-left rounded-lg border p-3 space-y-1.5 transition-colors cursor-pointer ${
                         isSelectedSet
@@ -651,7 +674,7 @@ function CollectionView({
                             ? `${setItem.setCode} — ${setItem.setName}`
                             : setItem.setCode}
                         </span>
-                        <span className="font-bold text-blue-300 shrink-0">
+                        <span className="font-display font-bold text-blue-300 shrink-0">
                           {setItem.percent}%
                         </span>
                       </div>
@@ -667,11 +690,16 @@ function CollectionView({
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
                         <span>
-                          {setItem.ownedUnique}/{setItem.totalCards} únicas ·{' '}
-                          {setItem.playsets} playsets
+                          {t('collection.setProgressMeta', {
+                            owned: setItem.ownedUnique,
+                            total: setItem.totalCards,
+                            playsets: setItem.playsets,
+                          })}
                         </span>
                         <span className="text-blue-400 font-medium">
-                          {isSelectedSet ? 'Filtrado ✕' : 'Filtrar'}
+                          {isSelectedSet
+                            ? t('collection.filteredTag')
+                            : t('collection.filterTag')}
                         </span>
                       </div>
                     </button>
@@ -684,25 +712,25 @@ function CollectionView({
       </section>
 
       {/* Banner de error si falla la sincronización */}
-      {error && (
+      {resolvedError && (
         <div
           role="alert"
           className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-red-950/60 border border-red-700/70 text-red-200 text-sm"
         >
           <div className="space-y-1">
-            <p>{error}</p>
+            <p>{resolvedError}</p>
             <button
               type="button"
               onClick={reloadCollection}
               className="text-xs underline text-red-300 hover:text-white cursor-pointer"
             >
-              Reintentar carga
+              {t('collection.retryLoad')}
             </button>
           </div>
           <button
             type="button"
             onClick={dismissError}
-            aria-label="Cerrar error de colección"
+            aria-label={t('collection.dismissErrorAria')}
             className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
           >
             ✕
@@ -714,7 +742,7 @@ function CollectionView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
-          aria-label="Filtrar por estado en colección"
+          aria-label={t('collection.statusAria')}
           className="flex flex-wrap gap-2"
         >
           {STATUS_OPTIONS.map((option) => {
@@ -730,9 +758,9 @@ function CollectionView({
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
                 }`}
               >
-                {option.label}{' '}
+                {t(option.labelKey)}{' '}
                 <span
-                  className={`ml-1 ${
+                  className={`font-display ml-1 ${
                     isActive ? 'text-blue-100' : 'text-slate-400'
                   }`}
                 >
@@ -744,25 +772,25 @@ function CollectionView({
         </div>
 
         <p className="text-xs text-slate-400">
-          Mostrando{' '}
-          <span className="font-semibold text-white">
+          {t('collection.showingBinder')}{' '}
+          <span className="font-display font-semibold text-white">
             {visibleCards.length}
           </span>{' '}
-          {visibleCards.length === 1 ? 'carta' : 'cartas'} en el binder
+          {visibleCards.length === 1
+            ? t('common.cardSingular')
+            : t('common.cardPlural')}{' '}
+          {t('collection.inBinder')}
         </p>
       </div>
 
       {/* Grid del Binder */}
       {isLoading && globalStats.totalCopiesCount === 0 ? (
         <p className="text-center text-slate-400 py-10">
-          Cargando tu colección desde MySQL...
+          {t('collection.loadingBinder')}
         </p>
       ) : visibleCards.length === 0 ? (
         <div className="text-center text-slate-400 py-12 space-y-3">
-          <p>
-            No hay cartas que coincidan con el filtro de colección y búsqueda
-            actuales.
-          </p>
+          <p>{t('collection.emptyBinder')}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {statusFilter !== 'all' && (
               <button
@@ -770,7 +798,7 @@ function CollectionView({
                 onClick={() => setStatusFilter('all')}
                 className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 transition-colors cursor-pointer"
               >
-                Ver todas en colección
+                {t('collection.showAllInBinder')}
               </button>
             )}
             {hasActiveCatalogFilters && (
@@ -779,7 +807,7 @@ function CollectionView({
                 onClick={onClearCatalogFilters}
                 className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
               >
-                Limpiar filtros de cartas
+                {t('collection.clearCardFilters')}
               </button>
             )}
           </div>

@@ -7,9 +7,11 @@ import CollectionView from './components/CollectionView';
 import CommunityView from './components/CommunityView';
 import PublicDeckDetailView from './components/PublicDeckDetailView';
 import AuthModal from './components/AuthModal';
+import Footer from './components/Footer';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
 import { useCollection, computeCollectionStats } from './hooks/useCollection';
 import { useAuth } from './context/useAuth';
+import { useI18n } from './i18n/useI18n';
 import { apiUrl } from './config/api';
 import { compareSetCodes } from './utils/setOrder';
 
@@ -48,6 +50,7 @@ function getShareCodeFromUrl() {
 
 function App() {
   const { user, isAuthenticated, isCheckingAuth, logout, clearSession } = useAuth();
+  const { lang, setLang, t, resolveMessage } = useI18n();
 
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -82,10 +85,7 @@ function App() {
   const handleSessionExpired = useCallback(() => {
     clearSession();
     resetCollectionRef.current?.();
-    openAuthModal(
-      'login',
-      'Tu sesión ha caducado. Inicia sesión de nuevo para continuar sincronizando tus datos.'
-    );
+    openAuthModal('login', { key: 'nav.sessionExpiredNotice' });
   }, [clearSession, openAuthModal]);
 
   const handleRequireAuth = useCallback(
@@ -192,7 +192,7 @@ function App() {
       })
       .catch((err) => {
         console.error('Error conectando con la API:', err);
-        setError('No se pudieron cargar las cartas. Comprueba que la API está en ejecución y accesible.');
+        setError({ key: 'nav.loadCardsError' });
       })
       .finally(() => {
         setLoading(false);
@@ -410,29 +410,30 @@ function App() {
   }, [modalNavigationCards, selectedIndex]);
 
   const totalDeckCards = deckBuilder.mainCount + deckBuilder.eggCount;
+  const resolvedError = resolveMessage(error);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-6">
-      <header className="max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <div className="min-h-screen flex flex-col bg-slate-900 text-white p-4 sm:p-6">
+      <header className="w-full max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="text-center sm:text-left">
-          <h1 className="text-3xl font-bold text-blue-400">
-            Digimon Alysion DB
+          <h1 className="font-display text-3xl font-bold tracking-tight text-blue-400">
+            {t('nav.brand')}
           </h1>
           <p className="text-sm text-slate-400">
             {viewMode === 'gallery'
-              ? 'Galería de cartas y filtros combinables'
+              ? t('nav.subtitleGallery')
               : viewMode === 'builder'
-                ? 'Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle'
+                ? t('nav.subtitleBuilder')
                 : viewMode === 'collection'
-                  ? 'Gestor de colección (Binder) · Control de copias y progreso por set'
-                  : 'Comunidad · Explora, vota y clona mazos compartidos'}
+                  ? t('nav.subtitleCollection')
+                  : t('nav.subtitleCommunity')}
           </p>
         </div>
 
-        {/* Navegación y sesión de usuario */}
+        {/* Navegación, idioma y sesión de usuario */}
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3">
           <nav
-            aria-label="Modo de vista"
+            aria-label={t('nav.viewModeAria')}
             className="inline-flex flex-wrap justify-center rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
           >
             <button
@@ -443,7 +444,7 @@ function App() {
                   : 'text-slate-300 hover:text-white'
                 }`}
             >
-              Galería
+              {t('nav.gallery')}
             </button>
             <button
               type="button"
@@ -453,10 +454,10 @@ function App() {
                   : 'text-slate-300 hover:text-white'
                 }`}
             >
-              <span>Deck Builder</span>
+              <span>{t('nav.deckBuilder')}</span>
               {totalDeckCards > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
+                  className={`font-display px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
                       ? 'bg-blue-800 text-blue-100'
                       : 'bg-slate-700 text-blue-300'
                     }`}
@@ -473,10 +474,10 @@ function App() {
                   : 'text-slate-300 hover:text-white'
                 }`}
             >
-              <span>Mi Colección</span>
+              <span>{t('nav.myCollection')}</span>
               {isAuthenticated && binderHeaderStats.ownedUniqueCount > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'collection'
+                  className={`font-display px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'collection'
                       ? 'bg-blue-800 text-blue-100'
                       : 'bg-slate-700 text-emerald-300'
                     }`}
@@ -493,74 +494,108 @@ function App() {
                   : 'text-slate-300 hover:text-white'
                 }`}
             >
-              Comunidad
+              {t('nav.community')}
             </button>
           </nav>
 
+          {/* Selector compacto de idioma EN | ES */}
+          <div
+            role="group"
+            aria-label={t('nav.languageAria')}
+            className="inline-flex rounded-lg bg-slate-800 border border-slate-700 p-0.5 shadow-sm"
+          >
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              aria-pressed={lang === 'en'}
+              className={`font-display px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${
+                lang === 'en'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('es')}
+              aria-pressed={lang === 'es'}
+              className={`font-display px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${
+                lang === 'es'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              ES
+            </button>
+          </div>
+
           {/* Controles de cuenta */}
-              <div className="flex items-center gap-2">
-                {isCheckingAuth ? (
-                  <span className="text-xs text-slate-400 px-2">
-                    Verificando sesión...
-                  </span>
-                ) : isAuthenticated ? (
-                  <>
-                    <span className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm font-semibold text-blue-300">
-                      @{user.username}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      {isLoggingOut ? 'Saliendo...' : 'Cerrar sesión'}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('login')}
-                      className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
-                    >
-                      Iniciar sesión
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('register')}
-                      className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
-                    >
-                      Registrarse
-                    </button>
-                  </>
-                )}
-    </div>
-        </div >
-      </header >
+          <div className="flex items-center gap-2">
+            {isCheckingAuth ? (
+              <span className="text-xs text-slate-400 px-2">
+                {t('nav.checkingSession')}
+              </span>
+            ) : isAuthenticated ? (
+              <>
+                <span className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm font-semibold text-blue-300">
+                  @{user.username}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {isLoggingOut ? t('nav.loggingOut') : t('nav.logOut')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
+                >
+                  {t('nav.logIn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('register')}
+                  className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+                >
+                  {t('nav.signUp')}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
 
       {viewMode !== 'community' && (viewMode !== 'collection' || isAuthenticated) && (
-        <FilterBar
-          filters={filters}
-          options={filterOptions}
-          onFilterChange={handleFilterChange}
-          onClearFilters={handleClearFilters}
-          hasActiveFilters={hasActiveCatalogFilters}
-          showAltArtToggle={viewMode !== 'collection'}
-          filteredCount={
-            viewMode === 'collection'
-              ? binderFilteredCards.length
-              : catalogFilteredCards.length
-          }
-          totalCount={
-            viewMode === 'collection'
-              ? binderScopeCards.length
-              : cards.length
-          }
-        />
+        <div className="w-full max-w-7xl mx-auto">
+          <FilterBar
+            filters={filters}
+            options={filterOptions}
+            onFilterChange={handleFilterChange}
+            onClearFilters={handleClearFilters}
+            hasActiveFilters={hasActiveCatalogFilters}
+            showAltArtToggle={viewMode !== 'collection'}
+            filteredCount={
+              viewMode === 'collection'
+                ? binderFilteredCards.length
+                : catalogFilteredCards.length
+            }
+            totalCount={
+              viewMode === 'collection'
+                ? binderScopeCards.length
+                : cards.length
+            }
+          />
+        </div>
       )}
 
-      <main className="max-w-7xl mx-auto">
+      <main className="flex-1 w-full max-w-7xl mx-auto">
         {viewMode === 'community' ? (
           selectedShareCode ? (
             <PublicDeckDetailView
@@ -585,11 +620,11 @@ function App() {
           )
         ) : loading ? (
           <p className="text-center text-slate-400 mt-10">
-            Cargando cartas desde MySQL...
+            {t('nav.loadingCards')}
           </p>
-        ) : error ? (
+        ) : resolvedError ? (
           <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
-            <p className="font-medium">{error}</p>
+            <p className="font-medium">{resolvedError}</p>
           </div>
         ) : viewMode === 'collection' ? (
           <CollectionView
@@ -652,17 +687,14 @@ function App() {
             <div className="order-2 lg:order-1 lg:col-span-8">
               {catalogFilteredCards.length === 0 ? (
                 <div className="text-center text-slate-400 mt-12 space-y-3">
-                  <p>
-                    No se encontraron cartas que coincidan con los filtros
-                    actuales.
-                  </p>
+                  <p>{t('nav.noCardsFound')}</p>
                   {hasActiveCatalogFilters && (
                     <button
                       type="button"
                       onClick={handleClearFilters}
                       className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
                     >
-                      Limpiar todos los filtros
+                      {t('nav.clearAllFilters')}
                     </button>
                   )}
                 </div>
@@ -683,16 +715,14 @@ function App() {
           </div>
         ) : catalogFilteredCards.length === 0 ? (
           <div className="text-center text-slate-400 mt-12 space-y-3">
-            <p>
-              No se encontraron cartas que coincidan con los filtros actuales.
-            </p>
+            <p>{t('nav.noCardsFound')}</p>
             {hasActiveCatalogFilters && (
               <button
                 type="button"
                 onClick={handleClearFilters}
                 className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
               >
-                Limpiar todos los filtros
+                {t('nav.clearAllFilters')}
               </button>
             )}
           </div>
@@ -705,33 +735,31 @@ function App() {
         )}
       </main>
 
-  {
-    selectedCard && (
-      <CardDetailModal
-        card={selectedCard}
-        variants={selectedCardVariants}
-        onSelectVariant={handleSelectVariant}
-        onClose={handleCloseModal}
-        onPrev={handlePrevCard}
-        onNext={handleNextCard}
-        hasPrev={hasPrev}
-        hasNext={hasNext}
-        currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
-        totalCount={isSelectedInFiltered ? modalNavigationCards.length : 1}
-      />
-    )
-  }
+      <Footer />
 
-  {
-    authModalState.open && (
-      <AuthModal
-        initialTab={authModalState.tab}
-        notice={authModalState.notice}
-        onClose={closeAuthModal}
-      />
-    )
-  }
-    </div >
+      {selectedCard && (
+        <CardDetailModal
+          card={selectedCard}
+          variants={selectedCardVariants}
+          onSelectVariant={handleSelectVariant}
+          onClose={handleCloseModal}
+          onPrev={handlePrevCard}
+          onNext={handleNextCard}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
+          totalCount={isSelectedInFiltered ? modalNavigationCards.length : 1}
+        />
+      )}
+
+      {authModalState.open && (
+        <AuthModal
+          initialTab={authModalState.tab}
+          notice={authModalState.notice}
+          onClose={closeAuthModal}
+        />
+      )}
+    </div>
   );
 }
 

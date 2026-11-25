@@ -5,6 +5,7 @@ import {
   unvotePublicDeck,
 } from '../services/publicDeckApi';
 import { getSafeImageUrl } from '../utils/safeUrl';
+import { useI18n } from '../i18n/useI18n';
 
 const COLOR_CHIP_STYLES = {
   Red: 'bg-red-500/20 text-red-300 border-red-500/40',
@@ -18,11 +19,11 @@ const COLOR_CHIP_STYLES = {
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-function formatRelativeDate(isoDate) {
+function formatRelativeDate(isoDate, locale) {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -35,6 +36,7 @@ function CommunityView({
   onRequireAuth,
   onSessionExpired,
 }) {
+  const { t, locale, resolveMessage } = useI18n();
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sort, setSort] = useState('recent');
@@ -75,7 +77,7 @@ function CommunityView({
         }
       } catch (err) {
         if (cancelled || err?.name === 'AbortError') return;
-        setError(err.message || 'No se pudieron cargar los mazos de la comunidad.');
+        setError(err.message || { key: 'community.errorLoadList' });
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -96,9 +98,7 @@ function CommunityView({
       event.stopPropagation();
 
       if (!isAuthenticated) {
-        onRequireAuth?.(
-          'Inicia sesión o crea una cuenta para votar los mazos de la comunidad.'
-        );
+        onRequireAuth?.({ key: 'community.requireAuthVote' });
         return;
       }
 
@@ -134,9 +134,9 @@ function CommunityView({
           setDecks((prev) =>
             prev.filter((item) => item.shareCode !== shareCode)
           );
-          setError('Este mazo ya no está público.');
+          setError({ key: 'community.noLongerPublic' });
         } else {
-          setError(err.message || 'No se pudo registrar tu voto.');
+          setError(err.message || { key: 'community.errorVote' });
         }
       } finally {
         setVotingCodes((prev) => {
@@ -149,23 +149,25 @@ function CommunityView({
     [isAuthenticated, onRequireAuth, onSessionExpired, votingCodes]
   );
 
+  const resolvedError = resolveMessage(error);
+
   return (
     <div className="space-y-6">
       {/* Barra de búsqueda y ordenación de Comunidad */}
       <section
-        aria-label="Filtros de comunidad"
+        aria-label={t('community.filtersAria')}
         className="rounded-xl bg-slate-800/80 border border-slate-700/80 p-4 shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
       >
         <div className="flex-1">
           <label htmlFor="community-search-input" className="sr-only">
-            Buscar mazos por nombre o autor
+            {t('community.searchLabel')}
           </label>
           <input
             id="community-search-input"
             type="text"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Buscar mazos públicos por nombre o @autor..."
+            placeholder={t('community.searchPlaceholder')}
             className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
           />
         </div>
@@ -173,7 +175,7 @@ function CommunityView({
         <div className="flex items-center gap-2 shrink-0">
           <div
             role="group"
-            aria-label="Ordenar mazos"
+            aria-label={t('community.sortAria')}
             className="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-1"
           >
             <button
@@ -185,7 +187,7 @@ function CommunityView({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              Más recientes
+              {t('community.sortRecent')}
             </button>
             <button
               type="button"
@@ -196,7 +198,7 @@ function CommunityView({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              Más votados
+              {t('community.sortVotes')}
             </button>
           </div>
 
@@ -204,8 +206,8 @@ function CommunityView({
             type="button"
             onClick={() => setReloadCounter((c) => c + 1)}
             disabled={isLoading}
-            title="Recargar mazos públicos"
-            aria-label="Recargar mazos públicos"
+            title={t('community.reloadTitle')}
+            aria-label={t('community.reloadAria')}
             className="px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
           >
             ↻
@@ -214,16 +216,16 @@ function CommunityView({
       </section>
 
       {/* Banner de error */}
-      {error && (
+      {resolvedError && (
         <div
           role="alert"
           className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-red-950/60 border border-red-700/70 text-red-200 text-sm"
         >
-          <p>{error}</p>
+          <p>{resolvedError}</p>
           <button
             type="button"
             onClick={() => setError(null)}
-            aria-label="Cerrar error"
+            aria-label={t('deck.dismissErrorAria')}
             className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
           >
             ✕
@@ -234,19 +236,19 @@ function CommunityView({
       {/* Listado */}
       {isLoading ? (
         <p className="text-center text-slate-400 py-12">
-          Cargando mazos públicos de la comunidad...
+          {t('community.loadingList')}
         </p>
       ) : decks.length === 0 ? (
         <div className="max-w-lg mx-auto text-center py-12 px-6 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-3">
           <p className="text-base font-semibold text-white">
             {debouncedSearch
-              ? 'No se encontraron mazos públicos con esa búsqueda'
-              : 'Todavía no hay mazos públicos publicados'}
+              ? t('community.emptySearchTitle')
+              : t('community.emptyDefaultTitle')}
           </p>
           <p className="text-sm text-slate-400">
             {debouncedSearch
-              ? 'Prueba con otro nombre de mazo o usuario, o limpia el buscador.'
-              : 'Sé el primero en publicar uno desde el Deck Builder marcándolo como Público.'}
+              ? t('community.emptySearchBody')
+              : t('community.emptyDefaultBody')}
           </p>
           {debouncedSearch && (
             <button
@@ -254,7 +256,7 @@ function CommunityView({
               onClick={() => setSearchInput('')}
               className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
             >
-              Limpiar búsqueda
+              {t('community.clearSearch')}
             </button>
           )}
         </div>
@@ -262,7 +264,7 @@ function CommunityView({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {decks.map((deck) => {
             const isVoting = votingCodes.has(deck.shareCode);
-            const dateLabel = formatRelativeDate(deck.updatedAt);
+            const dateLabel = formatRelativeDate(deck.updatedAt, locale);
 
             return (
               <article
@@ -281,7 +283,7 @@ function CommunityView({
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
-                      Sin portada
+                      {t('common.noCover')}
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
@@ -293,10 +295,10 @@ function CommunityView({
                     disabled={isVoting}
                     aria-label={
                       deck.votedByMe
-                        ? `Quitar voto a ${deck.name}`
-                        : `Votar ${deck.name}`
+                        ? t('community.unvoteAria', { name: deck.name })
+                        : t('community.voteAria', { name: deck.name })
                     }
-                    className={`absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 backdrop-blur-sm disabled:opacity-50 transition-colors cursor-pointer ${
+                    className={`font-display absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 backdrop-blur-sm disabled:opacity-50 transition-colors cursor-pointer ${
                       deck.votedByMe
                         ? 'bg-rose-600/90 text-white border-rose-400'
                         : 'bg-slate-900/85 text-slate-200 border-slate-600 hover:border-rose-400 hover:text-rose-200'
@@ -309,14 +311,17 @@ function CommunityView({
                   {/* Contadores sobre el pie de portada */}
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-white group-hover:text-blue-300 truncate transition-colors">
+                      <h3 className="font-display text-base font-bold text-white group-hover:text-blue-300 truncate transition-colors">
                         {deck.name}
                       </h3>
                       <p className="text-xs text-slate-300 truncate">
-                        por <span className="font-semibold text-blue-300">@{deck.authorUsername}</span>
+                        {t('community.byAuthor')}{' '}
+                        <span className="font-semibold text-blue-300">
+                          @{deck.authorUsername}
+                        </span>
                       </p>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-slate-200 shrink-0">
+                    <span className="font-display px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-slate-200 shrink-0">
                       {deck.mainCount}/50 · {deck.eggCount}/5
                     </span>
                   </div>
@@ -338,7 +343,9 @@ function CommunityView({
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-slate-500">Sin cartas</span>
+                      <span className="text-xs text-slate-500">
+                        {t('community.noCards')}
+                      </span>
                     )}
                   </div>
 

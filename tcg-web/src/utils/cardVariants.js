@@ -11,26 +11,27 @@ export function isBoxTopperVariant(card) {
   return code.startsWith('BOX_TOPPER') || label.includes('box topper');
 }
 
-export function getVariantDisplayLabel(card, { compact = false } = {}) {
+export function getVariantDisplayLabel(card, { compact = false, t } = {}) {
   if (!card?.isAltArt) {
-    return 'Normal';
+    return t ? t('variants.normal') : 'Normal';
   }
 
   const code = normalizeVariantCode(card.variantCode);
   if (isBoxTopperVariant(card)) {
     const suffixMatch = code.match(/_(\d+)$/);
-    const base = 'Box Topper';
+    const base = t ? t('variants.boxTopper') : 'Box Topper';
     return suffixMatch ? `${base} ${suffixMatch[1]}` : base;
   }
 
   const rawLabel =
     typeof card.variantLabel === 'string' ? card.variantLabel.trim() : '';
   if (compact) {
+    const compactPrefix = t ? t('variants.altCompact') : 'ALT';
     const altMatch = code.match(/^ALT_(\d+)$/);
     if (altMatch && Number(altMatch[1]) > 1) {
-      return `ALT ${altMatch[1]}`;
+      return `${compactPrefix} ${altMatch[1]}`;
     }
-    return 'ALT';
+    return compactPrefix;
   }
 
   if (rawLabel) {
@@ -45,5 +46,6 @@ export function getVariantDisplayLabel(card, { compact = false } = {}) {
     return rawLabel;
   }
 
-  return code !== 'NORMAL' ? code : 'Alternate Art';
+  const fallbackAlt = t ? t('variants.alternateArt') : 'Alternate Art';
+  return code !== 'NORMAL' ? code : fallbackAlt;
 }

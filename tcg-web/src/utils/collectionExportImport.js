@@ -91,7 +91,7 @@ export function downloadCollectionJson(payload) {
 
 export function parseAndValidateCollectionJson(rawText, catalogCards) {
   if (!rawText || !rawText.trim()) {
-    return { ok: false, error: 'Sube un archivo .json o pega el contenido JSON para continuar.' };
+    return { ok: false, errorKey: 'collectionImport.errors.emptyInput' };
   }
 
   let parsed;
@@ -100,39 +100,40 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
   } catch {
     return {
       ok: false,
-      error: 'El texto no es un JSON válido. Revisa comillas, comas y llaves.',
+      errorKey: 'collectionImport.errors.invalidJson',
     };
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return {
       ok: false,
-      error: 'El JSON debe ser un objeto con las propiedades "format" e "items".',
+      errorKey: 'collectionImport.errors.rootNotObject',
     };
   }
 
   if (parsed.format !== COLLECTION_EXPORT_FORMAT) {
     return {
       ok: false,
-      error: `Formato no reconocido. Se esperaba "format": "${COLLECTION_EXPORT_FORMAT}".`,
+      errorKey: 'collectionImport.errors.unknownFormat',
+      errorParams: { expected: COLLECTION_EXPORT_FORMAT },
     };
   }
 
   if (!Array.isArray(parsed.items)) {
     return {
       ok: false,
-      error: 'La propiedad "items" debe ser un array de objetos { cardNumber, quantity }.',
+      errorKey: 'collectionImport.errors.itemsNotArray',
     };
   }
 
   if (parsed.items.length > MAX_IMPORT_ITEMS) {
     return {
       ok: false,
-      error: `El archivo supera el límite máximo de ${MAX_IMPORT_ITEMS} filas (contiene ${parsed.items.length}).`,
+      errorKey: 'collectionImport.errors.tooManyItems',
+      errorParams: { max: MAX_IMPORT_ITEMS, count: parsed.items.length },
     };
   }
 
-  // Índice compuesto (cardNumber, variantCode) del catálogo real
   const catalogVariantKeys = new Set();
   for (const card of catalogCards) {
     if (card.cardNumber) {
@@ -149,19 +150,21 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
 
   for (let i = 0; i < parsed.items.length; i += 1) {
     const entry = parsed.items[i];
-    const rowLabel = `Fila ${i + 1}`;
+    const row = i + 1;
 
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       return {
         ok: false,
-        error: `${rowLabel}: cada elemento debe ser un objeto con cardNumber y quantity.`,
+        errorKey: 'collectionImport.errors.rowNotObject',
+        errorParams: { row },
       };
     }
 
     if (typeof entry.cardNumber !== 'string' || !entry.cardNumber.trim()) {
       return {
         ok: false,
-        error: `${rowLabel}: "cardNumber" es obligatorio y debe ser un texto no vacío.`,
+        errorKey: 'collectionImport.errors.cardNumberRequired',
+        errorParams: { row },
       };
     }
 
@@ -169,7 +172,8 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
     if (normalizedCode.length > MAX_CARD_NUMBER_LENGTH) {
       return {
         ok: false,
-        error: `${rowLabel}: "cardNumber" supera el máximo de ${MAX_CARD_NUMBER_LENGTH} caracteres.`,
+        errorKey: 'collectionImport.errors.cardNumberTooLong',
+        errorParams: { row, max: MAX_CARD_NUMBER_LENGTH },
       };
     }
 
@@ -179,7 +183,8 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
       if (typeof entry.variantCode !== 'string') {
         return {
           ok: false,
-          error: `${rowLabel} (${normalizedCode}): "variantCode" debe ser texto si se incluye.`,
+          errorKey: 'collectionImport.errors.variantNotString',
+          errorParams: { row, code: normalizedCode },
         };
       }
       const trimmedVariant = entry.variantCode.trim().toUpperCase();
@@ -187,13 +192,15 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
         if (trimmedVariant.length > MAX_VARIANT_CODE_LENGTH) {
           return {
             ok: false,
-            error: `${rowLabel} (${normalizedCode}): "variantCode" supera el máximo de ${MAX_VARIANT_CODE_LENGTH} caracteres.`,
+            errorKey: 'collectionImport.errors.variantTooLong',
+            errorParams: { row, code: normalizedCode, max: MAX_VARIANT_CODE_LENGTH },
           };
         }
         if (!VARIANT_CODE_PATTERN.test(trimmedVariant)) {
           return {
             ok: false,
-            error: `${rowLabel} (${normalizedCode}): "variantCode" solo puede contener letras, números, guiones o guiones bajos.`,
+            errorKey: 'collectionImport.errors.variantInvalidChars',
+            errorParams: { row, code: normalizedCode },
           };
         }
         normalizedVariant = trimmedVariant;
@@ -210,7 +217,13 @@ export function parseAndValidateCollectionJson(rawText, catalogCards) {
     ) {
       return {
         ok: false,
-        error: `${rowLabel} (${displayTag}): "quantity" debe ser un entero entre ${MIN_COLLECTION_QTY} y ${MAX_COLLECTION_QTY}.`,
+        errorKey: 'collectionImport.errors.invalidQuantity',
+        errorParams: {
+          row,
+          tag: displayTag,
+          min: MIN_COLLECTION_QTY,
+          max: MAX_COLLECTION_QTY,
+        },
       };
     }
 

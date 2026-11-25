@@ -1,4 +1,5 @@
 import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
+import { useI18n } from '../i18n/useI18n';
 
 const DIGIMON_COLOR_BAR_STYLES = {
   Red: 'bg-red-500',
@@ -25,15 +26,16 @@ const TYPE_BAR_STYLES = {
 };
 
 function DeckStatsPanel({ stats }) {
+  const { t } = useI18n();
+
   if (stats.totalCount === 0) {
     return (
       <div className="rounded-xl bg-slate-900/70 border border-slate-700/70 p-6 text-center space-y-2">
         <p className="text-sm font-semibold text-slate-200">
-          Sin estadísticas todavía
+          {t('deckStats.emptyTitle')}
         </p>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Haz clic en cualquier carta del catálogo para añadirla al mazo y ver
-          en tiempo real la curva de niveles, colores, tipos y coste medio.
+          {t('deckStats.emptyBody')}
         </p>
       </div>
     );
@@ -44,6 +46,12 @@ function DeckStatsPanel({ stats }) {
       ? stats.economy.avgPlayCost.toFixed(1)
       : '—';
 
+  const getColorLabel = (item) => {
+    const key = `common.colors.${item.color}`;
+    const translated = t(key);
+    return translated === key ? item.label : translated;
+  };
+
   return (
     <div className="space-y-4">
       {/* KPIs compactos 2x2 */}
@@ -52,7 +60,7 @@ function DeckStatsPanel({ stats }) {
           <p className="text-[10px] uppercase tracking-wider text-slate-400">
             Main Deck
           </p>
-          <p className="text-base font-bold text-white">
+          <p className="font-display text-base font-bold text-white">
             {stats.mainCount}
             <span className="text-xs font-normal text-slate-400">
               /{MAX_MAIN_CARDS}
@@ -64,7 +72,7 @@ function DeckStatsPanel({ stats }) {
           <p className="text-[10px] uppercase tracking-wider text-slate-400">
             Digi-Eggs
           </p>
-          <p className="text-base font-bold text-cyan-300">
+          <p className="font-display text-base font-bold text-cyan-300">
             {stats.eggCount}
             <span className="text-xs font-normal text-slate-400">
               /{MAX_EGG_CARDS}
@@ -74,18 +82,18 @@ function DeckStatsPanel({ stats }) {
 
         <div className="rounded-lg bg-slate-900/80 border border-slate-700/70 px-3 py-2">
           <p className="text-[10px] uppercase tracking-wider text-slate-400">
-            Cartas únicas
+            {t('deckStats.uniqueCards')}
           </p>
-          <p className="text-base font-bold text-white">
+          <p className="font-display text-base font-bold text-white">
             {stats.uniqueCardsCount}
           </p>
         </div>
 
         <div className="rounded-lg bg-slate-900/80 border border-slate-700/70 px-3 py-2">
           <p className="text-[10px] uppercase tracking-wider text-slate-400">
-            Coste medio
+            {t('deckStats.avgCost')}
           </p>
-          <p className="text-base font-bold text-blue-300">
+          <p className="font-display text-base font-bold text-blue-300">
             {formattedAvgCost}
           </p>
         </div>
@@ -94,26 +102,25 @@ function DeckStatsPanel({ stats }) {
       {stats.mainCount === 0 ? (
         <div className="rounded-xl bg-slate-900/70 border border-slate-700/70 p-4 text-center space-y-1.5">
           <p className="text-xs font-semibold text-cyan-300">
-            Solo hay Digi-Eggs en este mazo
+            {t('deckStats.eggsOnlyTitle')}
           </p>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Añade cartas al Main Deck desde el catálogo para ver la curva de
-            niveles, distribución de colores, tipos y tramos de coste.
+            {t('deckStats.eggsOnlyBody')}
           </p>
         </div>
       ) : (
         <>
           {/* Curva de Niveles del Main Deck */}
           <section
-            aria-label="Curva de niveles del Main Deck"
+            aria-label={t('deckStats.curveAria')}
             className="rounded-xl bg-slate-900/75 border border-slate-700/70 p-3 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Curva del Main Deck
+                {t('deckStats.curveTitle')}
               </h3>
-              <span className="text-[11px] text-slate-400">
-                {stats.mainCount} cartas
+              <span className="font-display text-[11px] text-slate-400">
+                {t('deckStats.cardsCount', { count: stats.mainCount })}
               </span>
             </div>
 
@@ -125,17 +132,21 @@ function DeckStatsPanel({ stats }) {
                     : 0;
                 const barStyle =
                   CURVE_BAR_STYLES[col.category] ?? 'bg-blue-500';
+                const colLabel =
+                  col.key === 'other' ? t('deckStats.noLevel') : col.label;
+                const unit =
+                  col.count === 1
+                    ? t('common.cardSingular')
+                    : t('common.cardPlural');
 
                 return (
                   <div
                     key={col.key}
                     className="flex flex-col items-center gap-1 min-w-0"
-                    title={`${col.label}: ${col.count} ${
-                      col.count === 1 ? 'carta' : 'cartas'
-                    }`}
+                    title={`${colLabel}: ${col.count} ${unit}`}
                   >
                     <span
-                      className={`text-[11px] font-bold leading-none ${
+                      className={`font-display text-[11px] font-bold leading-none ${
                         col.count > 0 ? 'text-white' : 'text-slate-600'
                       }`}
                     >
@@ -158,7 +169,7 @@ function DeckStatsPanel({ stats }) {
                     </div>
 
                     <span className="text-[10px] font-medium text-slate-400 truncate max-w-full">
-                      {col.label}
+                      {colLabel}
                     </span>
                   </div>
                 );
@@ -168,58 +179,62 @@ function DeckStatsPanel({ stats }) {
 
           {/* Distribución de Colores (Main Deck) */}
           <section
-            aria-label="Distribución de colores del Main Deck"
+            aria-label={t('deckStats.colorsAria')}
             className="rounded-xl bg-slate-900/75 border border-slate-700/70 p-3 space-y-2.5"
           >
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Colores (Main Deck)
+              {t('deckStats.colorsTitle')}
             </h3>
 
             {/* Barra horizontal segmentada escalada por suma de ocurrencias de color */}
             <div className="h-3 w-full rounded-full bg-slate-800 overflow-hidden flex border border-slate-700/80">
-              {stats.colorDistribution.map((item) => (
-                <div
-                  key={item.color}
-                  title={`${item.label}: ${item.count} (${item.percent}%)`}
-                  className={`h-full transition-all duration-200 ${
-                    DIGIMON_COLOR_BAR_STYLES[item.color] ?? 'bg-slate-500'
-                  }`}
-                  style={{ width: `${item.barWidthPercent}%` }}
-                />
-              ))}
+              {stats.colorDistribution.map((item) => {
+                const label = getColorLabel(item);
+                return (
+                  <div
+                    key={item.color}
+                    title={`${label}: ${item.count} (${item.percent}%)`}
+                    className={`h-full transition-all duration-200 ${
+                      DIGIMON_COLOR_BAR_STYLES[item.color] ?? 'bg-slate-500'
+                    }`}
+                    style={{ width: `${item.barWidthPercent}%` }}
+                  />
+                );
+              })}
             </div>
 
             {/* Leyenda compacta */}
             <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-              {stats.colorDistribution.map((item) => (
-                <div
-                  key={item.color}
-                  className="flex items-center gap-1.5 text-xs text-slate-300"
-                >
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      DIGIMON_COLOR_BAR_STYLES[item.color] ?? 'bg-slate-500'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="font-medium text-slate-200">
-                    {item.label}
-                  </span>
-                  <span className="text-slate-400">
-                    {item.count} ({item.percent}%)
-                  </span>
-                </div>
-              ))}
+              {stats.colorDistribution.map((item) => {
+                const label = getColorLabel(item);
+                return (
+                  <div
+                    key={item.color}
+                    className="flex items-center gap-1.5 text-xs text-slate-300"
+                  >
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                        DIGIMON_COLOR_BAR_STYLES[item.color] ?? 'bg-slate-500'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-medium text-slate-200">{label}</span>
+                    <span className="font-display text-slate-400">
+                      {item.count} ({item.percent}%)
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
           {/* Distribución por Tipo (Main Deck) */}
           <section
-            aria-label="Distribución por tipo del Main Deck"
+            aria-label={t('deckStats.typesAria')}
             className="rounded-xl bg-slate-900/75 border border-slate-700/70 p-3 space-y-2"
           >
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Distribución por tipo
+              {t('deckStats.typesTitle')}
             </h3>
             <div className="space-y-2">
               {stats.typeDistribution.map((item) => (
@@ -228,7 +243,7 @@ function DeckStatsPanel({ stats }) {
                     <span className="text-slate-300 font-medium">
                       {item.label}
                     </span>
-                    <span className="text-slate-400">
+                    <span className="font-display text-slate-400">
                       <strong className="text-slate-100">{item.count}</strong> (
                       {item.percent}%)
                     </span>
@@ -248,15 +263,18 @@ function DeckStatsPanel({ stats }) {
 
           {/* Economía — Tramos de Play Cost */}
           <section
-            aria-label="Distribución por tramos de coste de juego"
+            aria-label={t('deckStats.economyAria')}
             className="rounded-xl bg-slate-900/75 border border-slate-700/70 p-3 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Tramos de Play Cost
+                {t('deckStats.economyTitle')}
               </h3>
               <span className="text-[11px] text-slate-400">
-                Media: <strong className="text-blue-300">{formattedAvgCost}</strong>
+                {t('deckStats.avgLabel')}{' '}
+                <strong className="font-display text-blue-300">
+                  {formattedAvgCost}
+                </strong>
               </span>
             </div>
 
@@ -265,9 +283,9 @@ function DeckStatsPanel({ stats }) {
                 <div key={bucket.key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-300 font-medium">
-                      Coste {bucket.label}
+                      {t('deckStats.costBracket', { label: bucket.label })}
                     </span>
-                    <span className="text-slate-400">
+                    <span className="font-display text-slate-400">
                       <strong className="text-slate-100">{bucket.count}</strong>{' '}
                       ({bucket.percent}%)
                     </span>

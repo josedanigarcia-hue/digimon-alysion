@@ -14,7 +14,7 @@ export const MAX_COPIES_PER_CARD = 4;
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
-function createEmptyDeck(name = 'Nuevo Mazo') {
+function createEmptyDeck(name = '') {
   return {
     id: null,
     name,
@@ -52,7 +52,7 @@ function deckDtoToActiveDeck(deckDto) {
 
   return {
     id: deckDto.id,
-    name: deckDto.name ?? 'Mazo sin nombre',
+    name: deckDto.name ?? '',
     isPublic: Boolean(deckDto.isPublic),
     shareCode: deckDto.shareCode ?? null,
     voteCount: deckDto.voteCount ?? 0,
@@ -134,7 +134,7 @@ export function useDeckBuilder(
       if (err.status === 401) {
         handleUnauthorized();
       } else {
-        setApiError(err.message || 'No se pudieron cargar los mazos guardados.');
+        setApiError(err.message || { key: 'deck.errors.loadDecks' });
       }
     } finally {
       setIsLoadingDecks(false);
@@ -162,7 +162,7 @@ export function useDeckBuilder(
           if (err.status === 401) {
             handleUnauthorized();
           } else {
-            setApiError(err.message || 'No se pudieron cargar los mazos guardados.');
+            setApiError(err.message || { key: 'deck.errors.loadDecks' });
           }
         }
       } finally {
@@ -191,8 +191,12 @@ export function useDeckBuilder(
     };
   }, [feedback]);
 
-  const showFeedback = useCallback((type, message) => {
-    setFeedback({ type, message });
+  const showFeedback = useCallback((type, descriptor) => {
+    if (typeof descriptor === 'string') {
+      setFeedback({ type, message: descriptor });
+    } else if (descriptor && typeof descriptor === 'object') {
+      setFeedback({ type, ...descriptor });
+    }
   }, []);
 
   const dismissFeedback = useCallback(() => {
@@ -314,7 +318,9 @@ export function useDeckBuilder(
 
   const getAddRestriction = useCallback(
     (card) => {
-      if (!card || card.id == null || !card.cardNumber) return 'Carta inválida.';
+      if (!card || card.id == null || !card.cardNumber) {
+        return { key: 'deck.restrictions.invalidCard' };
+      }
 
       const normNum = normalizeCardNumber(card.cardNumber);
       const totalForCardNumber = copiesByCardNumber.get(normNum) ?? 0;
@@ -322,16 +328,36 @@ export function useDeckBuilder(
 
       if (totalForCardNumber >= MAX_COPIES_PER_CARD) {
         return ownQty < totalForCardNumber
-          ? `Máximo ${MAX_COPIES_PER_CARD} copias combinadas de ${card.name} (${card.cardNumber}) entre todas sus variantes.`
-          : `Máximo ${MAX_COPIES_PER_CARD} copias de ${card.name} (${card.cardNumber}).`;
+          ? {
+              key: 'deck.restrictions.maxCopiesCombined',
+              params: {
+                max: MAX_COPIES_PER_CARD,
+                name: card.name,
+                cardNumber: card.cardNumber,
+              },
+            }
+          : {
+              key: 'deck.restrictions.maxCopies',
+              params: {
+                max: MAX_COPIES_PER_CARD,
+                name: card.name,
+                cardNumber: card.cardNumber,
+              },
+            };
       }
 
       if (card.cardType === 'Digi-Egg') {
         if (eggCount >= MAX_EGG_CARDS) {
-          return `El mazo de Digi-Eggs ya tiene el máximo de ${MAX_EGG_CARDS} cartas.`;
+          return {
+            key: 'deck.restrictions.maxEggs',
+            params: { max: MAX_EGG_CARDS },
+          };
         }
       } else if (mainCount >= MAX_MAIN_CARDS) {
-        return `El Main Deck ya alcanzó el máximo de ${MAX_MAIN_CARDS} cartas.`;
+        return {
+          key: 'deck.restrictions.maxMain',
+          params: { max: MAX_MAIN_CARDS },
+        };
       }
 
       return null;
@@ -407,15 +433,13 @@ export function useDeckBuilder(
       ...prev,
       entries: {},
     }));
-    showFeedback('info', 'Se han quitado todas las cartas del mazo actual.');
+    showFeedback('info', { key: 'deck.feedback.cleared' });
   }, [showFeedback]);
 
   const saveDeck = useCallback(
     async ({ saveAsNew = false } = {}) => {
       if (!isAuthenticated) {
-        onRequireAuth?.(
-          'Inicia sesión o crea una cuenta para guardar tu mazo en tu perfil. Tu borrador actual se conservará.'
-        );
+        onRequireAuth?.({ key: 'deck.requireAuthSave' });
         return false;
       }
 
@@ -456,17 +480,17 @@ export function useDeckBuilder(
         showFeedback(
           'success',
           isUpdating
-            ? `Mazo "${savedDto.name}" actualizado en MySQL.`
+            ? { key: 'deck.feedback.updated', params: { name: savedDto.name } }
             : saveAsNew
-              ? `Mazo "${savedDto.name}" guardado como mazo nuevo en MySQL.`
-              : `Mazo "${savedDto.name}" guardado en MySQL.`
+              ? { key: 'deck.feedback.savedAsNew', params: { name: savedDto.name } }
+              : { key: 'deck.feedback.saved', params: { name: savedDto.name } }
         );
         return true;
       } catch (err) {
         if (err.status === 401) {
           handleUnauthorized();
         } else {
-          setApiError(err.message || 'No se pudo guardar el mazo.');
+          setApiError(err.message || { key: 'deck.errors.saveDeck' });
         }
         return false;
       } finally {
@@ -514,15 +538,15 @@ export function useDeckBuilder(
         showFeedback(
           'success',
           updatedDto.isPublic
-            ? 'Mazo publicado en Comunidad. Ya puedes copiar su enlace compartible.'
-            : 'Mazo cambiado a privado. Su enlace público ha dejado de estar accesible.'
+            ? { key: 'deck.feedback.published' }
+            : { key: 'deck.feedback.madePrivate' }
         );
         return true;
       } catch (err) {
         if (err.status === 401) {
           handleUnauthorized();
         } else {
-          setApiError(err.message || 'No se pudo actualizar la visibilidad del mazo.');
+          setApiError(err.message || { key: 'deck.errors.updateVisibility' });
         }
         return false;
       } finally {
@@ -541,10 +565,10 @@ export function useDeckBuilder(
         ...prev.filter((deck) => deck.id !== clonedDto.id),
       ]);
       setApiError(null);
-      showFeedback(
-        'success',
-        `Mazo clonado como "${clonedDto.name}". Ya puedes editar tu copia privada.`
-      );
+      showFeedback('success', {
+        key: 'deck.feedback.cloned',
+        params: { name: clonedDto.name },
+      });
     },
     [showFeedback]
   );
@@ -552,7 +576,7 @@ export function useDeckBuilder(
   const createNewDeck = useCallback(() => {
     setActiveDeck(createEmptyDeck());
     setApiError(null);
-    showFeedback('info', 'Nuevo borrador listo para editar.');
+    showFeedback('info', { key: 'deck.feedback.newDraft' });
   }, [showFeedback]);
 
   const loadDeck = useCallback(
@@ -568,12 +592,15 @@ export function useDeckBuilder(
         setSavedDecks((prev) =>
           prev.map((deck) => (deck.id === deckDto.id ? deckDto : deck))
         );
-        showFeedback('info', `Mazo "${deckDto.name}" cargado desde MySQL.`);
+        showFeedback('info', {
+          key: 'deck.feedback.loaded',
+          params: { name: deckDto.name },
+        });
       } catch (err) {
         if (err.status === 401) {
           handleUnauthorized();
         } else {
-          setApiError(err.message || 'No se pudo cargar el mazo seleccionado.');
+          setApiError(err.message || { key: 'deck.errors.loadDeck' });
         }
       } finally {
         setLoadingDeckId(null);
@@ -599,14 +626,14 @@ export function useDeckBuilder(
         showFeedback(
           'info',
           target
-            ? `Mazo "${target.name}" eliminado de MySQL.`
-            : 'Mazo eliminado de MySQL.'
+            ? { key: 'deck.feedback.deletedNamed', params: { name: target.name } }
+            : { key: 'deck.feedback.deleted' }
         );
       } catch (err) {
         if (err.status === 401) {
           handleUnauthorized();
         } else {
-          setApiError(err.message || 'No se pudo eliminar el mazo.');
+          setApiError(err.message || { key: 'deck.errors.deleteDeck' });
         }
       } finally {
         setDeletingDeckId(null);

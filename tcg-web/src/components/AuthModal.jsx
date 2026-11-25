@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/useAuth';
+import { useI18n } from '../i18n/useI18n';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9]+$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,31 +13,31 @@ function validateRegisterForm({ username, email, password, confirmPassword }) {
   const trimmedEmail = email.trim();
 
   if (!trimmedUsername) {
-    errors.username = 'El nombre de usuario es obligatorio.';
+    errors.username = { key: 'auth.validation.usernameRequired' };
   } else if (trimmedUsername.length < 3 || trimmedUsername.length > 30) {
-    errors.username = 'Debe tener entre 3 y 30 caracteres.';
+    errors.username = { key: 'auth.validation.usernameLength' };
   } else if (!USERNAME_REGEX.test(trimmedUsername)) {
-    errors.username = 'Solo puede contener letras y números.';
+    errors.username = { key: 'auth.validation.usernamePattern' };
   }
 
   if (!trimmedEmail) {
-    errors.email = 'El correo electrónico es obligatorio.';
+    errors.email = { key: 'auth.validation.emailRequired' };
   } else if (trimmedEmail.length > 100 || !EMAIL_REGEX.test(trimmedEmail)) {
-    errors.email = 'Introduce un correo electrónico válido.';
+    errors.email = { key: 'auth.validation.emailInvalid' };
   }
 
   if (!password) {
-    errors.password = 'La contraseña es obligatoria.';
+    errors.password = { key: 'auth.validation.passwordRequired' };
   } else if (password.length < 8 || password.length > 72) {
-    errors.password = 'Debe tener entre 8 y 72 caracteres.';
+    errors.password = { key: 'auth.validation.passwordLength' };
   } else if (!PASSWORD_REGEX.test(password)) {
-    errors.password = 'Debe incluir al menos una mayúscula, una minúscula y un número.';
+    errors.password = { key: 'auth.validation.passwordPattern' };
   }
 
   if (!confirmPassword) {
-    errors.confirmPassword = 'Confirma tu contraseña.';
+    errors.confirmPassword = { key: 'auth.validation.confirmRequired' };
   } else if (password !== confirmPassword) {
-    errors.confirmPassword = 'Las contraseñas no coinciden.';
+    errors.confirmPassword = { key: 'auth.validation.confirmMismatch' };
   }
 
   return errors;
@@ -44,6 +45,7 @@ function validateRegisterForm({ username, email, password, confirmPassword }) {
 
 function AuthModal({ initialTab = 'login', notice = null, onClose }) {
   const { login, register } = useAuth();
+  const { t, resolveMessage } = useI18n();
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [identifier, setIdentifier] = useState('');
@@ -116,10 +118,10 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
 
     const nextFieldErrors = {};
     if (!trimmedIdentifier) {
-      nextFieldErrors.identifier = 'Introduce tu usuario o correo electrónico.';
+      nextFieldErrors.identifier = { key: 'auth.validation.identifierRequired' };
     }
     if (!currentPassword) {
-      nextFieldErrors.password = 'Introduce tu contraseña.';
+      nextFieldErrors.password = { key: 'auth.validation.loginPasswordRequired' };
     }
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
@@ -136,7 +138,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
       if (error.fieldErrors) {
         setFieldErrors(error.fieldErrors);
       }
-      setFormError(error.message || 'No se pudo iniciar sesión.');
+      setFormError(error.message || { key: 'auth.loginError' });
     } finally {
       setIsSubmitting(false);
     }
@@ -177,16 +179,14 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
       setEmail('');
       setIdentifier(trimmedUsername);
       setActiveTab('login');
-      setSuccessMessage(
-        'Cuenta creada correctamente. Ya puedes iniciar sesión con tus credenciales.'
-      );
+      setSuccessMessage({ key: 'auth.accountCreated' });
     } catch (error) {
       setRegisterPassword('');
       setConfirmPassword('');
       if (error.fieldErrors) {
         setFieldErrors(error.fieldErrors);
       }
-      setFormError(error.message || 'No se pudo completar el registro.');
+      setFormError(error.message || { key: 'auth.registerError' });
     } finally {
       setIsSubmitting(false);
     }
@@ -198,6 +198,10 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
         ? 'border-red-500 focus:border-red-400'
         : 'border-slate-700 focus:border-blue-500'
     }`;
+
+  const resolvedNotice = resolveMessage(notice);
+  const resolvedSuccess = resolveMessage(successMessage);
+  const resolvedFormError = resolveMessage(formError);
 
   return createPortal(
     <div
@@ -214,14 +218,19 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
       <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
         {/* Cabecera del modal */}
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800">
-          <h2 id="auth-modal-title" className="text-lg font-bold text-white">
-            {activeTab === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+          <h2
+            id="auth-modal-title"
+            className="font-display text-lg font-bold text-white"
+          >
+            {activeTab === 'login'
+              ? t('auth.loginTitle')
+              : t('auth.registerTitle')}
           </h2>
           <button
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            aria-label="Cerrar ventana de autenticación"
+            aria-label={t('auth.closeAria')}
             className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
           >
             ✕
@@ -240,7 +249,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Iniciar sesión
+              {t('auth.loginTitle')}
             </button>
             <button
               type="button"
@@ -251,39 +260,39 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Crear cuenta
+              {t('auth.registerTitle')}
             </button>
           </div>
         </div>
 
         <div className="p-5 space-y-4">
           {/* Aviso contextual (ej. sesión expirada o guardar sin login) */}
-          {notice && !successMessage && (
+          {resolvedNotice && !resolvedSuccess && (
             <div
               role="status"
               className="px-3.5 py-2.5 rounded-lg bg-amber-950/60 border border-amber-700/60 text-amber-200 text-xs leading-relaxed"
             >
-              {notice}
+              {resolvedNotice}
             </div>
           )}
 
           {/* Confirmación tras registro exitoso */}
-          {successMessage && (
+          {resolvedSuccess && (
             <div
               role="status"
               className="px-3.5 py-2.5 rounded-lg bg-emerald-950/60 border border-emerald-600/60 text-emerald-200 text-xs leading-relaxed"
             >
-              {successMessage}
+              {resolvedSuccess}
             </div>
           )}
 
           {/* Error general del servidor (401, 409, 429, red) */}
-          {formError && (
+          {resolvedFormError && (
             <div
               role="alert"
               className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs leading-relaxed"
             >
-              {formError}
+              {resolvedFormError}
             </div>
           )}
 
@@ -294,7 +303,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="login-identifier"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Usuario o correo electrónico
+                  {t('auth.identifierLabel')}
                 </label>
                 <input
                   id="login-identifier"
@@ -302,13 +311,13 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   autoComplete="username"
                   value={identifier}
                   onChange={(event) => setIdentifier(event.target.value)}
-                  placeholder="Tu usuario o email"
+                  placeholder={t('auth.identifierPlaceholder')}
                   disabled={isSubmitting}
                   className={inputClassName(Boolean(fieldErrors.identifier))}
                 />
                 {fieldErrors.identifier && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.identifier}
+                    {resolveMessage(fieldErrors.identifier)}
                   </p>
                 )}
               </div>
@@ -318,7 +327,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="login-password"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Contraseña
+                  {t('auth.passwordLabel')}
                 </label>
                 <input
                   id="login-password"
@@ -332,7 +341,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                 />
                 {fieldErrors.password && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.password}
+                    {resolveMessage(fieldErrors.password)}
                   </p>
                 )}
               </div>
@@ -342,7 +351,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                 disabled={isSubmitting}
                 className="w-full py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
               >
-                {isSubmitting ? 'Iniciando sesión...' : 'Iniciar sesión'}
+                {isSubmitting ? t('auth.loggingIn') : t('auth.loginTitle')}
               </button>
             </form>
           ) : (
@@ -356,7 +365,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="register-username"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Nombre de usuario
+                  {t('auth.usernameLabel')}
                 </label>
                 <input
                   id="register-username"
@@ -364,13 +373,13 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   autoComplete="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder="Ej. Taichi01 (3-30 alfanuméricos)"
+                  placeholder={t('auth.usernamePlaceholder')}
                   disabled={isSubmitting}
                   className={inputClassName(Boolean(fieldErrors.username))}
                 />
                 {fieldErrors.username && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.username}
+                    {resolveMessage(fieldErrors.username)}
                   </p>
                 )}
               </div>
@@ -380,7 +389,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="register-email"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Correo electrónico
+                  {t('auth.emailLabel')}
                 </label>
                 <input
                   id="register-email"
@@ -388,13 +397,13 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="tamer@alysion.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   disabled={isSubmitting}
                   className={inputClassName(Boolean(fieldErrors.email))}
                 />
                 {fieldErrors.email && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.email}
+                    {resolveMessage(fieldErrors.email)}
                   </p>
                 )}
               </div>
@@ -404,7 +413,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="register-password"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Contraseña
+                  {t('auth.passwordLabel')}
                 </label>
                 <input
                   id="register-password"
@@ -412,13 +421,13 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   autoComplete="new-password"
                   value={registerPassword}
                   onChange={(event) => setRegisterPassword(event.target.value)}
-                  placeholder="Mín. 8 caracteres (A-Z, a-z y número)"
+                  placeholder={t('auth.passwordPlaceholder')}
                   disabled={isSubmitting}
                   className={inputClassName(Boolean(fieldErrors.password))}
                 />
                 {fieldErrors.password && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.password}
+                    {resolveMessage(fieldErrors.password)}
                   </p>
                 )}
               </div>
@@ -428,7 +437,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   htmlFor="register-confirm-password"
                   className="block text-xs font-medium text-slate-300 mb-1.5"
                 >
-                  Confirmar contraseña
+                  {t('auth.confirmPasswordLabel')}
                 </label>
                 <input
                   id="register-confirm-password"
@@ -436,7 +445,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Repite tu contraseña"
+                  placeholder={t('auth.confirmPasswordPlaceholder')}
                   disabled={isSubmitting}
                   className={inputClassName(
                     Boolean(fieldErrors.confirmPassword)
@@ -444,7 +453,7 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                 />
                 {fieldErrors.confirmPassword && (
                   <p className="mt-1 text-xs text-red-400">
-                    {fieldErrors.confirmPassword}
+                    {resolveMessage(fieldErrors.confirmPassword)}
                   </p>
                 )}
               </div>
@@ -454,7 +463,9 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
                 disabled={isSubmitting}
                 className="w-full py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
               >
-                {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
+                {isSubmitting
+                  ? t('auth.creatingAccount')
+                  : t('auth.registerTitle')}
               </button>
             </form>
           )}

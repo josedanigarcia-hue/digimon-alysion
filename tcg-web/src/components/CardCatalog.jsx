@@ -2,6 +2,15 @@ import { MAX_COPIES_PER_CARD } from '../hooks/useDeckBuilder';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
 import { isUnknownRarity } from '../utils/setOrder';
+import { isBoxTopperVariant } from '../utils/cardVariants';
+import { useI18n } from '../i18n/useI18n';
+
+function getFoilClass(card) {
+  if (!card?.isAltArt) return '';
+  return isBoxTopperVariant(card)
+    ? 'alt-art-foil alt-art-foil--box-topper'
+    : 'alt-art-foil';
+}
 
 function CardCatalog({
   cards,
@@ -14,6 +23,7 @@ function CardCatalog({
   getAddRestriction,
   canAddCard,
 }) {
+  const { t, resolveMessage } = useI18n();
   const isBuilder = mode === 'builder';
 
   return (
@@ -26,6 +36,7 @@ function CardCatalog({
     >
       {cards.map((card) => {
         const safeImageUrl = getSafeImageUrl(card.imageUrl);
+        const foilClass = getFoilClass(card);
 
         if (!isBuilder) {
           return (
@@ -33,9 +44,9 @@ function CardCatalog({
               key={card.id}
               type="button"
               onClick={() => onInspectCard(card)}
-              className="text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
+              className="group text-left bg-slate-800 rounded-lg overflow-hidden shadow-md hover:scale-105 hover:ring-2 hover:ring-blue-500/70 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 cursor-pointer"
             >
-              <div className="relative overflow-hidden">
+              <div className={`relative overflow-hidden ${foilClass}`}>
                 {safeImageUrl ? (
                   <img
                     src={safeImageUrl}
@@ -45,7 +56,7 @@ function CardCatalog({
                   />
                 ) : (
                   <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-                    Sin imagen
+                    {t('common.noImage')}
                   </div>
                 )}
                 <VariantBadge
@@ -56,7 +67,7 @@ function CardCatalog({
               </div>
               <div className="p-2 text-center">
                 <p className="text-sm font-semibold truncate">{card.name}</p>
-                <p className="text-xs text-slate-400 truncate">
+                <p className="text-xs text-slate-400 truncate font-display">
                   {card.cardNumber} · {card.color}
                   {!isUnknownRarity(card.rarity)
                     ? ` · ${card.rarity.toUpperCase()}`
@@ -72,6 +83,7 @@ function CardCatalog({
           ? getCardNumberQuantity(card.cardNumber)
           : quantity;
         const restriction = getAddRestriction ? getAddRestriction(card) : null;
+        const restrictionText = restriction ? resolveMessage(restriction) : null;
         const canAdd = canAddCard(card);
         const isAtMaxCopies = combinedCopies >= MAX_COPIES_PER_CARD;
 
@@ -92,8 +104,8 @@ function CardCatalog({
             <button
               type="button"
               onClick={() => onInspectCard(card)}
-              title="Ver detalle (también con clic derecho)"
-              aria-label={`Ver detalle de ${card.name}`}
+              title={t('catalog.inspectTitle')}
+              aria-label={t('catalog.inspectAria', { name: card.name })}
               className="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-600/80 flex items-center justify-center shadow transition-colors cursor-pointer"
             >
               <svg
@@ -116,10 +128,19 @@ function CardCatalog({
               <span
                 title={
                   combinedCopies > quantity
-                    ? `${quantity} de esta variante · ${combinedCopies}/${MAX_COPIES_PER_CARD} combinadas de ${card.cardNumber}`
-                    : `${quantity}/${MAX_COPIES_PER_CARD} copias de ${card.cardNumber}`
+                    ? t('catalog.copiesCombinedTitle', {
+                        own: quantity,
+                        combined: combinedCopies,
+                        max: MAX_COPIES_PER_CARD,
+                        cardNumber: card.cardNumber,
+                      })
+                    : t('catalog.copiesSingleTitle', {
+                        own: quantity,
+                        max: MAX_COPIES_PER_CARD,
+                        cardNumber: card.cardNumber,
+                      })
                 }
-                className={`absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-xs font-bold shadow-md border ${
+                className={`absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-xs font-bold font-display shadow-md border ${
                   isAtMaxCopies
                     ? 'bg-emerald-600 text-white border-emerald-400'
                     : 'bg-blue-600 text-white border-blue-400'
@@ -133,10 +154,12 @@ function CardCatalog({
             <button
               type="button"
               onClick={() => onAddCard(card)}
-              title={restriction ?? `Añadir 1 copia de ${card.name} al mazo`}
+              title={
+                restrictionText ?? t('catalog.addCopyTitle', { name: card.name })
+              }
               className="text-left focus:outline-none group cursor-pointer"
             >
-              <div className="relative overflow-hidden">
+              <div className={`relative overflow-hidden ${foilClass}`}>
                 {safeImageUrl ? (
                   <img
                     src={safeImageUrl}
@@ -148,7 +171,7 @@ function CardCatalog({
                   />
                 ) : (
                   <div className="w-full aspect-[5/7] bg-slate-900 flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-                    Sin imagen
+                    {t('common.noImage')}
                   </div>
                 )}
                 <VariantBadge
@@ -161,7 +184,7 @@ function CardCatalog({
                 <p className="text-sm font-semibold truncate text-white">
                   {card.name}
                 </p>
-                <p className="text-xs text-slate-400 truncate">
+                <p className="text-xs text-slate-400 truncate font-display">
                   {card.cardNumber} · {card.color}
                 </p>
               </div>
@@ -173,7 +196,7 @@ function CardCatalog({
                 type="button"
                 onClick={() => onRemoveCard(card.id)}
                 disabled={quantity === 0}
-                aria-label={`Quitar 1 copia de ${card.name}`}
+                aria-label={t('catalog.removeCopyAria', { name: card.name })}
                 className="flex-1 py-1 rounded bg-slate-700/80 hover:bg-red-600/80 text-slate-200 hover:text-white text-xs font-bold disabled:opacity-30 disabled:hover:bg-slate-700/80 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 −
@@ -182,8 +205,10 @@ function CardCatalog({
                 type="button"
                 onClick={() => onAddCard(card)}
                 disabled={!canAdd}
-                title={restriction ?? `Añadir 1 copia de ${card.name} al mazo`}
-                aria-label={`Añadir 1 copia de ${card.name}`}
+                title={
+                  restrictionText ?? t('catalog.addCopyTitle', { name: card.name })
+                }
+                aria-label={t('catalog.addCopyAria', { name: card.name })}
                 className="flex-1 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold disabled:opacity-35 disabled:hover:bg-blue-600 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 +
