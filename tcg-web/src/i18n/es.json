@@ -26,7 +26,7 @@
     }
   },
   "nav": {
-    "brand": "Digimon Alysion DB",
+    "brand": "AlysionDB",
     "subtitleGallery": "Galería de cartas y filtros combinables",
     "subtitleBuilder": "Constructor de mazos · Clic izquierdo añade, lupa o clic derecho muestra detalle",
     "subtitleCollection": "Gestor de colección (Binder) · Control de copias y progreso por set",
@@ -64,6 +64,9 @@
     "allRarities": "Todas las rarezas",
     "set": "Set / Expansión",
     "allSets": "Todos los sets",
+    "setGroupLabel": "{category} ({sets} {setUnit} · {cards} {cardUnit})",
+    "setSingular": "set",
+    "setPlural": "sets",
     "showingPrefix": "Mostrando",
     "showingOf": "de",
     "showingCards": "cartas",
@@ -286,6 +289,7 @@
     "playsetsFiltered": "Playsets 4+ (filtro)",
     "playsetsSub": "Cartas con 4 o más copias listas para mazo",
     "expansionsTitle": "Expansiones ({count})",
+    "categorySummary": "{sets} {setUnit} · {owned}/{total} {cardUnit}",
     "activeSetBadge": "Filtro activo: {code} ({owned}/{total} · {percent}%)",
     "expansionsHint": "Despliega para ver el detalle o filtrar por expansión",
     "hideSets": "Ocultar progreso por expansión ▲",
@@ -431,6 +435,7 @@
     "accountCreated": "Cuenta creada correctamente. Ya puedes iniciar sesión con tus credenciales.",
     "loginError": "No se pudo iniciar sesión.",
     "registerError": "No se pudo completar el registro.",
+    "fanDisclaimer": "AlysionDB es un proyecto independiente hecho por fans, sin afiliación oficial con Bandai. El servidor se mantiene online gracias al apoyo de la comunidad.",
     "validation": {
       "usernameRequired": "El nombre de usuario es obligatorio.",
       "usernameLength": "Debe tener entre 3 y 30 caracteres.",
@@ -446,8 +451,15 @@
       "loginPasswordRequired": "Introduce tu contraseña."
     }
   },
+  "sets": {
+    "categories": {
+      "boosters": "Booster Packs",
+      "starters": "Starter Decks",
+      "promos": "Promos & Otros"
+    }
+  },
   "footer": {
-    "disclaimer": "Digimon Alysion DB es un proyecto fan no oficial para Digimon TCG. Todas las marcas, nombres de cartas e ilustraciones de Digimon pertenecen a Bandai Co., Ltd. y Toei Animation.",
+    "disclaimer": "AlysionDB es un proyecto independiente hecho por fans para Digimon TCG. Todas las marcas, nombres de cartas e ilustraciones de Digimon pertenecen a Bandai Co., Ltd. y Toei Animation.",
     "supportKofi": "Apoyar en Ko-fi"
   }
 }

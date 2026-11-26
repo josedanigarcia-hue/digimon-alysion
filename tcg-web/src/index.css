@@ -3,11 +3,39 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --color-dv-bg: #0B0F17;
+  --color-dv-surface: #111827;
+  --color-dv-elevated: #161F30;
+  --color-dv-border: #233047;
+  --color-dv-border-strong: #324463;
+  --color-dv-cyan: #00D1FF;
+  --color-dv-amber: #FF8A00;
+}
+
+:root {
+  --dv-bg: #0B0F17;
+  --dv-surface: #111827;
+  --dv-elevated: #161F30;
+  --dv-border: #233047;
+  --dv-border-strong: #324463;
+  --dv-cyan: #00D1FF;
+  --dv-amber: #FF8A00;
+  color-scheme: dark;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
+    background-color: var(--dv-bg);
+    color: #F1F5F9;
+    background-image:
+      radial-gradient(circle at 50% -10%, rgba(0, 209, 255, 0.075), transparent 52%),
+      linear-gradient(to right, rgba(0, 209, 255, 0.032) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 209, 255, 0.032) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px;
+    background-attachment: fixed;
   }
 
   h1,
@@ -19,6 +47,45 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superficie base estilo Terminal Digivice Clásico */
+.digivice-panel {
+  position: relative;
+  background-color: var(--dv-surface);
+  border: 1px solid var(--dv-border);
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Acentos tácticos geométricos en esquinas superiores (nunca bloquean clics) */
+.digivice-hud::before,
+.digivice-hud::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.digivice-hud::before {
+  left: -1px;
+  border-top: 2px solid rgba(0, 209, 255, 0.65);
+  border-left: 2px solid rgba(0, 209, 255, 0.65);
+  border-top-left-radius: inherit;
+}
+
+.digivice-hud::after {
+  right: -1px;
+  border-top: 2px solid rgba(255, 138, 0, 0.65);
+  border-right: 2px solid rgba(255, 138, 0, 0.65);
+  border-top-right-radius: inherit;
 }
 
 /* Efecto foil / holográfico sutil para Alternate Arts y Box Toppers */

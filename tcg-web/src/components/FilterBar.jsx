@@ -1,4 +1,5 @@
-import { formatRarityLabel } from '../utils/setOrder';
+import { useMemo } from 'react';
+import { formatRarityLabel, groupSetsByCategory } from '../utils/setOrder';
 import { useI18n } from '../i18n/useI18n';
 
 export const NO_LEVEL_VALUE = 'NONE';
@@ -15,13 +16,18 @@ function FilterBar({
 }) {
   const { t } = useI18n();
 
+  const groupedSets = useMemo(
+    () => groupSetsByCategory(options.sets),
+    [options.sets]
+  );
+
   const selectClassName =
-    'w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors';
+  'w-full px-3 py-2 rounded-lg bg-[#0B0F17] border border-[#233047] text-sm text-slate-100 focus:outline-none focus:border-[#00D1FF] transition-colors';
 
   return (
     <section
       aria-label={t('filters.ariaLabel')}
-      className="max-w-7xl mx-auto mb-6 bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 shadow-lg"
+      className="digivice-panel digivice-hud max-w-7xl mx-auto mb-6 rounded-xl p-4"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         {/* Buscador por texto */}
@@ -35,7 +41,7 @@ function FilterBar({
             placeholder={t('filters.searchPlaceholder')}
             value={filters.search}
             onChange={(e) => onFilterChange('search', e.target.value)}
-            className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-[#0B0F17] border border-[#233047] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#00D1FF] transition-colors"
           />
         </div>
 
@@ -43,7 +49,7 @@ function FilterBar({
         <div>
           <label
             htmlFor="filter-color"
-            className="block text-xs font-medium text-slate-400 mb-1"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
           >
             {t('filters.color')}
           </label>
@@ -68,7 +74,7 @@ function FilterBar({
         <div>
           <label
             htmlFor="filter-type"
-            className="block text-xs font-medium text-slate-400 mb-1"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
           >
             {t('filters.type')}
           </label>
@@ -91,7 +97,7 @@ function FilterBar({
         <div>
           <label
             htmlFor="filter-level"
-            className="block text-xs font-medium text-slate-400 mb-1"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
           >
             {t('filters.level')}
           </label>
@@ -117,7 +123,7 @@ function FilterBar({
         <div>
           <label
             htmlFor="filter-rarity"
-            className="block text-xs font-medium text-slate-400 mb-1"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
           >
             {t('filters.rarity')}
           </label>
@@ -136,11 +142,11 @@ function FilterBar({
           </select>
         </div>
 
-        {/* Selector de Set */}
+        {/* Selector de Set agrupado por categoría */}
         <div className="sm:col-span-2 lg:col-span-2">
           <label
             htmlFor="filter-set"
-            className="block text-xs font-medium text-slate-400 mb-1"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
           >
             {t('filters.set')}
           </label>
@@ -151,60 +157,84 @@ function FilterBar({
             className={selectClassName}
           >
             <option value="">{t('filters.allSets')}</option>
-            {options.sets.map((set) => (
-              <option key={set.setCode} value={set.setCode}>
-                {set.setName ? `${set.setCode} — ${set.setName}` : set.setCode}
-              </option>
-            ))}
+            {groupedSets.map((group) => {
+              const setUnit =
+                group.items.length === 1
+                  ? t('filters.setSingular')
+                  : t('filters.setPlural');
+              const cardUnit =
+                group.totalCards === 1
+                  ? t('common.cardSingular')
+                  : t('common.cardPlural');
+              const groupLabel = t('filters.setGroupLabel', {
+                category: t(group.labelKey),
+                sets: group.items.length,
+                setUnit,
+                cards: group.totalCards,
+                cardUnit,
+              });
+
+              return (
+                <optgroup key={group.id} label={groupLabel}>
+                  {group.items.map((set) => (
+                    <option key={set.setCode} value={set.setCode}>
+                      {set.setName
+                        ? `${set.setCode} — ${set.setName}`
+                        : set.setCode}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
         </div>
       </div>
 
       {/* Contador de resultados, toggle Alternate Arts y botón de limpiar */}
-      <div className="mt-4 pt-3 border-t border-slate-700/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <p className="text-sm text-slate-300">
-          {t('filters.showingPrefix')}{' '}
-          <span className="font-semibold font-display text-blue-400">
-            {filteredCount}
-          </span>{' '}
-          {t('filters.showingOf')}{' '}
-          <span className="font-semibold font-display text-white">
-            {totalCount}
-          </span>{' '}
-          {t('filters.showingCards')}
-        </p>
+        <div className="mt-4 pt-3 border-t border-[#233047] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <p className="text-sm text-slate-300">
+            {t('filters.showingPrefix')}{' '}
+              <span className="font-mono-code font-bold text-[#00D1FF]">
+                {filteredCount}
+              </span>{' '}
+              {t('filters.showingOf')}{' '}
+                <span className="font-mono-code font-semibold text-white">
+                  {totalCount}
+                </span>{' '}
+                {t('filters.showingCards')}
+              </p>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {showAltArtToggle && (
-            <label
-              htmlFor="filter-include-alt-arts"
-              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 hover:border-amber-500/60 text-xs font-medium text-slate-200 select-none transition-colors cursor-pointer"
-            >
-              <input
-                id="filter-include-alt-arts"
-                type="checkbox"
-                checked={Boolean(filters.includeAltArts)}
-                onChange={(e) =>
-                  onFilterChange('includeAltArts', e.target.checked)
-                }
-                className="w-4 h-4 accent-amber-400 rounded cursor-pointer"
-              />
-              <span>{t('filters.includeAltArts')}</span>
-            </label>
-          )}
+              <div className="flex flex-wrap items-center gap-3">
+                {showAltArtToggle && (
+                  <label
+                    htmlFor="filter-include-alt-arts"
+                    className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#0B0F17] border border-[#233047] hover:border-[#FF8A00]/60 text-xs font-medium text-slate-200 select-none transition-colors cursor-pointer"
+                  >
+                    <input
+                      id="filter-include-alt-arts"
+                      type="checkbox"
+                      checked={Boolean(filters.includeAltArts)}
+                      onChange={(e) =>
+                        onFilterChange('includeAltArts', e.target.checked)
+                      }
+                      className="w-4 h-4 accent-[#FF8A00] rounded cursor-pointer"
+                    />
+                    <span>{t('filters.includeAltArts')}</span>
+                  </label>
+                )}
 
-          <button
-            type="button"
-            onClick={onClearFilters}
-            disabled={!hasActiveFilters}
-            className="px-3.5 py-1.5 rounded-lg text-sm font-medium border border-slate-600 bg-slate-700/70 text-slate-200 hover:bg-slate-600 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            {t('filters.clearFilters')}
-          </button>
-        </div>
-      </div>
-    </section>
-  );
+                <button
+                  type="button"
+                  onClick={onClearFilters}
+                  disabled={!hasActiveFilters}
+                  className="px-3.5 py-1.5 rounded-lg text-sm font-medium border border-[#233047] bg-[#161F30] text-slate-200 hover:border-[#00D1FF]/60 hover:text-[#00D1FF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  {t('filters.clearFilters')}
+                </button>
+              </div>
+            </div>
+          </section>
+          );
 }
 
-export default FilterBar;
+          export default FilterBar;

@@ -26,7 +26,7 @@
     }
   },
   "nav": {
-    "brand": "Digimon Alysion DB",
+    "brand": "AlysionDB",
     "subtitleGallery": "Card gallery with combinable filters",
     "subtitleBuilder": "Deck Builder · Left-click adds, magnifier or right-click opens details",
     "subtitleCollection": "Collection Binder · Copy tracking and set completion progress",
@@ -64,6 +64,9 @@
     "allRarities": "All rarities",
     "set": "Set / Expansion",
     "allSets": "All sets",
+    "setGroupLabel": "{category} ({sets} {setUnit} · {cards} {cardUnit})",
+    "setSingular": "set",
+    "setPlural": "sets",
     "showingPrefix": "Showing",
     "showingOf": "of",
     "showingCards": "cards",
@@ -286,6 +289,7 @@
     "playsetsFiltered": "Playsets 4+ (filtered)",
     "playsetsSub": "Cards with 4 or more copies ready for decks",
     "expansionsTitle": "Expansions ({count})",
+    "categorySummary": "{sets} {setUnit} · {owned}/{total} {cardUnit}",
     "activeSetBadge": "Active filter: {code} ({owned}/{total} · {percent}%)",
     "expansionsHint": "Expand to inspect progress or filter by expansion",
     "hideSets": "Hide expansion progress ▲",
@@ -431,6 +435,7 @@
     "accountCreated": "Account created successfully. You can now log in with your credentials.",
     "loginError": "Could not log in.",
     "registerError": "Could not complete registration.",
+    "fanDisclaimer": "AlysionDB is an independent fan-made project, not officially affiliated with Bandai. Server costs are supported by the community.",
     "validation": {
       "usernameRequired": "Username is required.",
       "usernameLength": "Must be between 3 and 30 characters.",
@@ -446,8 +451,15 @@
       "loginPasswordRequired": "Enter your password."
     }
   },
+  "sets": {
+    "categories": {
+      "boosters": "Booster Packs",
+      "starters": "Starter Decks",
+      "promos": "Promos & Special"
+    }
+  },
   "footer": {
-    "disclaimer": "Digimon Alysion DB is an unofficial fan-made project for Digimon TCG. All Digimon trademarks, card names and artwork belong to Bandai Co., Ltd. and Toei Animation.",
+    "disclaimer": "AlysionDB is an independent fan-made project for Digimon TCG. All Digimon trademarks, card names and artwork belong to Bandai Co., Ltd. and Toei Animation.",
     "supportKofi": "Support on Ko-fi"
   }
 }

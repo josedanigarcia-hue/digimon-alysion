@@ -7,6 +7,7 @@ import CollectionView from './components/CollectionView';
 import CommunityView from './components/CommunityView';
 import PublicDeckDetailView from './components/PublicDeckDetailView';
 import AuthModal from './components/AuthModal';
+import BrandLogo from './components/BrandLogo';
 import Footer from './components/Footer';
 import { useDeckBuilder } from './hooks/useDeckBuilder';
 import { useCollection, computeCollectionStats } from './hooks/useCollection';
@@ -225,11 +226,17 @@ function App() {
         }
       }
 
-      if (card.setCode && !setsMap.has(card.setCode)) {
-        setsMap.set(card.setCode, {
-          setCode: card.setCode,
-          setName: card.setName ?? '',
-        });
+      if (card.setCode) {
+        const existingSet = setsMap.get(card.setCode);
+        if (existingSet) {
+          existingSet.cardCount += 1;
+        } else {
+          setsMap.set(card.setCode, {
+            setCode: card.setCode,
+            setName: card.setName ?? '',
+            cardCount: 1,
+          });
+        }
       }
     }
 
@@ -413,35 +420,24 @@ function App() {
   const resolvedError = resolveMessage(error);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-900 text-white p-4 sm:p-6">
-      <header className="w-full max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className="text-center sm:text-left">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-blue-400">
-            {t('nav.brand')}
-          </h1>
-          <p className="text-sm text-slate-400">
-            {viewMode === 'gallery'
-              ? t('nav.subtitleGallery')
-              : viewMode === 'builder'
-                ? t('nav.subtitleBuilder')
-                : viewMode === 'collection'
-                  ? t('nav.subtitleCollection')
-                  : t('nav.subtitleCommunity')}
-          </p>
+    <div className="min-h-screen flex flex-col text-slate-100 p-4 sm:p-6">
+      <header className="w-full max-w-7xl mx-auto mb-6 pb-4 border-b border-[#233047] flex flex-col lg:flex-row justify-between items-center gap-4">
+        <div className="flex items-center justify-center lg:justify-start">
+          <BrandLogo />
         </div>
 
-        {/* Navegación, idioma y sesión de usuario */}
-        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3">
+        {/* Navegación tipo terminal, idioma EN | ES y controles de cuenta */}
+        <div className="w-full lg:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-2.5 sm:gap-3">
           <nav
             aria-label={t('nav.viewModeAria')}
-            className="inline-flex flex-wrap justify-center rounded-xl bg-slate-800 border border-slate-700 p-1 shadow-md"
+            className="inline-flex flex-wrap justify-center rounded-xl bg-[#111827] border border-[#233047] p-1 shadow-md"
           >
             <button
               type="button"
               onClick={() => handleSelectViewMode('gallery')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+              className={`relative px-3.5 py-2 rounded-lg font-display text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'gallery'
+                ? 'bg-[#161F30] text-[#00D1FF] shadow-inner after:content-[""] after:absolute after:left-2.5 after:right-2.5 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#00D1FF]'
+                : 'text-slate-300 hover:text-white hover:bg-[#161F30]/60'
                 }`}
             >
               {t('nav.gallery')}
@@ -449,17 +445,17 @@ function App() {
             <button
               type="button"
               onClick={() => handleSelectViewMode('builder')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'builder'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+              className={`relative px-3.5 py-2 rounded-lg font-display text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'builder'
+                ? 'bg-[#161F30] text-[#00D1FF] shadow-inner after:content-[""] after:absolute after:left-2.5 after:right-2.5 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#00D1FF]'
+                : 'text-slate-300 hover:text-white hover:bg-[#161F30]/60'
                 }`}
             >
               <span>{t('nav.deckBuilder')}</span>
               {totalDeckCards > 0 && (
                 <span
-                  className={`font-display px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'builder'
-                      ? 'bg-blue-800 text-blue-100'
-                      : 'bg-slate-700 text-blue-300'
+                  className={`font-mono-code px-1.5 py-0.5 rounded text-[11px] font-bold border ${viewMode === 'builder'
+                    ? 'bg-[#00D1FF]/15 text-[#00D1FF] border-[#00D1FF]/40'
+                    : 'bg-[#0B0F17] text-[#00D1FF] border-[#233047]'
                     }`}
                 >
                   {deckBuilder.mainCount}/50
@@ -469,17 +465,17 @@ function App() {
             <button
               type="button"
               onClick={() => handleSelectViewMode('collection')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'collection'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+              className={`relative px-3.5 py-2 rounded-lg font-display text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${viewMode === 'collection'
+                ? 'bg-[#161F30] text-[#00D1FF] shadow-inner after:content-[""] after:absolute after:left-2.5 after:right-2.5 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#00D1FF]'
+                : 'text-slate-300 hover:text-white hover:bg-[#161F30]/60'
                 }`}
             >
               <span>{t('nav.myCollection')}</span>
               {isAuthenticated && binderHeaderStats.ownedUniqueCount > 0 && (
                 <span
-                  className={`font-display px-1.5 py-0.5 rounded-full text-xs font-bold ${viewMode === 'collection'
-                      ? 'bg-blue-800 text-blue-100'
-                      : 'bg-slate-700 text-emerald-300'
+                  className={`font-mono-code px-1.5 py-0.5 rounded text-[11px] font-bold border ${viewMode === 'collection'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+                    : 'bg-[#0B0F17] text-emerald-300 border-[#233047]'
                     }`}
                 >
                   {binderHeaderStats.ownedUniqueCount}/{binderHeaderStats.totalCardsCount}
@@ -489,9 +485,9 @@ function App() {
             <button
               type="button"
               onClick={() => handleSelectViewMode('community')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'community'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+              className={`relative px-3.5 py-2 rounded-lg font-display text-sm font-semibold transition-colors cursor-pointer ${viewMode === 'community'
+                ? 'bg-[#161F30] text-[#00D1FF] shadow-inner after:content-[""] after:absolute after:left-2.5 after:right-2.5 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#00D1FF]'
+                : 'text-slate-300 hover:text-white hover:bg-[#161F30]/60'
                 }`}
             >
               {t('nav.community')}
@@ -502,265 +498,268 @@ function App() {
           <div
             role="group"
             aria-label={t('nav.languageAria')}
-            className="inline-flex rounded-lg bg-slate-800 border border-slate-700 p-0.5 shadow-sm"
+            className="inline-flex rounded-lg bg-[#111827] border border-[#233047] p-0.5"
           >
             <button
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`font-display px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${
-                lang === 'en'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('es')}
-              aria-pressed={lang === 'es'}
-              className={`font-display px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${
-                lang === 'es'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              ES
-            </button>
-          </div>
-
-          {/* Controles de cuenta */}
-          <div className="flex items-center gap-2">
-            {isCheckingAuth ? (
-              <span className="text-xs text-slate-400 px-2">
-                {t('nav.checkingSession')}
-              </span>
-            ) : isAuthenticated ? (
-              <>
-                <span className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm font-semibold text-blue-300">
-                  @{user.username}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={isLoggingOut}
-                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-red-900/60 text-slate-200 hover:text-red-200 border border-slate-700 disabled:opacity-50 transition-colors cursor-pointer"
-                >
-                  {isLoggingOut ? t('nav.loggingOut') : t('nav.logOut')}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('login')}
-                  className="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors cursor-pointer"
-                >
-                  {t('nav.logIn')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('register')}
-                  className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
-                >
-                  {t('nav.signUp')}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {viewMode !== 'community' && (viewMode !== 'collection' || isAuthenticated) && (
-        <div className="w-full max-w-7xl mx-auto">
-          <FilterBar
-            filters={filters}
-            options={filterOptions}
-            onFilterChange={handleFilterChange}
-            onClearFilters={handleClearFilters}
-            hasActiveFilters={hasActiveCatalogFilters}
-            showAltArtToggle={viewMode !== 'collection'}
-            filteredCount={
-              viewMode === 'collection'
-                ? binderFilteredCards.length
-                : catalogFilteredCards.length
-            }
-            totalCount={
-              viewMode === 'collection'
-                ? binderScopeCards.length
-                : cards.length
-            }
-          />
-        </div>
-      )}
-
-      <main className="flex-1 w-full max-w-7xl mx-auto">
-        {viewMode === 'community' ? (
-          selectedShareCode ? (
-            <PublicDeckDetailView
-              shareCode={selectedShareCode}
-              catalogCards={cards}
-              isAuthenticated={isAuthenticated}
-              isLoadingCollection={collection.isLoading}
-              getOwnedQuantity={collection.getOwnedQuantity}
-              onBackToCommunity={handleBackToCommunity}
-              onInspectCard={handleInspectCard}
-              onClonedDeck={handleClonedPublicDeck}
-              onRequireAuth={handleRequireAuth}
-              onSessionExpired={handleSessionExpired}
-            />
-          ) : (
-            <CommunityView
-              isAuthenticated={isAuthenticated}
-              onSelectDeck={handleOpenPublicDeck}
-              onRequireAuth={handleRequireAuth}
-              onSessionExpired={handleSessionExpired}
-            />
-          )
-        ) : loading ? (
-          <p className="text-center text-slate-400 mt-10">
-            {t('nav.loadingCards')}
-          </p>
-        ) : resolvedError ? (
-          <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
-            <p className="font-medium">{resolvedError}</p>
-          </div>
-        ) : viewMode === 'collection' ? (
-          <CollectionView
-            allCards={cards}
-            filteredCards={baseFilteredCards}
-            includeAltArts={binderIncludeAltArts}
-            onToggleIncludeAltArts={setBinderIncludeAltArts}
-            activeSetCode={filters.setCode}
-            onSelectSet={(setCode) => handleFilterChange('setCode', setCode)}
-            isAuthenticated={isAuthenticated}
-            collection={collection}
-            hasActiveCatalogFilters={hasActiveSharedFilters}
-            onClearCatalogFilters={handleClearFilters}
-            onInspectCard={handleInspectCard}
-            onOpenAuthModal={openAuthModal}
-          />
-        ) : viewMode === 'builder' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
-            <div className="order-1 lg:order-2 lg:col-span-4">
-              <DeckPanel
-                isAuthenticated={isAuthenticated}
-                isLoadingCollection={collection.isLoading}
-                getOwnedQuantity={collection.getOwnedQuantity}
-                activeDeck={deckBuilder.activeDeck}
-                savedDecks={deckBuilder.savedDecks}
-                eggEntries={deckBuilder.eggEntries}
-                mainEntries={deckBuilder.mainEntries}
-                eggCount={deckBuilder.eggCount}
-                mainCount={deckBuilder.mainCount}
-                isDeckValid={deckBuilder.isDeckValid}
-                isLoadingDecks={deckBuilder.isLoadingDecks}
-                loadingDeckId={deckBuilder.loadingDeckId}
-                isSaving={deckBuilder.isSaving}
-                isUpdatingVisibility={deckBuilder.isUpdatingVisibility}
-                deletingDeckId={deckBuilder.deletingDeckId}
-                apiError={deckBuilder.apiError}
-                feedback={deckBuilder.feedback}
-                onDismissError={deckBuilder.dismissError}
-                onDismissFeedback={deckBuilder.dismissFeedback}
-                onReloadDecks={deckBuilder.reloadDecks}
-                onOpenAuthModal={openAuthModal}
-                canAddCard={deckBuilder.canAddCard}
-                getAddRestriction={deckBuilder.getAddRestriction}
-                getDeckCounts={deckBuilder.getDeckCounts}
-                onAddCard={deckBuilder.addCard}
-                onRemoveCard={deckBuilder.removeCard}
-                onInspectCard={handleInspectCard}
-                onDeckNameChange={deckBuilder.setDeckName}
-                onSaveDeck={deckBuilder.saveDeck}
-                onSaveDeckAsNew={deckBuilder.saveDeckAsNew}
-                onToggleDeckVisibility={deckBuilder.toggleDeckVisibility}
-                onCreateNewDeck={deckBuilder.createNewDeck}
-                onClearDeck={deckBuilder.clearDeck}
-                onLoadDeck={deckBuilder.loadDeck}
-                onDeleteSavedDeck={deckBuilder.deleteSavedDeck}
-              />
-            </div>
-
-            <div className="order-2 lg:order-1 lg:col-span-8">
-              {catalogFilteredCards.length === 0 ? (
-                <div className="text-center text-slate-400 mt-12 space-y-3">
-                  <p>{t('nav.noCardsFound')}</p>
-                  {hasActiveCatalogFilters && (
-                    <button
-                      type="button"
-                      onClick={handleClearFilters}
-                      className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+        className={`font-mono-code px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${lang === 'en'
+            ? 'bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/45'
+            : 'text-slate-400 hover:text-white border border-transparent'
+          }`}
                     >
-                      {t('nav.clearAllFilters')}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <CardCatalog
-                  cards={catalogFilteredCards}
-                  mode="builder"
-                  onInspectCard={handleInspectCard}
-                  onAddCard={deckBuilder.addCard}
-                  onRemoveCard={deckBuilder.removeCard}
-                  getCardQuantity={deckBuilder.getCardQuantity}
-                  getCardNumberQuantity={deckBuilder.getCardNumberQuantity}
-                  getAddRestriction={deckBuilder.getAddRestriction}
-                  canAddCard={deckBuilder.canAddCard}
-                />
-              )}
-            </div>
-          </div>
-        ) : catalogFilteredCards.length === 0 ? (
-          <div className="text-center text-slate-400 mt-12 space-y-3">
-            <p>{t('nav.noCardsFound')}</p>
-            {hasActiveCatalogFilters && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
-              >
-                {t('nav.clearAllFilters')}
-              </button>
-            )}
-          </div>
-        ) : (
-          <CardCatalog
-            cards={catalogFilteredCards}
-            mode="gallery"
-            onInspectCard={handleInspectCard}
-          />
-        )}
-      </main>
-
-      <Footer />
-
-      {selectedCard && (
-        <CardDetailModal
-          card={selectedCard}
-          variants={selectedCardVariants}
-          onSelectVariant={handleSelectVariant}
-          onClose={handleCloseModal}
-          onPrev={handlePrevCard}
-          onNext={handleNextCard}
-          hasPrev={hasPrev}
-          hasNext={hasNext}
-          currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
-          totalCount={isSelectedInFiltered ? modalNavigationCards.length : 1}
-        />
-      )}
-
-      {authModalState.open && (
-        <AuthModal
-          initialTab={authModalState.tab}
-          notice={authModalState.notice}
-          onClose={closeAuthModal}
-        />
-      )}
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLang('es')}
+        aria-pressed={lang === 'es'}
+        className={`font-mono-code px-2.5 py-1.5 rounded-md text-xs font-bold tracking-wider transition-colors cursor-pointer ${lang === 'es'
+            ? 'bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/45'
+            : 'text-slate-400 hover:text-white border border-transparent'
+          }`}
+      >
+        ES
+      </button>
     </div>
-  );
+
+                {/* Controles de cuenta */ }
+  <div className="flex items-center gap-2">
+    {isCheckingAuth ? (
+      <span className="font-mono-code text-xs text-slate-400 px-2">
+        {t('nav.checkingSession')}
+      </span>
+    ) : isAuthenticated ? (
+      <>
+        <span className="font-mono-code px-3 py-2 rounded-lg bg-[#111827] border border-[#233047] text-xs font-semibold text-[#00D1FF]">
+          @{user.username}
+        </span>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="px-3.5 py-2 rounded-lg text-sm font-medium bg-[#111827] hover:bg-red-950/70 text-slate-200 hover:text-red-200 border border-[#233047] hover:border-red-500/50 disabled:opacity-50 transition-colors cursor-pointer"
+        >
+          {isLoggingOut ? t('nav.loggingOut') : t('nav.logOut')}
+        </button>
+      </>
+    ) : (
+      <>
+        <button
+          type="button"
+          onClick={() => openAuthModal('login')}
+          className="px-3.5 py-2 rounded-lg text-sm font-medium bg-[#111827] hover:bg-[#161F30] text-slate-100 border border-[#233047] hover:border-[#00D1FF]/55 transition-colors cursor-pointer"
+        >
+          {t('nav.logIn')}
+        </button>
+        <button
+          type="button"
+          onClick={() => openAuthModal('register')}
+          className="px-3.5 py-2 rounded-lg text-sm font-bold font-display bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] shadow-[0_0_16px_-6px_rgba(255,138,0,0.75)] transition-colors cursor-pointer"
+        >
+          {t('nav.signUp')}
+        </button>
+      </>
+    )}
+  </div>
+                    </div >
+      </header >
+
+    { viewMode !== 'community' && (viewMode !== 'collection' || isAuthenticated) && (
+      <div className="w-full max-w-7xl mx-auto">
+        <FilterBar
+          filters={filters}
+          options={filterOptions}
+          onFilterChange={handleFilterChange}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveCatalogFilters}
+          showAltArtToggle={viewMode !== 'collection'}
+          filteredCount={
+            viewMode === 'collection'
+              ? binderFilteredCards.length
+              : catalogFilteredCards.length
+          }
+          totalCount={
+            viewMode === 'collection'
+              ? binderScopeCards.length
+              : cards.length
+          }
+        />
+      </div>
+    )
+}
+
+                <main className="flex-1 w-full max-w-7xl mx-auto">
+                  {viewMode === 'community' ? (
+                    selectedShareCode ? (
+                      <PublicDeckDetailView
+                        shareCode={selectedShareCode}
+                        catalogCards={cards}
+                        isAuthenticated={isAuthenticated}
+                        isLoadingCollection={collection.isLoading}
+                        getOwnedQuantity={collection.getOwnedQuantity}
+                        onBackToCommunity={handleBackToCommunity}
+                        onInspectCard={handleInspectCard}
+                        onClonedDeck={handleClonedPublicDeck}
+                        onRequireAuth={handleRequireAuth}
+                        onSessionExpired={handleSessionExpired}
+                      />
+                    ) : (
+                      <CommunityView
+                        isAuthenticated={isAuthenticated}
+                        onSelectDeck={handleOpenPublicDeck}
+                        onRequireAuth={handleRequireAuth}
+                        onSessionExpired={handleSessionExpired}
+                      />
+                    )
+                  ) : loading ? (
+                    <p className="text-center text-slate-400 mt-10">
+                      {t('nav.loadingCards')}
+                    </p>
+                  ) : resolvedError ? (
+                    <div className="max-w-xl mx-auto mt-10 p-4 rounded-xl bg-red-950/50 border border-red-800 text-center text-red-200">
+                      <p className="font-medium">{resolvedError}</p>
+                    </div>
+                  ) : viewMode === 'collection' ? (
+                    <CollectionView
+                      allCards={cards}
+                      filteredCards={baseFilteredCards}
+                      includeAltArts={binderIncludeAltArts}
+                      onToggleIncludeAltArts={setBinderIncludeAltArts}
+                      activeSetCode={filters.setCode}
+                      onSelectSet={(setCode) => handleFilterChange('setCode', setCode)}
+                      isAuthenticated={isAuthenticated}
+                      collection={collection}
+                      hasActiveCatalogFilters={hasActiveSharedFilters}
+                      onClearCatalogFilters={handleClearFilters}
+                      onInspectCard={handleInspectCard}
+                      onOpenAuthModal={openAuthModal}
+                    />
+                  ) : viewMode === 'builder' ? (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
+                      <div className="order-1 lg:order-2 lg:col-span-4">
+                        <DeckPanel
+                          isAuthenticated={isAuthenticated}
+                          isLoadingCollection={collection.isLoading}
+                          getOwnedQuantity={collection.getOwnedQuantity}
+                          activeDeck={deckBuilder.activeDeck}
+                          savedDecks={deckBuilder.savedDecks}
+                          eggEntries={deckBuilder.eggEntries}
+                          mainEntries={deckBuilder.mainEntries}
+                          eggCount={deckBuilder.eggCount}
+                          mainCount={deckBuilder.mainCount}
+                          isDeckValid={deckBuilder.isDeckValid}
+                          isLoadingDecks={deckBuilder.isLoadingDecks}
+                          loadingDeckId={deckBuilder.loadingDeckId}
+                          isSaving={deckBuilder.isSaving}
+                          isUpdatingVisibility={deckBuilder.isUpdatingVisibility}
+                          deletingDeckId={deckBuilder.deletingDeckId}
+                          apiError={deckBuilder.apiError}
+                          feedback={deckBuilder.feedback}
+                          onDismissError={deckBuilder.dismissError}
+                          onDismissFeedback={deckBuilder.dismissFeedback}
+                          onReloadDecks={deckBuilder.reloadDecks}
+                          onOpenAuthModal={openAuthModal}
+                          canAddCard={deckBuilder.canAddCard}
+                          getAddRestriction={deckBuilder.getAddRestriction}
+                          getDeckCounts={deckBuilder.getDeckCounts}
+                          onAddCard={deckBuilder.addCard}
+                          onRemoveCard={deckBuilder.removeCard}
+                          onInspectCard={handleInspectCard}
+                          onDeckNameChange={deckBuilder.setDeckName}
+                          onSaveDeck={deckBuilder.saveDeck}
+                          onSaveDeckAsNew={deckBuilder.saveDeckAsNew}
+                          onToggleDeckVisibility={deckBuilder.toggleDeckVisibility}
+                          onCreateNewDeck={deckBuilder.createNewDeck}
+                          onClearDeck={deckBuilder.clearDeck}
+                          onLoadDeck={deckBuilder.loadDeck}
+                          onDeleteSavedDeck={deckBuilder.deleteSavedDeck}
+                        />
+                      </div>
+
+                      <div className="order-2 lg:order-1 lg:col-span-8">
+                        {catalogFilteredCards.length === 0 ? (
+                          <div className="text-center text-slate-400 mt-12 space-y-3">
+                            <p>{t('nav.noCardsFound')}</p>
+                            {hasActiveCatalogFilters && (
+                              <button
+                                type="button"
+                                onClick={handleClearFilters}
+                                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#161F30] hover:bg-[#1E2A40] text-[#00D1FF] border border-[#00D1FF]/45 transition-colors cursor-pointer"
+                              >
+                                {t('nav.clearAllFilters')}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <CardCatalog
+                            cards={catalogFilteredCards}
+                            mode="builder"
+                            onInspectCard={handleInspectCard}
+                            onAddCard={deckBuilder.addCard}
+                            onRemoveCard={deckBuilder.removeCard}
+                            getCardQuantity={deckBuilder.getCardQuantity}
+                            getCardNumberQuantity={deckBuilder.getCardNumberQuantity}
+                            getAddRestriction={deckBuilder.getAddRestriction}
+                            canAddCard={deckBuilder.canAddCard}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ) : catalogFilteredCards.length === 0 ? (
+                    <div className="text-center text-slate-400 mt-12 space-y-3">
+                      <p>{t('nav.noCardsFound')}</p>
+                      {hasActiveCatalogFilters && (
+                        <button
+                          type="button"
+                          onClick={handleClearFilters}
+                          className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#161F30] hover:bg-[#1E2A40] text-[#00D1FF] border border-[#00D1FF]/45 transition-colors cursor-pointer"
+                        >
+                          {t('nav.clearAllFilters')}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <CardCatalog
+                      cards={catalogFilteredCards}
+                      mode="gallery"
+                      onInspectCard={handleInspectCard}
+                    />
+                  )}
+                </main>
+
+                <Footer />
+
+{
+  selectedCard && (
+    <CardDetailModal
+      card={selectedCard}
+      variants={selectedCardVariants}
+      onSelectVariant={handleSelectVariant}
+      onClose={handleCloseModal}
+      onPrev={handlePrevCard}
+      onNext={handleNextCard}
+      hasPrev={hasPrev}
+      hasNext={hasNext}
+      currentPosition={isSelectedInFiltered ? selectedIndex + 1 : 1}
+      totalCount={isSelectedInFiltered ? modalNavigationCards.length : 1}
+    />
+  )
+}
+
+{
+  authModalState.open && (
+    <AuthModal
+      initialTab={authModalState.tab}
+      notice={authModalState.notice}
+      onClose={closeAuthModal}
+    />
+  )
+}
+              </div >
+              );
 }
 
 export default App;

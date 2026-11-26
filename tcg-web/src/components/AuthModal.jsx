@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/useAuth';
 import { useI18n } from '../i18n/useI18n';
+import { getSafeExternalHttpsUrl } from '../utils/safeUrl';
+
+const SAFE_KOFI_URL = getSafeExternalHttpsUrl(import.meta.env.VITE_KOFI_URL);
 
 const USERNAME_REGEX = /^[a-zA-Z0-9]+$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -193,11 +196,10 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
   };
 
   const inputClassName = (hasError) =>
-    `w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border text-sm text-white placeholder-slate-500 focus:outline-none transition-colors ${
-      hasError
+      `w-full px-3.5 py-2.5 rounded-lg bg-[#0B0F17] border text-sm text-slate-100 placeholder-slate-500 focus:outline-none transition-colors ${hasError
         ? 'border-red-500 focus:border-red-400'
-        : 'border-slate-700 focus:border-blue-500'
-    }`;
+        : 'border-[#233047] focus:border-[#00D1FF]'
+} `;
 
   const resolvedNotice = resolveMessage(notice);
   const resolvedSuccess = resolveMessage(successMessage);
@@ -213,11 +215,11 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
           handleClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06090F]/85 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
+      <div className="digivice-panel digivice-hud w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
         {/* Cabecera del modal */}
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800">
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#233047]">
           <h2
             id="auth-modal-title"
             className="font-display text-lg font-bold text-white"
@@ -231,248 +233,266 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
             onClick={handleClose}
             disabled={isSubmitting}
             aria-label={t('auth.closeAria')}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#161F30] text-slate-300 border border-[#233047] hover:border-[#00D1FF]/60 hover:text-[#00D1FF] disabled:opacity-40 transition-colors cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        {/* Pestañas */}
+        {/* Pestañas estilo terminal */}
         <div className="px-5 pt-4">
-          <div className="grid grid-cols-2 rounded-xl bg-slate-950 border border-slate-800 p-1">
+          <div className="grid grid-cols-2 rounded-xl bg-[#0B0F17] border border-[#233047] p-1">
             <button
               type="button"
               onClick={() => handleSwitchTab('login')}
-              className={`py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                activeTab === 'login'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`py - 2 rounded - lg font - display text - sm font - semibold transition - colors cursor - pointer ${
+  activeTab === 'login'
+    ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40 shadow'
+    : 'text-slate-400 hover:text-white border border-transparent'
+} `}
             >
-              {t('auth.loginTitle')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchTab('register')}
-              className={`py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                activeTab === 'register'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {t('auth.registerTitle')}
-            </button>
-          </div>
-        </div>
+{ t('auth.loginTitle') }
+            </button >
+  <button
+    type="button"
+    onClick={() => handleSwitchTab('register')}
+    className={`py-2 rounded-lg font-display text-sm font-semibold transition-colors cursor-pointer ${activeTab === 'register'
+        ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40 shadow'
+        : 'text-slate-400 hover:text-white border border-transparent'
+      }`}
+  >
+    {t('auth.registerTitle')}
+  </button>
+          </div >
+        </div >
 
-        <div className="p-5 space-y-4">
-          {/* Aviso contextual (ej. sesión expirada o guardar sin login) */}
-          {resolvedNotice && !resolvedSuccess && (
-            <div
-              role="status"
-              className="px-3.5 py-2.5 rounded-lg bg-amber-950/60 border border-amber-700/60 text-amber-200 text-xs leading-relaxed"
-            >
-              {resolvedNotice}
-            </div>
-          )}
-
-          {/* Confirmación tras registro exitoso */}
-          {resolvedSuccess && (
-            <div
-              role="status"
-              className="px-3.5 py-2.5 rounded-lg bg-emerald-950/60 border border-emerald-600/60 text-emerald-200 text-xs leading-relaxed"
-            >
-              {resolvedSuccess}
-            </div>
-          )}
-
-          {/* Error general del servidor (401, 409, 429, red) */}
-          {resolvedFormError && (
-            <div
-              role="alert"
-              className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs leading-relaxed"
-            >
-              {resolvedFormError}
-            </div>
-          )}
-
-          {activeTab === 'login' ? (
-            <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
-              <div>
-                <label
-                  htmlFor="login-identifier"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.identifierLabel')}
-                </label>
-                <input
-                  id="login-identifier"
-                  type="text"
-                  autoComplete="username"
-                  value={identifier}
-                  onChange={(event) => setIdentifier(event.target.value)}
-                  placeholder={t('auth.identifierPlaceholder')}
-                  disabled={isSubmitting}
-                  className={inputClassName(Boolean(fieldErrors.identifier))}
-                />
-                {fieldErrors.identifier && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.identifier)}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.passwordLabel')}
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(event) => setLoginPassword(event.target.value)}
-                  placeholder="••••••••"
-                  disabled={isSubmitting}
-                  className={inputClassName(Boolean(fieldErrors.password))}
-                />
-                {fieldErrors.password && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.password)}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
-              >
-                {isSubmitting ? t('auth.loggingIn') : t('auth.loginTitle')}
-              </button>
-            </form>
-          ) : (
-            <form
-              onSubmit={handleRegisterSubmit}
-              noValidate
-              className="space-y-3.5"
-            >
-              <div>
-                <label
-                  htmlFor="register-username"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.usernameLabel')}
-                </label>
-                <input
-                  id="register-username"
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  placeholder={t('auth.usernamePlaceholder')}
-                  disabled={isSubmitting}
-                  className={inputClassName(Boolean(fieldErrors.username))}
-                />
-                {fieldErrors.username && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.username)}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-email"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.emailLabel')}
-                </label>
-                <input
-                  id="register-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder={t('auth.emailPlaceholder')}
-                  disabled={isSubmitting}
-                  className={inputClassName(Boolean(fieldErrors.email))}
-                />
-                {fieldErrors.email && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.email)}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-password"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.passwordLabel')}
-                </label>
-                <input
-                  id="register-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={registerPassword}
-                  onChange={(event) => setRegisterPassword(event.target.value)}
-                  placeholder={t('auth.passwordPlaceholder')}
-                  disabled={isSubmitting}
-                  className={inputClassName(Boolean(fieldErrors.password))}
-                />
-                {fieldErrors.password && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.password)}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-confirm-password"
-                  className="block text-xs font-medium text-slate-300 mb-1.5"
-                >
-                  {t('auth.confirmPasswordLabel')}
-                </label>
-                <input
-                  id="register-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder={t('auth.confirmPasswordPlaceholder')}
-                  disabled={isSubmitting}
-                  className={inputClassName(
-                    Boolean(fieldErrors.confirmPassword)
-                  )}
-                />
-                {fieldErrors.confirmPassword && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {resolveMessage(fieldErrors.confirmPassword)}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
-              >
-                {isSubmitting
-                  ? t('auth.creatingAccount')
-                  : t('auth.registerTitle')}
-              </button>
-            </form>
-          )}
-        </div>
+  <div className="p-5 space-y-4">
+    {/* Aviso contextual (ej. sesión expirada o guardar sin login) */}
+    {resolvedNotice && !resolvedSuccess && (
+      <div
+        role="status"
+        className="px-3.5 py-2.5 rounded-lg bg-[#FF8A00]/12 border border-[#FF8A00]/45 text-amber-200 text-xs leading-relaxed"
+      >
+        {resolvedNotice}
       </div>
-    </div>,
-    document.body
+    )}
+
+    {/* Confirmación tras registro exitoso */}
+    {resolvedSuccess && (
+      <div
+        role="status"
+        className="px-3.5 py-2.5 rounded-lg bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs leading-relaxed"
+      >
+        {resolvedSuccess}
+      </div>
+    )}
+
+    {/* Error general del servidor (401, 409, 429, red) */}
+    {resolvedFormError && (
+      <div
+        role="alert"
+        className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs leading-relaxed"
+      >
+        {resolvedFormError}
+      </div>
+    )}
+
+    {activeTab === 'login' ? (
+      <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
+        <div>
+          <label
+            htmlFor="login-identifier"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.identifierLabel')}
+          </label>
+          <input
+            id="login-identifier"
+            type="text"
+            autoComplete="username"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            placeholder={t('auth.identifierPlaceholder')}
+            disabled={isSubmitting}
+            className={inputClassName(Boolean(fieldErrors.identifier))}
+          />
+          {fieldErrors.identifier && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.identifier)}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="login-password"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.passwordLabel')}
+          </label>
+          <input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            value={loginPassword}
+            onChange={(event) => setLoginPassword(event.target.value)}
+            placeholder="••••••••"
+            disabled={isSubmitting}
+            className={inputClassName(Boolean(fieldErrors.password))}
+          />
+          {fieldErrors.password && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.password)}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full py-2.5 rounded-lg font-display text-sm font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] shadow-[0_0_16px_-6px_rgba(255,138,0,0.7)] disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
+        >
+          {isSubmitting ? t('auth.loggingIn') : t('auth.loginTitle')}
+        </button>
+      </form>
+    ) : (
+      <form
+        onSubmit={handleRegisterSubmit}
+        noValidate
+        className="space-y-3.5"
+      >
+        <div>
+          <label
+            htmlFor="register-username"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.usernameLabel')}
+          </label>
+          <input
+            id="register-username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder={t('auth.usernamePlaceholder')}
+            disabled={isSubmitting}
+            className={inputClassName(Boolean(fieldErrors.username))}
+          />
+          {fieldErrors.username && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.username)}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-email"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.emailLabel')}
+          </label>
+          <input
+            id="register-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t('auth.emailPlaceholder')}
+            disabled={isSubmitting}
+            className={inputClassName(Boolean(fieldErrors.email))}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.email)}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-password"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.passwordLabel')}
+          </label>
+          <input
+            id="register-password"
+            type="password"
+            autoComplete="new-password"
+            value={registerPassword}
+            onChange={(event) => setRegisterPassword(event.target.value)}
+            placeholder={t('auth.passwordPlaceholder')}
+            disabled={isSubmitting}
+            className={inputClassName(Boolean(fieldErrors.password))}
+          />
+          {fieldErrors.password && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.password)}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-confirm-password"
+            className="block text-xs font-medium text-slate-300 mb-1.5"
+          >
+            {t('auth.confirmPasswordLabel')}
+          </label>
+          <input
+            id="register-confirm-password"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            placeholder={t('auth.confirmPasswordPlaceholder')}
+            disabled={isSubmitting}
+            className={inputClassName(
+              Boolean(fieldErrors.confirmPassword)
+            )}
+          />
+          {fieldErrors.confirmPassword && (
+            <p className="mt-1 text-xs text-red-400">
+              {resolveMessage(fieldErrors.confirmPassword)}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full py-2.5 rounded-lg font-display text-sm font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] shadow-[0_0_16px_-6px_rgba(255,138,0,0.7)] disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
+        >
+          {isSubmitting
+            ? t('auth.creatingAccount')
+            : t('auth.registerTitle')}
+        </button>
+      </form>
+    )}
+
+    {/* Bloque legal/comunitario + apoyo opcional en Ko-fi */}
+    <div className="pt-4 border-t border-[#233047] space-y-3 text-center">
+      <p className="text-[11px] leading-relaxed text-slate-400">
+        {t('auth.fanDisclaimer')}
+      </p>
+
+      {SAFE_KOFI_URL && (
+        <a
+          href={SAFE_KOFI_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#161F30] hover:bg-[#FF8A00]/15 text-slate-200 hover:text-[#FFB347] border border-[#233047] hover:border-[#FF8A00]/60 text-xs font-semibold font-display transition-colors"
+        >
+          <span aria-hidden="true">☕</span>
+          <span>{t('footer.supportKofi')}</span>
+        </a>
+      )}
+    </div>
+  </div>
+      </div >
+    </div >,
+  document.body
   );
 }
 

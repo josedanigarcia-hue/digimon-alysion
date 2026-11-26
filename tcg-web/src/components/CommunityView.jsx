@@ -120,10 +120,10 @@ function CommunityView({
           prev.map((item) =>
             item.shareCode === shareCode
               ? {
-                  ...item,
-                  voteCount: result.voteCount,
-                  votedByMe: result.votedByMe,
-                }
+                ...item,
+                voteCount: result.voteCount,
+                votedByMe: result.votedByMe,
+              }
               : item
           )
         );
@@ -156,7 +156,7 @@ function CommunityView({
       {/* Barra de búsqueda y ordenación de Comunidad */}
       <section
         aria-label={t('community.filtersAria')}
-        className="rounded-xl bg-slate-800/80 border border-slate-700/80 p-4 shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
+        className="digivice-panel digivice-hud rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
       >
         <div className="flex-1">
           <label htmlFor="community-search-input" className="sr-only">
@@ -168,7 +168,7 @@ function CommunityView({
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder={t('community.searchPlaceholder')}
-            className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-[#0B0F17] border border-[#233047] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D1FF] transition-colors"
           />
         </div>
 
@@ -176,15 +176,15 @@ function CommunityView({
           <div
             role="group"
             aria-label={t('community.sortAria')}
-            className="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-1"
+            className="inline-flex rounded-lg bg-[#0B0F17] border border-[#233047] p-1"
           >
             <button
               type="button"
               onClick={() => setSort('recent')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md font-display text-xs font-semibold transition-colors cursor-pointer ${
                 sort === 'recent'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40'
+                  : 'text-slate-300 hover:text-white border border-transparent'
               }`}
             >
               {t('community.sortRecent')}
@@ -192,175 +192,178 @@ function CommunityView({
             <button
               type="button"
               onClick={() => setSort('votes')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md font-display text-xs font-semibold transition-colors cursor-pointer ${
                 sort === 'votes'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40'
+                  : 'text-slate-300 hover:text-white border border-transparent'
               }`}
             >
               {t('community.sortVotes')}
             </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setReloadCounter((c) => c + 1)}
-            disabled={isLoading}
-            title={t('community.reloadTitle')}
-            aria-label={t('community.reloadAria')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
-          >
-            ↻
-          </button>
         </div>
-      </section>
 
-      {/* Banner de error */}
-      {resolvedError && (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-red-950/60 border border-red-700/70 text-red-200 text-sm"
+        <button
+          type="button"
+          onClick={() => setReloadCounter((c) => c + 1)}
+          disabled={isLoading}
+          title={t('community.reloadTitle')}
+          aria-label={t('community.reloadAria')}
+          className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0B0F17] hover:bg-[#161F30] text-slate-300 hover:text-[#00D1FF] border border-[#233047] disabled:opacity-40 transition-colors cursor-pointer"
         >
-          <p>{resolvedError}</p>
+          ↻
+        </button>
+    </div >
+      </section >
+
+    {/* Banner de error */ }
+  {
+    resolvedError && (
+      <div
+        role="alert"
+        className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl bg-red-950/60 border border-red-700/70 text-red-200 text-sm"
+      >
+        <p>{resolvedError}</p>
+        <button
+          type="button"
+          onClick={() => setError(null)}
+          aria-label={t('deck.dismissErrorAria')}
+          className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+    )
+  }
+
+  {/* Listado */ }
+  {
+    isLoading ? (
+      <p className="text-center text-slate-400 py-12">
+        {t('community.loadingList')}
+      </p>
+    ) : decks.length === 0 ? (
+      <div className="max-w-lg mx-auto text-center py-12 px-6 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-3">
+        <p className="text-base font-semibold text-white">
+          {debouncedSearch
+            ? t('community.emptySearchTitle')
+            : t('community.emptyDefaultTitle')}
+        </p>
+        <p className="text-sm text-slate-400">
+          {debouncedSearch
+            ? t('community.emptySearchBody')
+            : t('community.emptyDefaultBody')}
+        </p>
+        {debouncedSearch && (
           <button
             type="button"
-            onClick={() => setError(null)}
-            aria-label={t('deck.dismissErrorAria')}
-            className="opacity-75 hover:opacity-100 font-bold cursor-pointer"
+            onClick={() => setSearchInput('')}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
           >
-            ✕
+            {t('community.clearSearch')}
           </button>
-        </div>
-      )}
+        )}
+      </div>
+    ) : (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {decks.map((deck) => {
+          const isVoting = votingCodes.has(deck.shareCode);
+          const dateLabel = formatRelativeDate(deck.updatedAt, locale);
 
-      {/* Listado */}
-      {isLoading ? (
-        <p className="text-center text-slate-400 py-12">
-          {t('community.loadingList')}
-        </p>
-      ) : decks.length === 0 ? (
-        <div className="max-w-lg mx-auto text-center py-12 px-6 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-3">
-          <p className="text-base font-semibold text-white">
-            {debouncedSearch
-              ? t('community.emptySearchTitle')
-              : t('community.emptyDefaultTitle')}
-          </p>
-          <p className="text-sm text-slate-400">
-            {debouncedSearch
-              ? t('community.emptySearchBody')
-              : t('community.emptyDefaultBody')}
-          </p>
-          {debouncedSearch && (
-            <button
-              type="button"
-              onClick={() => setSearchInput('')}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+          return (
+            <article
+              key={deck.shareCode}
+              onClick={() => onSelectDeck(deck.shareCode)}
+              className="group bg-[#111827] border border-[#233047] hover:border-[#00D1FF]/65 rounded-xl overflow-hidden shadow-lg hover:shadow-[0_14px_30px_-16px_rgba(0,209,255,0.45)] transition-all duration-200 flex flex-col cursor-pointer"
             >
-              {t('community.clearSearch')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {decks.map((deck) => {
-            const isVoting = votingCodes.has(deck.shareCode);
-            const dateLabel = formatRelativeDate(deck.updatedAt, locale);
+              {/* Portada del mazo */}
+              <div className="relative h-44 bg-[#0B0F17] overflow-hidden">
+                {getSafeImageUrl(deck.coverImageUrl) ? (
+                  <img
+                    src={getSafeImageUrl(deck.coverImageUrl)}
+                    alt={deck.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
+                    {t('common.noCover')}
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F17]/95 via-[#0B0F17]/30 to-transparent" />
 
-            return (
-              <article
-                key={deck.shareCode}
-                onClick={() => onSelectDeck(deck.shareCode)}
-                className="group bg-slate-800/90 border border-slate-700/80 hover:border-blue-500/70 rounded-xl overflow-hidden shadow-lg hover:shadow-blue-950/30 transition-all duration-200 flex flex-col cursor-pointer"
-              >
-                {/* Portada del mazo */}
-                <div className="relative h-44 bg-slate-900 overflow-hidden">
-                  {getSafeImageUrl(deck.coverImageUrl) ? (
-                    <img
-                      src={getSafeImageUrl(deck.coverImageUrl)}
-                      alt={deck.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
-                      {t('common.noCover')}
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
-
-                  {/* Botón de voto interactivo independiente */}
-                  <button
-                    type="button"
-                    onClick={(event) => handleToggleVote(event, deck)}
-                    disabled={isVoting}
-                    aria-label={
-                      deck.votedByMe
-                        ? t('community.unvoteAria', { name: deck.name })
-                        : t('community.voteAria', { name: deck.name })
-                    }
-                    className={`font-display absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 backdrop-blur-sm disabled:opacity-50 transition-colors cursor-pointer ${
-                      deck.votedByMe
-                        ? 'bg-rose-600/90 text-white border-rose-400'
-                        : 'bg-slate-900/85 text-slate-200 border-slate-600 hover:border-rose-400 hover:text-rose-200'
-                    }`}
+                {/* Botón de voto interactivo independiente */}
+                <button
+                  type="button"
+                  onClick={(event) => handleToggleVote(event, deck)}
+                  disabled={isVoting}
+                  aria-label={
+                    deck.votedByMe
+                      ? t('community.unvoteAria', { name: deck.name })
+                      : t('community.voteAria', { name: deck.name })
+                  }
+                className={`font-mono-code absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 backdrop-blur-sm disabled:opacity-50 transition-colors cursor-pointer ${deck.votedByMe
+                    ? 'bg-rose-600/90 text-white border-rose-400'
+                    : 'bg-[#0B0F17]/85 text-slate-200 border-[#233047] hover:border-rose-400 hover:text-rose-200'
+                  }`}
                   >
-                    <span aria-hidden="true">{deck.votedByMe ? '♥' : '♡'}</span>
-                    <span>{deck.voteCount}</span>
-                  </button>
+                <span aria-hidden="true">{deck.votedByMe ? '♥' : '♡'}</span>
+                <span>{deck.voteCount}</span>
+              </button>
 
-                  {/* Contadores sobre el pie de portada */}
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold text-white group-hover:text-blue-300 truncate transition-colors">
-                        {deck.name}
-                      </h3>
-                      <p className="text-xs text-slate-300 truncate">
-                        {t('community.byAuthor')}{' '}
-                        <span className="font-semibold text-blue-300">
-                          @{deck.authorUsername}
-                        </span>
-                      </p>
-                    </div>
-                    <span className="font-display px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-slate-200 shrink-0">
-                      {deck.mainCount}/50 · {deck.eggCount}/5
+              {/* Contadores sobre el pie de portada */}
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-bold text-white group-hover:text-[#00D1FF] truncate transition-colors">
+                    {deck.name}
+                  </h3>
+                  <p className="text-xs text-slate-300 truncate">
+                    {t('community.byAuthor')}{' '}
+                    <span className="font-mono-code font-semibold text-[#00D1FF]">
+                      @{deck.authorUsername}
                     </span>
-                  </div>
+                  </p>
                 </div>
+                <span className="font-mono-code px-2 py-0.5 rounded bg-[#0B0F17]/90 border border-[#233047] text-[11px] font-semibold text-slate-200 shrink-0">
+                  {deck.mainCount}/50 · {deck.eggCount}/5
+                </span>
+              </div>
+            </div>
 
-                {/* Pie de tarjeta: colores y fecha */}
-                <div className="p-3.5 flex items-center justify-between gap-2 mt-auto">
-                  <div className="flex flex-wrap gap-1.5 min-w-0">
-                    {deck.colors?.length > 0 ? (
-                      deck.colors.map((color) => (
-                        <span
-                          key={color}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                            COLOR_CHIP_STYLES[color] ??
-                            'bg-slate-700/80 text-slate-200 border-slate-600'
-                          }`}
-                        >
-                          {color}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-slate-500">
-                        {t('community.noCards')}
-                      </span>
-                    )}
-                  </div>
+              {/* Pie de tarjeta: colores y fecha */ }
+          <div className="p-3.5 flex items-center justify-between gap-2 mt-auto">
+            <div className="flex flex-wrap gap-1.5 min-w-0">
+              {deck.colors?.length > 0 ? (
+                deck.colors.map((color) => (
+                  <span
+                    key={color}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${COLOR_CHIP_STYLES[color] ??
+                      'bg-slate-700/80 text-slate-200 border-slate-600'
+                      }`}
+                  >
+                    {color}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-slate-500">
+                  {t('community.noCards')}
+                </span>
+              )}
+            </div>
 
-                  {dateLabel && (
-                    <span className="text-[11px] text-slate-400 shrink-0">
-                      {dateLabel}
-                    </span>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
+            {dateLabel && (
+              <span className="text-[11px] text-slate-400 shrink-0">
+                {dateLabel}
+              </span>
+            )}
+          </div>
+            </article>
+    );
+  })
+}
+      </div >
+    )
+  }
+    </div >
   );
 }
 

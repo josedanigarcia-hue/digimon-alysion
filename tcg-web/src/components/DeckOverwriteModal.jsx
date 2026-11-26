@@ -50,71 +50,71 @@ function DeckOverwriteModal({
           onCancel();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06090F]/85 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
-        {/* Cabecera */}
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800">
-          <h2
-            id="deck-overwrite-title"
-            className="font-display text-base font-bold text-white"
-          >
-            {t('deck.overwrite.title')}
-          </h2>
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSaving}
-            aria-label={t('deck.overwrite.closeAria')}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Cuerpo */}
-        <div className="p-5 space-y-4">
-          <p className="text-sm text-slate-200 leading-relaxed">
-            {t('deck.overwrite.prompt', { name: trimmedOriginal })}
-          </p>
-
-          {renamed && (
-            <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/60 border border-amber-700/60 text-xs text-amber-200 leading-relaxed">
-              {t('deck.overwrite.renamedNotice', { newName: trimmedCurrent })}
+        <div className="digivice-panel digivice-hud w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+          {/* Cabecera */}
+            <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#233047]">
+              <h2
+                id="deck-overwrite-title"
+                className="font-display text-base font-bold text-white"
+              >
+                {t('deck.overwrite.title')}
+              </h2>
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSaving}
+                aria-label={t('deck.overwrite.closeAria')}
+                className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#161F30] text-slate-300 border border-[#233047] hover:border-[#00D1FF]/60 hover:text-[#00D1FF] disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
+
+            {/* Cuerpo */}
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-slate-200 leading-relaxed">
+                {t('deck.overwrite.prompt', { name: trimmedOriginal })}
+              </p>
+
+              {renamed && (
+                  <div className="px-3.5 py-2.5 rounded-lg bg-[#FF8A00]/12 border border-[#FF8A00]/45 text-xs text-amber-200 leading-relaxed">
+                    {t('deck.overwrite.renamedNotice', { newName: trimmedCurrent })}
+                  </div>
           )}
 
-          <div className="flex flex-col sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={isSaving}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={onSaveAsNew}
-              disabled={isSaving}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white border border-slate-600 disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
-            >
-              {isSaving ? t('deck.saving') : t('deck.overwrite.saveAsNew')}
-            </button>
-            <button
-              type="button"
-              onClick={onOverwrite}
-              disabled={isSaving}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
-            >
-              {isSaving ? t('deck.saving') : t('deck.overwrite.overwrite')}
-            </button>
-          </div>
-        </div>
-      </div>
+                    <div className="flex flex-col sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#233047]">
+                      <button
+                        type="button"
+                        onClick={onCancel}
+                        disabled={isSaving}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 border border-[#233047] disabled:opacity-40 transition-colors cursor-pointer"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onSaveAsNew}
+                        disabled={isSaving}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#161F30] hover:bg-[#1E2A40] text-[#00D1FF] border border-[#00D1FF]/45 disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
+                      >
+                        {isSaving ? t('deck.saving') : t('deck.overwrite.saveAsNew')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onOverwrite}
+                        disabled={isSaving}
+                        className="px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] disabled:opacity-40 disabled:cursor-wait transition-colors cursor-pointer"
+                      >
+                        {isSaving ? t('deck.saving') : t('deck.overwrite.overwrite')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
     </div>,
-    document.body
-  );
+            document.body
+            );
 }
 
-export default DeckOverwriteModal;
+            export default DeckOverwriteModal;

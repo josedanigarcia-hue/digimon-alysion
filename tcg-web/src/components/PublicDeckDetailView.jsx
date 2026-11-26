@@ -264,10 +264,10 @@ function PublicDeckDetailView({
       setDeck((prev) =>
         prev
           ? {
-              ...prev,
-              voteCount: result.voteCount,
-              votedByMe: result.votedByMe,
-            }
+            ...prev,
+            voteCount: result.voteCount,
+            votedByMe: result.votedByMe,
+          }
           : prev
       );
     } catch (err) {
@@ -364,53 +364,52 @@ function PublicDeckDetailView({
   return (
     <div className="space-y-6">
       {/* Cabecera del mazo compartido */}
-      <section className="rounded-2xl bg-slate-800/85 border border-slate-700/80 p-5 shadow-lg space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackToCommunity}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
-          >
-            {t('community.backToCommunity')}
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2">
+        <section className="digivice-panel digivice-hud rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setTestHandOpen(true)}
-              disabled={deck.mainCount < 5}
-              title={
-                deck.mainCount < 5
-                  ? t('community.testHandDisabledTitle')
-                  : t('community.testHandTitle')
-              }
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              onClick={onBackToCommunity}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-300 hover:text-[#00D1FF] border border-[#233047] transition-colors cursor-pointer"
             >
-              {t('deck.testHand')}
+              {t('community.backToCommunity')}
             </button>
 
-            <button
-              type="button"
-              onClick={handleCopyShareLink}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
-            >
-              {copyFeedback ? resolveMessage(copyFeedback) : t('deck.copyLink')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTestHandOpen(true)}
+                disabled={deck.mainCount < 5}
+                title={
+                  deck.mainCount < 5
+                    ? t('community.testHandDisabledTitle')
+                    : t('community.testHandTitle')
+                }
+                className="px-3.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#161F30] hover:bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/45 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                {t('deck.testHand')}
+              </button>
 
-            <button
-              type="button"
-              onClick={handleToggleVote}
-              disabled={isVoting}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer ${
-                deck.votedByMe
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400'
-                  : 'bg-slate-900 hover:bg-slate-700 text-slate-200 border-slate-700'
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 border border-[#233047] transition-colors cursor-pointer"
+              >
+                {copyFeedback ? resolveMessage(copyFeedback) : t('deck.copyLink')}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleVote}
+                disabled={isVoting}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer ${deck.votedByMe
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400'
+                  : 'bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 border-[#233047]'
               }`}
             >
               <span aria-hidden="true">{deck.votedByMe ? '♥' : '♡'}</span>
               <span>
                 {deck.votedByMe ? t('community.voted') : t('community.vote')} (
-                <span className="font-display">{deck.voteCount}</span>)
+                <span className="font-mono-code">{deck.voteCount}</span>)
               </span>
             </button>
 
@@ -418,7 +417,7 @@ function PublicDeckDetailView({
               type="button"
               onClick={handleCloneDeck}
               disabled={isCloning}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg font-display text-xs font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
             >
               {isCloning
                 ? t('community.cloning')
@@ -427,189 +426,84 @@ function PublicDeckDetailView({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 border-t border-slate-700/70">
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              {deck.name}
-            </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              {t('community.createdBy')}{' '}
-              <span className="font-semibold text-blue-300">
-                @{deck.authorUsername}
-              </span>
-              {deck.updatedAt && (
-                <>
-                  {' '}
-                  ·{' '}
-                  {t('community.updatedOn', {
-                    date: formatDate(deck.updatedAt, locale),
-                  })}
-                </>
-              )}
-            </p>
-          </div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 border-t border-[#233047]">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                {deck.name}
+              </h2>
+              <p className="text-sm text-slate-400 mt-1">
+                {t('community.createdBy')}{' '}
+                  <span className="font-mono-code font-semibold text-[#00D1FF]">
+                    @{deck.authorUsername}
+                  </span>
+                  {deck.updatedAt && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      {t('community.updatedOn', {
+                        date: formatDate(deck.updatedAt, locale),
+                      })}
+                    </>
+                  )}
+              </p>
+            </div>
 
-          {showCollectionCheck && totalCards > 0 && (
-            <div
-              className={`text-xs font-medium px-3 py-1.5 rounded-lg border flex items-center gap-1.5 self-start sm:self-auto ${
-                totalMissingCopies === 0
-                  ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
-                  : 'bg-slate-900/90 border-amber-500/40 text-amber-200'
-              }`}
-            >
-              <span>
-                {totalMissingCopies === 0
-                  ? t('deck.collectionComplete', { total: totalCards })
-                  : t('deck.collectionMissing', {
+            {showCollectionCheck && totalCards > 0 && (
+              <div
+                className={`text-xs font-medium px-3 py-1.5 rounded-lg border flex items-center gap-1.5 self-start sm:self-auto ${totalMissingCopies === 0
+                    ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                    : 'bg-slate-900/90 border-amber-500/40 text-amber-200'
+                  }`}
+              >
+                <span>
+                  {totalMissingCopies === 0
+                    ? t('deck.collectionComplete', { total: totalCards })
+                    : t('deck.collectionMissing', {
                       missing: totalMissingCopies,
                       total: totalCards,
                       unit: cardUnit,
                     })}
-              </span>
+                </span>
+              </div>
+            )}
+          </div>
+
+          {resolvedError && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs"
+            >
+              {resolvedError}
             </div>
           )}
-        </div>
-
-        {resolvedError && (
-          <div
-            role="alert"
-            className="px-3.5 py-2.5 rounded-lg bg-red-950/70 border border-red-700/70 text-red-200 text-xs"
-          >
-            {resolvedError}
-          </div>
-        )}
       </section>
 
       {/* Contenido: lista de cartas (izquierda) + estadísticas reutilizadas (derecha) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-8 rounded-2xl bg-slate-800/80 border border-slate-700/80 p-5 space-y-5">
-          {/* Digi-Eggs */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                Digi-Eggs
-              </h3>
-              <span className="font-display text-xs text-slate-400">
-                {deck.eggCount}/5
-              </span>
-            </div>
+          <section className="digivice-panel lg:col-span-8 rounded-2xl p-5 space-y-5">
+            {/* Digi-Eggs */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#00D1FF]">
+                    Digi-Eggs
+                  </h3>
+                    <span className="font-mono-code text-xs text-slate-400">
+                      {deck.eggCount}/5
+                    </span>
+                  </div>
 
-            {eggEntries.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">
-                {t('community.noEggs')}
-              </p>
-            ) : (
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {eggEntries.map((entry) => {
-                  const owned = showCollectionCheck
-                    ? getOwnedQuantity(entry.card.id)
-                    : null;
-                  const missing =
-                    owned !== null ? Math.max(0, entry.quantity - owned) : 0;
-
-                  return (
-                    <li key={entry.card.id}>
-                      <button
-                        type="button"
-                        onClick={() => onInspectCard(entry.card)}
-                        className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/70 hover:border-blue-500/70 text-left transition-colors cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                              COLOR_DOT_STYLES[entry.card.color] ??
-                              'bg-slate-500'
-                            }`}
-                          />
-                          {getSafeImageUrl(entry.card.imageUrl) ? (
-                            <img
-                              src={getSafeImageUrl(entry.card.imageUrl)}
-                              alt=""
-                              loading="lazy"
-                              className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
-                            />
-                          ) : (
-                            <span
-                              aria-hidden="true"
-                              className="w-8 h-11 rounded border border-slate-700 bg-slate-800 shrink-0 flex items-center justify-center text-[9px] text-slate-500"
-                            >
-                              —
-                            </span>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-100 group-hover:text-blue-300 truncate">
-                              {entry.card.name}
-                            </p>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-display text-xs text-slate-400">
-                                {entry.card.cardNumber}
-                                {entry.card.level != null
-                                  ? ` · Lv.${entry.card.level}`
-                                  : ''}
-                              </span>
-                              <VariantBadge card={entry.card} compact />
-                              {missing > 0 && (
-                                <span
-                                  title={t('deck.missingVariantTooltip', {
-                                    owned,
-                                    qty: entry.quantity,
-                                    missing,
-                                  })}
-                                  className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
-                                >
-                                  {t('deck.missingVariantShort', {
-                                    owned,
-                                    qty: entry.quantity,
-                                    missing,
-                                  })}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <span className="font-display px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
-                          x{entry.quantity}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          {/* Main Deck */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                Main Deck
-              </h3>
-              <span className="font-display text-xs text-slate-400">
-                {deck.mainCount}/50
-              </span>
-            </div>
-
-            {mainGroups.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">
-                {t('community.noMainCards')}
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {mainGroups.map((group) => (
-                  <div key={group.type}>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                      {group.type} ({group.total})
+                  {eggEntries.length === 0 ? (
+                    <p className="text-xs text-slate-500 italic">
+                      {t('community.noEggs')}
                     </p>
+                  ) : (
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {group.entries.map((entry) => {
+                      {eggEntries.map((entry) => {
                         const owned = showCollectionCheck
                           ? getOwnedQuantity(entry.card.id)
                           : null;
                         const missing =
-                          owned !== null
-                            ? Math.max(0, entry.quantity - owned)
-                            : 0;
+                          owned !== null ? Math.max(0, entry.quantity - owned) : 0;
 
                         return (
                           <li key={entry.card.id}>
@@ -620,10 +514,9 @@ function PublicDeckDetailView({
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span
-                                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                                    COLOR_DOT_STYLES[entry.card.color] ??
+                                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${COLOR_DOT_STYLES[entry.card.color] ??
                                     'bg-slate-500'
-                                  }`}
+                                    }`}
                                 />
                                 {getSafeImageUrl(entry.card.imageUrl) ? (
                                   <img
@@ -680,29 +573,132 @@ function PublicDeckDetailView({
                         );
                       })}
                     </ul>
-                  </div>
-                ))}
+                  )}
               </div>
-            )}
+
+              {/* Main Deck */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                    Main Deck
+                  </h3>
+                  <span className="font-display text-xs text-slate-400">
+                    {deck.mainCount}/50
+                  </span>
+                </div>
+
+                {mainGroups.length === 0 ? (
+                  <p className="text-xs text-slate-500 italic">
+                    {t('community.noMainCards')}
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {mainGroups.map((group) => (
+                      <div key={group.type}>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                          {group.type} ({group.total})
+                        </p>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {group.entries.map((entry) => {
+                            const owned = showCollectionCheck
+                              ? getOwnedQuantity(entry.card.id)
+                              : null;
+                            const missing =
+                              owned !== null
+                                ? Math.max(0, entry.quantity - owned)
+                                : 0;
+
+                            return (
+                              <li key={entry.card.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => onInspectCard(entry.card)}
+                                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/70 hover:border-blue-500/70 text-left transition-colors cursor-pointer group"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span
+                                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${COLOR_DOT_STYLES[entry.card.color] ??
+                                        'bg-slate-500'
+                                        }`}
+                                    />
+                                    {getSafeImageUrl(entry.card.imageUrl) ? (
+                                      <img
+                                        src={getSafeImageUrl(entry.card.imageUrl)}
+                                        alt=""
+                                        loading="lazy"
+                                        className="w-8 h-11 object-cover rounded border border-slate-700 shrink-0"
+                                      />
+                                    ) : (
+                                      <span
+                                        aria-hidden="true"
+                                        className="w-8 h-11 rounded border border-slate-700 bg-slate-800 shrink-0 flex items-center justify-center text-[9px] text-slate-500"
+                                      >
+                                        —
+                                      </span>
+                                    )}
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-semibold text-slate-100 group-hover:text-blue-300 truncate">
+                                        {entry.card.name}
+                                      </p>
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-display text-xs text-slate-400">
+                                          {entry.card.cardNumber}
+                                          {entry.card.level != null
+                                            ? ` · Lv.${entry.card.level}`
+                                            : ''}
+                                        </span>
+                                        <VariantBadge card={entry.card} compact />
+                                        {missing > 0 && (
+                                          <span
+                                            title={t('deck.missingVariantTooltip', {
+                                              owned,
+                                              qty: entry.quantity,
+                                              missing,
+                                            })}
+                                            className="px-1.5 rounded bg-amber-950/80 border border-amber-600/60 text-[10px] font-semibold text-amber-300"
+                                          >
+                                            {t('deck.missingVariantShort', {
+                                              owned,
+                                              qty: entry.quantity,
+                                              missing,
+                                            })}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <span className="font-display px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-bold text-blue-300 shrink-0">
+                                    x{entry.quantity}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+          </section>
+
+          {/* Panel lateral reutilizando DeckStatsPanel */}
+            <aside className="digivice-panel lg:col-span-4 rounded-2xl p-4 lg:sticky lg:top-6">
+              <DeckStatsPanel stats={deckStats} />
+            </aside>
           </div>
-        </section>
 
-        {/* Panel lateral reutilizando DeckStatsPanel */}
-        <aside className="lg:col-span-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 p-4 lg:sticky lg:top-6">
-          <DeckStatsPanel stats={deckStats} />
-        </aside>
+          {testHandOpen && (
+            <TestHandModal
+              deckName={deck.name}
+              mainEntries={mainEntries}
+              eggEntries={eggEntries}
+              onClose={() => setTestHandOpen(false)}
+            />
+          )}
       </div>
-
-      {testHandOpen && (
-        <TestHandModal
-          deckName={deck.name}
-          mainEntries={mainEntries}
-          eggEntries={eggEntries}
-          onClose={() => setTestHandOpen(false)}
-        />
-      )}
-    </div>
-  );
+      );
 }
 
-export default PublicDeckDetailView;
+      export default PublicDeckDetailView;

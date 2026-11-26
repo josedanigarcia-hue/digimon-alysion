@@ -203,7 +203,7 @@ function CardDetailModal({
   const primaryColor = card.color?.trim() || '';
   const secondaryColor =
     card.color2?.trim() &&
-    card.color2.trim().toLowerCase() !== primaryColor.toLowerCase()
+      card.color2.trim().toLowerCase() !== primaryColor.toLowerCase()
       ? card.color2.trim()
       : '';
 
@@ -258,17 +258,17 @@ function CardDetailModal({
           onClose();
         }
       }}
-      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/80 backdrop-blur-sm p-4`}
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-[#06090F]/85 backdrop-blur-sm p-4`}
     >
-      <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
-        {/* Barra superior con código, posición y botón de cierre */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-3.5 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="font-display text-xs uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700">
-              {card.cardNumber}
-            </span>
-            {totalCount > 1 && (
-              <span className="text-xs text-slate-400">
+        <div className="digivice-panel digivice-hud relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
+          {/* Barra superior con código, posición y botón de cierre */}
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-3.5 bg-[#111827]/95 backdrop-blur border-b border-[#233047]">
+              <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono-code text-xs uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#0B0F17] text-[#00D1FF] border border-[#00D1FF]/40">
+                    {card.cardNumber}
+                  </span>
+                  {totalCount > 1 && (
+              <span className="font-mono-code text-xs text-slate-400">
                 {t('cardDetail.position', {
                   current: currentPosition,
                   total: totalCount,
@@ -281,27 +281,27 @@ function CardDetailModal({
             type="button"
             onClick={onClose}
             aria-label={t('cardDetail.closeAria')}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#161F30] text-slate-300 border border-[#233047] hover:border-[#00D1FF]/60 hover:text-[#00D1FF] transition-colors cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        {/* Contenido principal: imagen a la izquierda y ficha a la derecha en escritorio */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          <div className="md:col-span-5 flex justify-center">
-            {safeImageUrl ? (
-              <div
-                className={`relative w-full max-w-xs md:max-w-full rounded-xl overflow-hidden shadow-lg border border-slate-700/80 ${foilClass}`}
-              >
-                <img
-                  src={safeImageUrl}
-                  alt={card.name}
-                  className="w-full h-auto block"
-                />
-              </div>
-            ) : (
-              <div className="w-full max-w-xs md:max-w-full aspect-[5/7] rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center text-sm text-slate-400">
+              {/* Contenido principal: imagen a la izquierda y ficha a la derecha en escritorio */}
+              <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-5 flex justify-center">
+                  {safeImageUrl ? (
+                    <div
+                      className={`relative w-full max-w-xs md:max-w-full rounded-xl overflow-hidden shadow-lg border border-[#233047] ${foilClass}`}
+                    >
+                      <img
+                        src={safeImageUrl}
+                        alt={card.name}
+                        className="w-full h-auto block"
+                      />
+                    </div>
+                  ) : (
+              <div className="w-full max-w-xs md:max-w-full aspect-[5/7] rounded-xl bg-[#161F30] border border-[#233047] flex items-center justify-center text-sm text-slate-400">
                 {t('common.imageUnavailable')}
               </div>
             )}
@@ -335,14 +335,14 @@ function CardDetailModal({
                 )}
 
                 {card.cardType && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-600">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#161F30] text-slate-200 border border-[#324463]">
                     {card.cardType}
                   </span>
                 )}
 
                 {card.rarity && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                    className={`font-mono-code px-2.5 py-1 rounded-full text-xs font-bold border ${
                       isUnknownRarity(card.rarity) ? '' : 'uppercase'
                     } ${rarityStyle}`}
                   >
@@ -351,7 +351,7 @@ function CardDetailModal({
                 )}
 
                 {setLabel && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-950/60 text-blue-200 border border-blue-800/70">
+                  <span className="font-mono-code px-2.5 py-1 rounded-full text-xs font-medium bg-[#00D1FF]/10 text-[#00D1FF] border border-[#00D1FF]/35">
                     {setLabel}
                   </span>
                 )}
@@ -379,10 +379,10 @@ function CardDetailModal({
                       });
 
                       const activeClass = !variantCard.isAltArt
-                        ? 'bg-blue-600 text-white border-blue-400 shadow'
+                        ? 'bg-[#00D1FF]/15 text-[#00D1FF] border-[#00D1FF]/60 shadow'
                         : isBoxTopper
                           ? 'bg-violet-600 text-white border-violet-300 shadow'
-                          : 'bg-amber-400 text-slate-950 border-amber-200 shadow';
+                          : 'bg-[#FF8A00] text-[#0B0F17] border-[#FFB347] shadow';
 
                       return (
                         <button
@@ -394,7 +394,7 @@ function CardDetailModal({
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                             isSelected
                               ? activeClass
-                              : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
+                              : 'bg-[#161F30] text-slate-300 border-[#233047] hover:border-[#324463] hover:text-white'
                           }`}
                         >
                           {label}
@@ -407,177 +407,177 @@ function CardDetailModal({
             </div>
 
             {/* Cuadrícula inteligente 3x3 de metadatos Digimon TCG */}
-            {(showBaseRow || showEvolutionRow || showCharacteristicsRow) && (
-              <div className="space-y-2.5">
-                {/* 1ª fila: Nivel | DP | Coste de juego */}
-                {showBaseRow && (
-                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.level')}
-                      </p>
-                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
-                        {card.level != null ? `Lv.${card.level}` : '—'}
-                      </p>
-                    </div>
+                  {(showBaseRow || showEvolutionRow || showCharacteristicsRow) && (
+                    <div className="space-y-2.5">
+                      {/* 1ª fila: Nivel | DP | Coste de juego */}
+                      {showBaseRow && (
+                        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                            <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                {t('cardDetail.level')}
+                              </p>
+                                <p className="font-mono-code mt-0.5 text-base sm:text-lg font-bold text-white">
+                                  {card.level != null ? `Lv.${card.level}` : '—'}
+                                </p>
+                            </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.dp')}
-                      </p>
-                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
-                        {card.dp != null
-                          ? card.dp.toLocaleString(locale)
-                          : '—'}
-                      </p>
-                    </div>
+                              <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                  {t('cardDetail.dp')}
+                                </p>
+                                  <p className="font-mono-code mt-0.5 text-base sm:text-lg font-bold text-[#00D1FF]">
+                                    {card.dp != null
+                                      ? card.dp.toLocaleString(locale)
+                                      : '—'}
+                                  </p>
+                              </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.playCost')}
-                      </p>
-                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
-                        {card.playCost != null ? card.playCost : '—'}
-                      </p>
-                    </div>
-                  </div>
+                                <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                  <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                    {t('cardDetail.playCost')}
+                                  </p>
+                                    <p className="font-mono-code mt-0.5 text-base sm:text-lg font-bold text-[#FF8A00]">
+                                      {card.playCost != null ? card.playCost : '—'}
+                                    </p>
+                                </div>
+                              </div>
                 )}
 
-                {/* 2ª fila (Evolución): Coste de evolución | Nivel de evolución | Color de evolución */}
-                {showEvolutionRow && (
-                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.evolutionCost')}
-                      </p>
-                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
-                        {card.evolutionCost != null ? card.evolutionCost : '—'}
-                      </p>
-                    </div>
+                              {/* 2ª fila (Evolución): Coste de evolución | Nivel de evolución | Color de evolución */}
+                              {showEvolutionRow && (
+                                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                                    <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                        {t('cardDetail.evolutionCost')}
+                                      </p>
+                                        <p className="font-mono-code mt-0.5 text-base sm:text-lg font-bold text-white">
+                                          {card.evolutionCost != null ? card.evolutionCost : '—'}
+                                        </p>
+                                    </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.evolutionLevel')}
-                      </p>
-                      <p className="font-display mt-0.5 text-base sm:text-lg font-bold text-white">
-                        {card.evolutionLevel != null
-                          ? `Lv.${card.evolutionLevel}`
-                          : '—'}
-                      </p>
-                    </div>
+                                      <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                        <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                          {t('cardDetail.evolutionLevel')}
+                                        </p>
+                                          <p className="font-mono-code mt-0.5 text-base sm:text-lg font-bold text-white">
+                                            {card.evolutionLevel != null
+                                              ? `Lv.${card.evolutionLevel}`
+                                              : '—'}
+                                          </p>
+                                      </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0 flex flex-col justify-center">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.evolutionColor')}
-                      </p>
-                      {evolutionColors.length > 0 ? (
-                        <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
-                          {evolutionColors.map((evoColor) => (
-                            <span
-                              key={evoColor}
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getColorBadgeStyle(evoColor)}`}
-                            >
-                              {evoColor}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-0.5 text-base sm:text-lg font-bold text-slate-400">
-                          —
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                                        <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0 flex flex-col justify-center">
+                                          <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                            {t('cardDetail.evolutionColor')}
+                                          </p>
+                                          {evolutionColors.length > 0 ? (
+                                            <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+                                              {evolutionColors.map((evoColor) => (
+                                                <span
+                                                  key={evoColor}
+                                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getColorBadgeStyle(evoColor)}`}
+                                                >
+                                                  {evoColor}
+                                                </span>
+                                              ))}
+                                            </div>
+                                          ) : (
+                                            <p className="mt-0.5 text-base sm:text-lg font-bold text-slate-400">
+                                              —
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
                 )}
 
-                {/* 3ª fila (Características): Forma | Atributo | Naturaleza */}
-                {showCharacteristicsRow && (
-                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.form')}
-                      </p>
-                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
-                        {formText || '—'}
-                      </p>
-                    </div>
+                                      {/* 3ª fila (Características): Forma | Atributo | Naturaleza */}
+                                      {showCharacteristicsRow && (
+                                        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                                            <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                                {t('cardDetail.form')}
+                                              </p>
+                                              <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                                                {formText || '—'}
+                                              </p>
+                                            </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.attribute')}
-                      </p>
-                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
-                        {attributeText || '—'}
-                      </p>
-                    </div>
+                                              <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                                <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                                  {t('cardDetail.attribute')}
+                                                </p>
+                                                <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                                                  {attributeText || '—'}
+                                                </p>
+                                              </div>
 
-                    <div className="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2.5 text-center min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {t('cardDetail.traits')}
-                      </p>
-                      <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
-                        {traitParts.length > 0 ? traitParts.join(' / ') : '—'}
-                      </p>
-                    </div>
-                  </div>
+                                                <div className="rounded-xl bg-[#161F30] border border-[#233047] px-2.5 py-2.5 text-center min-w-0">
+                                                  <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                                                    {t('cardDetail.traits')}
+                                                  </p>
+                                                  <p className="mt-0.5 text-sm sm:text-base font-bold text-white break-words leading-snug">
+                                                    {traitParts.length > 0 ? traitParts.join(' / ') : '—'}
+                                                  </p>
+                                                </div>
+                                              </div>
                 )}
-              </div>
+                                            </div>
             )}
 
-            {/* Efecto principal */}
-            {mainEffect && (
-              <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-4 space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-                  {t('cardDetail.effect')}
-                </h3>
-                <EffectText text={mainEffect} />
-              </div>
+                                            {/* Efecto principal */}
+                                            {mainEffect && (
+                                                  <div className="rounded-xl bg-[#161F30] border border-[#233047] p-4 space-y-2">
+                                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00D1FF]">
+                                                      {t('cardDetail.effect')}
+                                                    </h3>
+                                                    <EffectText text={mainEffect} />
+                                                  </div>
             )}
 
-            {/* Efecto heredado / seguridad */}
-            {inheritedEffect && (
-              <div className="rounded-xl bg-slate-800/80 border border-amber-500/30 p-4 space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                  {isSecurityBox
-                    ? t('cardDetail.securityEffect')
-                    : t('cardDetail.inheritedEffect')}
-                </h3>
-                <EffectText text={inheritedEffect} />
-              </div>
+                                                  {/* Efecto heredado / seguridad */}
+                                                  {inheritedEffect && (
+                                                        <div className="rounded-xl bg-[#161F30] border border-[#FF8A00]/35 p-4 space-y-2">
+                                                          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
+                                                            {isSecurityBox
+                                                              ? t('cardDetail.securityEffect')
+                                                              : t('cardDetail.inheritedEffect')}
+                                                          </h3>
+                                                          <EffectText text={inheritedEffect} />
+                                                        </div>
             )}
-          </div>
+                                                    </div>
         </div>
 
         {/* Pie con navegación Anterior / Siguiente */}
-        {totalCount > 1 && (
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-950/60 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={onPrev}
-              disabled={!hasPrev}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              {t('cardDetail.prev')}
-            </button>
+                                            {totalCount > 1 && (
+                                                <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-[#0B0F17]/80 border-t border-[#233047]">
+                                                  <button
+                                                    type="button"
+                                                    onClick={onPrev}
+                                                    disabled={!hasPrev}
+                                                    className="px-4 py-2 rounded-lg text-sm font-medium bg-[#161F30] text-slate-200 border border-[#233047] hover:border-[#00D1FF]/60 hover:text-[#00D1FF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                                  >
+                                                    {t('cardDetail.prev')}
+                                                  </button>
 
-            <span className="hidden sm:inline text-xs text-slate-500">
-              {t('cardDetail.keyboardHint')}
-            </span>
+                                                  <span className="hidden sm:inline text-xs text-slate-500">
+                                                    {t('cardDetail.keyboardHint')}
+                                                  </span>
 
-            <button
-              type="button"
-              onClick={onNext}
-              disabled={!hasNext}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              {t('cardDetail.next')}
-            </button>
-          </div>
+                                                  <button
+                                                    type="button"
+                                                    onClick={onNext}
+                                                    disabled={!hasNext}
+                                                    className="px-4 py-2 rounded-lg text-sm font-medium bg-[#161F30] text-slate-200 border border-[#233047] hover:border-[#00D1FF]/60 hover:text-[#00D1FF] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                                  >
+                                                    {t('cardDetail.next')}
+                                                  </button>
+                                                </div>
         )}
-      </div>
+                                              </div>
     </div>,
-    document.body
-  );
+                                          document.body
+                                          );
 }
 
-export default CardDetailModal;
+                                          export default CardDetailModal;
