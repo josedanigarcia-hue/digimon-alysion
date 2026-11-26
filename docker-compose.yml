@@ -70,6 +70,7 @@ services:
         condition: service_healthy
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env.prod}
+      WWW_SITE_ADDRESS: ${WWW_SITE_ADDRESS:-www.alysiondb.com}
     ports:
       - "80:80"
       - "443:443"

@@ -1,6 +1,10 @@
 # Configuración de Caddy 2 para Digimon Alysion TCG
-# SITE_ADDRESS admite un dominio real (ej. alysion.tudominio.com → HTTPS automático con Let's Encrypt)
-# o :80 para pruebas locales sin TLS.
+# SITE_ADDRESS admite un dominio real (ej. alysiondb.com → HTTPS automático con Let's Encrypt)
+# o :80 para pruebas locales sin TLS (en ese caso define también WWW_SITE_ADDRESS=:8081).
+
+{$WWW_SITE_ADDRESS:www.alysiondb.com} {
+	redir https://{$SITE_ADDRESS}{uri} permanent
+}
 
 {$SITE_ADDRESS} {
 	encode zstd gzip
