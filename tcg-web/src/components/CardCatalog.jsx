@@ -96,12 +96,12 @@ function CardCatalog({
               event.preventDefault();
               onInspectCard(card);
             }}
-                  className={`relative bg - [#111827] rounded - xl overflow - hidden shadow - md border transition - all duration - 200 flex flex - col ${
-        quantity > 0
-        ? 'border-[#00D1FF]/75 ring-1 ring-[#00D1FF]/25'
-        : 'border-[#233047] hover:border-[#324463]'
-                  }`}
-                >
+            className={`relative bg-[#111827] rounded-xl overflow-hidden shadow-md border transition-all duration-200 flex flex-col ${
+              quantity > 0
+                ? 'border-[#00D1FF]/75 ring-1 ring-[#00D1FF]/25'
+                : 'border-[#233047] hover:border-[#324463]'
+            }`}
+          >
       {/* Botón de detalle (lupa) */}
       <button
         type="button"

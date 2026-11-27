@@ -579,6 +579,22 @@ export function useDeckBuilder(
     showFeedback('info', { key: 'deck.feedback.newDraft' });
   }, [showFeedback]);
 
+  const importDeckEntries = useCallback(
+    (entries, importedCount) => {
+      if (!entries || typeof entries !== 'object') return;
+      setApiError(null);
+      setActiveDeck((prev) => ({
+        ...prev,
+        entries: { ...entries },
+      }));
+      showFeedback('success', {
+        key: 'deck.feedback.imported',
+        params: { count: importedCount },
+      });
+    },
+    [showFeedback]
+  );
+
   const loadDeck = useCallback(
     async (deckId) => {
       if (!isAuthenticated) return;
@@ -688,6 +704,7 @@ export function useDeckBuilder(
     saveDeckAsNew,
     toggleDeckVisibility,
     applyClonedDeck,
+    importDeckEntries,
     createNewDeck,
     loadDeck,
     deleteSavedDeck,

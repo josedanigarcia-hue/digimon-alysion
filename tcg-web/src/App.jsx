@@ -641,6 +641,8 @@ function App() {
                       {/* En móvil el panel aparece primero (colapsable) y en escritorio a la derecha */}
                       <div className="order-1 lg:order-2 lg:col-span-4">
                         <DeckPanel
+                          catalogCards={cards}
+                          authorUsername={user?.username ?? null}
                           isAuthenticated={isAuthenticated}
                           isLoadingCollection={collection.isLoading}
                           getOwnedQuantity={collection.getOwnedQuantity}
@@ -674,6 +676,7 @@ function App() {
                           onToggleDeckVisibility={deckBuilder.toggleDeckVisibility}
                           onCreateNewDeck={deckBuilder.createNewDeck}
                           onClearDeck={deckBuilder.clearDeck}
+                          onImportDeckEntries={deckBuilder.importDeckEntries}
                           onLoadDeck={deckBuilder.loadDeck}
                           onDeleteSavedDeck={deckBuilder.deleteSavedDeck}
                         />

@@ -3,6 +3,8 @@ import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
 import DeckOverwriteModal from './DeckOverwriteModal';
+import DeckExportModal from './DeckExportModal';
+import DeckImportModal from './DeckImportModal';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
@@ -130,6 +132,8 @@ function DeckPanel({
   isAuthenticated,
   isLoadingCollection,
   getOwnedQuantity,
+  catalogCards = [],
+  authorUsername = null,
   activeDeck,
   savedDecks,
   eggEntries,
@@ -160,6 +164,7 @@ function DeckPanel({
   onToggleDeckVisibility,
   onCreateNewDeck,
   onClearDeck,
+  onImportDeckEntries,
   onLoadDeck,
   onDeleteSavedDeck,
 }) {
@@ -169,6 +174,8 @@ function DeckPanel({
   const [activeTab, setActiveTab] = useState('list');
   const [overwriteModalOpen, setOverwriteModalOpen] = useState(false);
   const [testHandOpen, setTestHandOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -371,6 +378,32 @@ function DeckPanel({
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0B0F17] hover:bg-red-950/70 text-slate-300 hover:text-red-200 border border-[#233047] hover:border-red-500/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             {t('deck.clearCards')}
+          </button>
+        </div>
+
+        {/* Acciones de Exportar / Importar mazo */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setExportModalOpen(true)}
+            disabled={totalCards === 0}
+            title={
+              totalCards === 0
+                ? t('deckExport.buttonDisabledTitle')
+                : t('deckExport.buttonTitle')
+            }
+            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#161F30] hover:bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/40 hover:border-[#00D1FF]/70 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            {t('deckExport.button')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            disabled={isSaving}
+            title={t('deckImport.buttonTitle')}
+            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            {t('deckImport.button')}
           </button>
         </div>
 
@@ -860,6 +893,33 @@ function DeckPanel({
       mainEntries={mainEntries}
       eggEntries={eggEntries}
       onClose={() => setTestHandOpen(false)}
+    />
+  )
+}
+
+{
+  exportModalOpen && (
+    <DeckExportModal
+      deckName={activeDeck.name}
+      authorUsername={authorUsername}
+      eggEntries={eggEntries}
+      mainEntries={mainEntries}
+      eggCount={eggCount}
+      mainCount={mainCount}
+      onClose={() => setExportModalOpen(false)}
+    />
+  )
+}
+
+{
+  importModalOpen && (
+    <DeckImportModal
+      catalogCards={catalogCards}
+      currentTotalCards={totalCards}
+      onApplyImport={(entries, importedCount) => {
+        onImportDeckEntries?.(entries, importedCount);
+      }}
+      onClose={() => setImportModalOpen(false)}
     />
   )
 }

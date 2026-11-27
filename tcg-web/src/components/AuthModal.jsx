@@ -245,14 +245,14 @@ function AuthModal({ initialTab = 'login', notice = null, onClose }) {
             <button
               type="button"
               onClick={() => handleSwitchTab('login')}
-              className={`py - 2 rounded - lg font - display text - sm font - semibold transition - colors cursor - pointer ${
-  activeTab === 'login'
-    ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40 shadow'
-    : 'text-slate-400 hover:text-white border border-transparent'
-} `}
+              className={`py-2 rounded-lg font-display text-sm font-semibold transition-colors cursor-pointer ${
+                activeTab === 'login'
+                  ? 'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/40 shadow'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
             >
-{ t('auth.loginTitle') }
-            </button >
+              {t('auth.loginTitle')}
+            </button>
   <button
     type="button"
     onClick={() => handleSwitchTab('register')}

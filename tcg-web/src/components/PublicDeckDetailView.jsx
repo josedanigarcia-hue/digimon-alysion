@@ -7,6 +7,7 @@ import {
 } from '../services/publicDeckApi';
 import { computeDeckStats } from '../utils/deckStats';
 import DeckStatsPanel from './DeckStatsPanel';
+import DeckExportModal from './DeckExportModal';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
 import { getSafeImageUrl } from '../utils/safeUrl';
@@ -83,6 +84,7 @@ function PublicDeckDetailView({
   const [isVoting, setIsVoting] = useState(false);
   const [isCloning, setIsCloning] = useState(false);
   const [testHandOpen, setTestHandOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -391,6 +393,20 @@ function PublicDeckDetailView({
 
               <button
                 type="button"
+                onClick={() => setExportModalOpen(true)}
+                disabled={totalCards === 0}
+                title={
+                  totalCards === 0
+                    ? t('deckExport.buttonDisabledTitle')
+                    : t('deckExport.buttonTitle')
+                }
+                className="px-3.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                {t('deckExport.button')}
+              </button>
+
+              <button
+                type="button"
                 onClick={handleCopyShareLink}
                 className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 border border-[#233047] transition-colors cursor-pointer"
               >
@@ -695,6 +711,18 @@ function PublicDeckDetailView({
               mainEntries={mainEntries}
               eggEntries={eggEntries}
               onClose={() => setTestHandOpen(false)}
+            />
+          )}
+
+          {exportModalOpen && (
+            <DeckExportModal
+              deckName={deck.name}
+              authorUsername={deck.authorUsername}
+              eggEntries={eggEntries}
+              mainEntries={mainEntries}
+              eggCount={deck.eggCount ?? eggEntries.reduce((sum, e) => sum + e.quantity, 0)}
+              mainCount={deck.mainCount ?? mainEntries.reduce((sum, e) => sum + e.quantity, 0)}
+              onClose={() => setExportModalOpen(false)}
             />
           )}
       </div>
