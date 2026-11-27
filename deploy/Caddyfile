@@ -24,7 +24,21 @@
 		file_server
 	}
 
-	# 3) Frontend React SPA + cabeceras de seguridad específicas del frontend
+	# 3) Archivos estáticos SEO y social en raíz (servidos directo desde disco, nunca caen en fallback SPA)
+	@seo_static path /robots.txt /sitemap.xml /og-image.png
+	handle @seo_static {
+		root * /srv/www
+		header {
+			X-Content-Type-Options "nosniff"
+			Cache-Control "public, max-age=3600"
+		}
+		@og_image path /og-image.png
+		header @og_image Cache-Control "public, max-age=86400"
+		try_files {path} =404
+		file_server
+	}
+
+	# 4) Frontend React SPA + cabeceras de seguridad específicas del frontend
 	handle {
 		root * /srv/www
 
@@ -34,7 +48,7 @@
 			Referrer-Policy "strict-origin-when-cross-origin"
 			Permissions-Policy "camera=(), microphone=(), geolocation=()"
 			Strict-Transport-Security "max-age=31536000; includeSubDomains"
-			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		}
 
 		@assets path /assets/*

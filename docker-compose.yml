@@ -64,6 +64,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_KOFI_URL: ${VITE_KOFI_URL:-}
+        VITE_CF_ANALYTICS_TOKEN: ${VITE_CF_ANALYTICS_TOKEN:-}
     restart: unless-stopped
     depends_on:
       api:
