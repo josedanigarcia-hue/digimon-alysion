@@ -115,6 +115,7 @@ public class PublicDeckService {
 
             orderedResults.add(new PublicDeckSummaryDTO(
                     deck.getShareCode(),
+                    deck.getAlysionDeckCode(),
                     deck.getName(),
                     authorUsername,
                     meta.mainCount(),
@@ -167,6 +168,7 @@ public class PublicDeckService {
 
         return new PublicDeckDetailDTO(
                 deck.getShareCode(),
+                deck.getAlysionDeckCode(),
                 deck.getName(),
                 authorUsername,
                 meta.mainCount(),
@@ -209,6 +211,7 @@ public class PublicDeckService {
         clonedDeck.setName(buildClonedDeckName(sourceDeck.getName()));
         clonedDeck.setIsPublic(false);
         clonedDeck.setShareCode(deckService.generateUniqueShareCode());
+        clonedDeck.setAlysionDeckCode(sourceDeck.getAlysionDeckCode());
         LocalDateTime now = LocalDateTime.now();
         clonedDeck.setCreatedAt(now);
         clonedDeck.setUpdatedAt(now);

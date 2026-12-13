@@ -5,6 +5,7 @@ import java.util.List;
 
 public record PublicDeckDetailDTO(
         String shareCode,
+        String alysionDeckCode,
         String name,
         String authorUsername,
         int mainCount,

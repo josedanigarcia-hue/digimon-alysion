@@ -1,6 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { MAX_EGG_CARDS, MAX_MAIN_CARDS } from '../hooks/useDeckBuilder';
+import {
+  MAX_EGG_CARDS,
+  MAX_MAIN_CARDS,
+  ALYSION_DECK_CODE_LENGTH,
+} from '../hooks/useDeckBuilder';
 import { computeDeckStats } from '../utils/deckStats';
+import { exportDeckAsPng } from '../utils/deckImageExporter';
 import DeckStatsPanel from './DeckStatsPanel';
 import DeckOverwriteModal from './DeckOverwriteModal';
 import DeckExportModal from './DeckExportModal';
@@ -141,6 +146,8 @@ function DeckPanel({
   eggCount,
   mainCount,
   isDeckValid,
+  isAlysionCodeValid = true,
+  hasUnsavedChanges = false,
   isLoadingDecks,
   loadingDeckId,
   isSaving,
@@ -159,6 +166,7 @@ function DeckPanel({
   onRemoveCard,
   onInspectCard,
   onDeckNameChange,
+  onAlysionDeckCodeChange,
   onSaveDeck,
   onSaveDeckAsNew,
   onToggleDeckVisibility,
@@ -176,6 +184,8 @@ function DeckPanel({
   const [testHandOpen, setTestHandOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const [pngExportError, setPngExportError] = useState(null);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -264,6 +274,26 @@ function DeckPanel({
   const mainProgress = Math.min((mainCount / MAX_MAIN_CARDS) * 100, 100);
   const eggProgress = Math.min((eggCount / MAX_EGG_CARDS) * 100, 100);
 
+  const handleExportPngDirect = async () => {
+    if (totalCards === 0 || isExportingPng) return;
+    setIsExportingPng(true);
+    setPngExportError(null);
+    try {
+      await exportDeckAsPng({
+        deckName: activeDeck.name,
+        author: authorUsername,
+        alysionDeckCode: activeDeck.alysionDeckCode,
+        cards: [...eggEntries, ...mainEntries],
+        stats: deckStats,
+        t,
+      });
+    } catch {
+      setPngExportError({ key: 'deckExport.pngExportError' });
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
+
   // Cruce con la colección del usuario (solo visible cuando está autenticado y la colección cargó)
   const showCollectionCheck = isAuthenticated && !isLoadingCollection;
   const totalMissingCopies = useMemo(() => {
@@ -318,18 +348,25 @@ function DeckPanel({
             >
               {t('deck.nameLabel')}
             </label>
-            <span
-              className={`font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded-md border ${activeDeck.id != null
-                ? 'bg-[#FF8A00]/15 text-[#FFB347] border-[#FF8A00]/50'
-                : 'bg-[#0B0F17] text-slate-400 border-[#233047]'
-                }`}
-            >
-              {activeDeck.id != null
-                ? t('deck.editingBadge', { id: activeDeck.id })
-                : isAuthenticated
-                  ? t('deck.unsavedBadge')
-                  : t('deck.localDraftBadge')}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {activeDeck.id != null && hasUnsavedChanges && (
+                <span className="font-mono-code text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/45">
+                  {t('deck.unsavedChangesBadge')}
+                </span>
+              )}
+              <span
+                className={`font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded-md border ${activeDeck.id != null
+                  ? 'bg-[#FF8A00]/15 text-[#FFB347] border-[#FF8A00]/50'
+                  : 'bg-[#0B0F17] text-slate-400 border-[#233047]'
+                  }`}
+              >
+                {activeDeck.id != null
+                  ? t('deck.editingBadge', { id: activeDeck.id })
+                  : isAuthenticated
+                    ? t('deck.unsavedBadge')
+                    : t('deck.localDraftBadge')}
+              </span>
+            </div>
           </div>
           <input
             id="deck-name-input"
@@ -347,13 +384,56 @@ function DeckPanel({
           )}
         </div>
 
+        {/* Código oficial opcional de Digimon Alysion (9 dígitos) */}
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label
+              htmlFor="deck-alysion-code-input"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+            >
+              {t('deck.alysionCodeLabel')}
+            </label>
+            <span className="font-mono-code text-[10px] text-slate-500">
+              {t('deck.alysionCodeOptional')}
+            </span>
+          </div>
+          <input
+            id="deck-alysion-code-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={ALYSION_DECK_CODE_LENGTH}
+            value={activeDeck.alysionDeckCode ?? ''}
+            onChange={(event) => onAlysionDeckCodeChange?.(event.target.value)}
+            onPaste={(event) => {
+              const pasted = event.clipboardData?.getData('text');
+              if (typeof pasted === 'string') {
+                event.preventDefault();
+                onAlysionDeckCodeChange?.(pasted);
+              }
+            }}
+            placeholder={t('deck.alysionCodePlaceholder')}
+            aria-invalid={!isAlysionCodeValid}
+            className={`w-full px-3 py-1.5 rounded-lg bg-[#0B0F17] border font-mono-code text-sm tracking-widest text-[#00D1FF] placeholder-slate-600 focus:outline-none transition-colors ${
+              isAlysionCodeValid
+                ? 'border-[#233047] focus:border-[#00D1FF]'
+                : 'border-red-500/70 focus:border-red-400'
+            }`}
+          />
+          {!isAlysionCodeValid && (
+            <p role="alert" className="mt-1 text-[11px] text-red-300">
+              {t('deck.alysionCodeInvalid')}
+            </p>
+          )}
+        </div>
+
         {/* Acciones del mazo */}
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={handleSaveButtonClick}
-            disabled={isSaving}
-            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] disabled:opacity-50 disabled:cursor-wait transition-colors cursor-pointer"
+            disabled={isSaving || !isAlysionCodeValid}
+            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-bold bg-[#FF8A00] hover:bg-[#FFA02E] text-[#0B0F17] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             {isSaving
               ? t('deck.saving')
@@ -381,30 +461,54 @@ function DeckPanel({
           </button>
         </div>
 
-        {/* Acciones de Exportar / Importar mazo */}
-        <div className="grid grid-cols-2 gap-1.5">
+        {/* Acciones de exportación directa PNG + Texto/Simulador e Importar */}
+        <div className="space-y-1.5">
           <button
             type="button"
-            onClick={() => setExportModalOpen(true)}
-            disabled={totalCards === 0}
+            onClick={handleExportPngDirect}
+            disabled={totalCards === 0 || isExportingPng}
             title={
               totalCards === 0
                 ? t('deckExport.buttonDisabledTitle')
-                : t('deckExport.buttonTitle')
+                : t('deckExport.exportPngTitle')
             }
-            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#161F30] hover:bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/40 hover:border-[#00D1FF]/70 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="w-full px-3 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#161F30] hover:bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/40 hover:border-[#00D1FF]/70 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
-            {t('deckExport.button')}
+            {isExportingPng
+              ? t('deckExport.exportingPng')
+              : t('deckExport.exportPngButton')}
           </button>
-          <button
-            type="button"
-            onClick={() => setImportModalOpen(true)}
-            disabled={isSaving}
-            title={t('deckImport.buttonTitle')}
-            className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            {t('deckImport.button')}
-          </button>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setExportModalOpen(true)}
+              disabled={totalCards === 0}
+              title={
+                totalCards === 0
+                  ? t('deckExport.buttonDisabledTitle')
+                  : t('deckExport.textModalTitle')
+              }
+              className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              {t('deckExport.textModalButton')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              disabled={isSaving}
+              title={t('deckImport.buttonTitle')}
+              className="px-2.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              {t('deckImport.button')}
+            </button>
+          </div>
+
+          {pngExportError && (
+            <p role="alert" className="text-[11px] text-red-300">
+              {resolveMessage(pngExportError)}
+            </p>
+          )}
         </div>
 
         {/* Control de visibilidad Privado / Público y enlace compartible (solo en mazos guardados) */}
@@ -902,10 +1006,12 @@ function DeckPanel({
     <DeckExportModal
       deckName={activeDeck.name}
       authorUsername={authorUsername}
+      alysionDeckCode={activeDeck.alysionDeckCode}
       eggEntries={eggEntries}
       mainEntries={mainEntries}
       eggCount={eggCount}
       mainCount={mainCount}
+      initialTab="text"
       onClose={() => setExportModalOpen(false)}
     />
   )

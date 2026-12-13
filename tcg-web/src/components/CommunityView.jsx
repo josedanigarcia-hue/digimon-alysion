@@ -291,6 +291,18 @@ function CommunityView({
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F17]/95 via-[#0B0F17]/30 to-transparent" />
 
+                {/* Badge discreto si el mazo incluye código oficial de Digimon Alysion */}
+                {deck.alysionDeckCode && (
+                  <span
+                    title={t('community.alysionCodeBadgeTitle', {
+                      code: deck.alysionDeckCode,
+                    })}
+                    className="font-mono-code absolute top-3 left-3 z-10 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#0B0F17]/85 text-[#FFB347] border border-[#FF8A00]/55 backdrop-blur-sm"
+                  >
+                    {t('community.alysionCodeBadge')}
+                  </span>
+                )}
+
                 {/* Botón de voto interactivo independiente */}
                 <button
                   type="button"

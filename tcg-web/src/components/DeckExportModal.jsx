@@ -6,23 +6,25 @@ import {
   formatDeckAsSimJson,
 } from '../utils/deckTextFormat';
 import {
-  renderDeckToCanvas,
+  renderDeckCanvas,
   downloadDeckPng,
   copyDeckPngToClipboard,
   supportsClipboardImageCopy,
-} from '../utils/deckImageExport';
+} from '../utils/deckImageExporter';
 
 function DeckExportModal({
   deckName,
   authorUsername = null,
+  alysionDeckCode = null,
   eggEntries = [],
   mainEntries = [],
   eggCount = 0,
   mainCount = 0,
+  initialTab = 'image',
   onClose,
 }) {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState('image');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [textFormat, setTextFormat] = useState('standard');
   const [isRendering, setIsRendering] = useState(true);
   const [failedImages, setFailedImages] = useState(0);
@@ -62,8 +64,6 @@ function DeckExportModal({
     };
   }, [onClose]);
 
-  const unnamedLabel = t('common.unnamedDeck');
-
   // Dibuja la ficha directamente en <canvas> cuando está activa la pestaña de imagen
   useEffect(() => {
     if (activeTab !== 'image') return undefined;
@@ -73,14 +73,14 @@ function DeckExportModal({
     let cancelled = false;
     setIsRendering(true);
 
-    renderDeckToCanvas(canvas, {
+    renderDeckCanvas({
+      canvas,
       deckName,
-      authorUsername,
+      author: authorUsername,
+      alysionDeckCode,
       eggEntries,
       mainEntries,
-      eggCount,
-      mainCount,
-      labels: { unnamedDeck: unnamedLabel },
+      t,
     })
       .then((result) => {
         if (!cancelled && result) {
@@ -100,11 +100,12 @@ function DeckExportModal({
     activeTab,
     deckName,
     authorUsername,
+    alysionDeckCode,
     eggEntries,
     mainEntries,
     eggCount,
     mainCount,
-    unnamedLabel,
+    t,
   ]);
 
   const exportedText = useMemo(() => {
@@ -183,7 +184,7 @@ function DeckExportModal({
               {t('deckExport.title')}
             </h2>
             <p className="text-xs text-slate-400 truncate">
-              {deckName?.trim() || unnamedLabel} ·{' '}
+              {deckName?.trim() || t('common.unnamedDeck')} ·{' '}
               <span className="font-mono-code text-[#00D1FF]">
                 Eggs {eggCount}/5 · Main {mainCount}/50
               </span>

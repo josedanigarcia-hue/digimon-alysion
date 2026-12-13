@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -36,6 +37,7 @@ public class DeckService {
     private static final int MAX_MAIN_DECK = 50;
     private static final int SHARE_CODE_BYTES = 12; // 12 bytes -> 16 caracteres Base64 URL-safe
     private static final int MAX_SHARE_CODE_RETRIES = 5;
+    private static final Pattern ALYSION_DECK_CODE_PATTERN = Pattern.compile("^\\d{9}$");
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -113,6 +115,7 @@ public class DeckService {
     @Transactional
     public DeckResponseDTO createDeck(DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
+        String normalizedAlysionCode = normalizeAndValidateAlysionDeckCode(request.alysionDeckCode());
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
         enforceMaxDecksPerUser(userId);
 
@@ -124,6 +127,7 @@ public class DeckService {
         deck.setName(normalizedName);
         deck.setIsPublic(Boolean.TRUE.equals(request.isPublic()));
         deck.setShareCode(generateUniqueShareCode());
+        deck.setAlysionDeckCode(normalizedAlysionCode);
 
         // Guardamos primero el Deck para obtener su id AUTO_INCREMENT antes de enlazar
         // la PK compuesta de deck_cards
@@ -141,12 +145,14 @@ public class DeckService {
     @Transactional
     public DeckResponseDTO updateDeck(Integer id, DeckRequestDTO request, Integer userId) {
         String normalizedName = validateDeckName(request);
+        String normalizedAlysionCode = normalizeAndValidateAlysionDeckCode(request.alysionDeckCode());
         Map<Integer, ValidatedCardEntry> validatedCards = validateAndResolveCards(request.cards());
 
         Deck deck = deckRepository.findDetailedByIdAndUserId(id, userId)
                 .orElseThrow(() -> new DeckNotFoundException("No se encontró ningún mazo con id=" + id + "."));
 
         deck.setName(normalizedName);
+        deck.setAlysionDeckCode(normalizedAlysionCode);
         if (request.isPublic() != null) {
             deck.setIsPublic(request.isPublic());
         }
@@ -207,6 +213,19 @@ public class DeckService {
         String trimmed = request.name().trim();
         if (trimmed.length() > 100) {
             throw new DeckValidationException("El nombre del mazo no puede superar los 100 caracteres.");
+        }
+        return trimmed;
+    }
+
+    private String normalizeAndValidateAlysionDeckCode(String rawCode) {
+        if (rawCode == null || rawCode.isBlank()) {
+            return null;
+        }
+        String trimmed = rawCode.trim();
+        if (!ALYSION_DECK_CODE_PATTERN.matcher(trimmed).matches()) {
+            throw new DeckValidationException(
+                    "El código de mazo de Digimon Alysion debe tener exactamente 9 dígitos numéricos."
+            );
         }
         return trimmed;
     }

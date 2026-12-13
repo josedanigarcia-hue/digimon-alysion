@@ -10,6 +10,7 @@ import DeckStatsPanel from './DeckStatsPanel';
 import DeckExportModal from './DeckExportModal';
 import TestHandModal from './TestHandModal';
 import VariantBadge from './VariantBadge';
+import { exportDeckAsPng } from '../utils/deckImageExporter';
 import { getSafeImageUrl } from '../utils/safeUrl';
 import { useI18n } from '../i18n/useI18n';
 
@@ -85,13 +86,19 @@ function PublicDeckDetailView({
   const [isCloning, setIsCloning] = useState(false);
   const [testHandOpen, setTestHandOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
+  const [codeCopyFeedback, setCodeCopyFeedback] = useState(null);
   const copyTimerRef = useRef(null);
+  const codeCopyTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (codeCopyTimerRef.current) {
+        window.clearTimeout(codeCopyTimerRef.current);
       }
     };
   }, []);
@@ -249,6 +256,43 @@ function PublicDeckDetailView({
     }, 2500);
   };
 
+  const handleCopyAlysionCode = async () => {
+    if (!deck?.alysionDeckCode) return;
+    try {
+      await navigator.clipboard.writeText(deck.alysionDeckCode);
+      setCodeCopyFeedback({ key: 'community.alysionCodeCopied' });
+    } catch {
+      setCodeCopyFeedback({ key: 'community.copyErrorAuto' });
+    }
+
+    if (codeCopyTimerRef.current) {
+      window.clearTimeout(codeCopyTimerRef.current);
+    }
+    codeCopyTimerRef.current = window.setTimeout(() => {
+      setCodeCopyFeedback(null);
+    }, 2500);
+  };
+
+  const handleExportPngDirect = async () => {
+    if (!deck || totalCards === 0 || isExportingPng) return;
+    setIsExportingPng(true);
+    setError(null);
+    try {
+      await exportDeckAsPng({
+        deckName: deck.name,
+        author: deck.authorUsername,
+        alysionDeckCode: deck.alysionDeckCode,
+        cards: allEntries,
+        stats: deckStats,
+        t,
+      });
+    } catch {
+      setError({ key: 'deckExport.pngExportError' });
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
+
   const handleToggleVote = async () => {
     if (!deck) return;
     if (!isAuthenticated) {
@@ -393,16 +437,32 @@ function PublicDeckDetailView({
 
               <button
                 type="button"
+                onClick={handleExportPngDirect}
+                disabled={totalCards === 0 || isExportingPng}
+                title={
+                  totalCards === 0
+                    ? t('deckExport.buttonDisabledTitle')
+                    : t('deckExport.exportPngTitle')
+                }
+                className="px-3.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#161F30] hover:bg-[#00D1FF]/15 text-[#00D1FF] border border-[#00D1FF]/45 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                {isExportingPng
+                  ? t('deckExport.exportingPng')
+                  : t('deckExport.exportPngButton')}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setExportModalOpen(true)}
                 disabled={totalCards === 0}
                 title={
                   totalCards === 0
                     ? t('deckExport.buttonDisabledTitle')
-                    : t('deckExport.buttonTitle')
+                    : t('deckExport.textModalTitle')
                 }
                 className="px-3.5 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#0B0F17] hover:bg-[#161F30] text-slate-200 hover:text-[#00D1FF] border border-[#233047] hover:border-[#00D1FF]/45 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                {t('deckExport.button')}
+                {t('deckExport.textModalButton')}
               </button>
 
               <button
@@ -483,6 +543,29 @@ function PublicDeckDetailView({
               </div>
             )}
           </div>
+
+          {deck.alysionDeckCode && (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#0B0F17] border border-[#FF8A00]/45">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFB347]">
+                  {t('community.alysionCodeLabel')}
+                </span>
+                <code className="font-mono-code text-base font-bold tracking-[0.18em] text-white px-2.5 py-0.5 rounded-md bg-[#161F30] border border-[#233047]">
+                  {deck.alysionDeckCode}
+                </code>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopyAlysionCode}
+                className="px-3 py-1.5 rounded-lg font-display text-xs font-semibold bg-[#FF8A00]/15 hover:bg-[#FF8A00]/25 text-[#FFB347] border border-[#FF8A00]/50 transition-colors cursor-pointer"
+              >
+                {codeCopyFeedback
+                  ? resolveMessage(codeCopyFeedback)
+                  : t('community.copyAlysionCode')}
+              </button>
+            </div>
+          )}
 
           {resolvedError && (
             <div
@@ -718,10 +801,12 @@ function PublicDeckDetailView({
             <DeckExportModal
               deckName={deck.name}
               authorUsername={deck.authorUsername}
+              alysionDeckCode={deck.alysionDeckCode}
               eggEntries={eggEntries}
               mainEntries={mainEntries}
               eggCount={deck.eggCount ?? eggEntries.reduce((sum, e) => sum + e.quantity, 0)}
               mainCount={deck.mainCount ?? mainEntries.reduce((sum, e) => sum + e.quantity, 0)}
+              initialTab="text"
               onClose={() => setExportModalOpen(false)}
             />
           )}

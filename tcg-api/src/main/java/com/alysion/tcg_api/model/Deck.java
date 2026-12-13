@@ -32,6 +32,9 @@ public class Deck {
     @Column(name = "share_code", nullable = false, unique = true, length = 32)
     private String shareCode;
 
+    @Column(name = "alysion_deck_code", length = 16)
+    private String alysionDeckCode;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

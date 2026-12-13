@@ -11,6 +11,19 @@ import {
 export const MAX_EGG_CARDS = 5;
 export const MAX_MAIN_CARDS = 50;
 export const MAX_COPIES_PER_CARD = 4;
+export const ALYSION_DECK_CODE_LENGTH = 9;
+export const ALYSION_DECK_CODE_REGEX = /^\d{9}$/;
+
+export function sanitizeAlysionDeckCodeInput(rawValue) {
+  return String(rawValue ?? '')
+    .replace(/\D/g, '')
+    .slice(0, ALYSION_DECK_CODE_LENGTH);
+}
+
+export function isValidAlysionDeckCode(rawValue) {
+  const trimmed = String(rawValue ?? '').trim();
+  return trimmed === '' || ALYSION_DECK_CODE_REGEX.test(trimmed);
+}
 
 const MAIN_TYPE_ORDER = ['Digimon', 'Tamer', 'Option'];
 
@@ -18,6 +31,7 @@ function createEmptyDeck(name = '') {
   return {
     id: null,
     name,
+    alysionDeckCode: '',
     isPublic: false,
     shareCode: null,
     voteCount: 0,
@@ -53,6 +67,7 @@ function deckDtoToActiveDeck(deckDto) {
   return {
     id: deckDto.id,
     name: deckDto.name ?? '',
+    alysionDeckCode: deckDto.alysionDeckCode ?? '',
     isPublic: Boolean(deckDto.isPublic),
     shareCode: deckDto.shareCode ?? null,
     voteCount: deckDto.voteCount ?? 0,
@@ -305,6 +320,44 @@ export function useDeckBuilder(
   }, [activeDeck.entries, resolveCardFromEntryKey]);
 
   const isDeckValid = mainCount === MAX_MAIN_CARDS && eggCount <= MAX_EGG_CARDS;
+  const isAlysionCodeValid = isValidAlysionDeckCode(activeDeck.alysionDeckCode);
+
+  // Detecta cambios sin guardar comparando el borrador activo frente al mazo persistido
+  const hasUnsavedChanges = useMemo(() => {
+    const normalizedName = (activeDeck.name ?? '').trim();
+    const normalizedCode = (activeDeck.alysionDeckCode ?? '').trim();
+
+    if (activeDeck.id == null) {
+      return (
+        normalizedName.length > 0 ||
+        normalizedCode.length > 0 ||
+        quantitiesByCardId.size > 0
+      );
+    }
+
+    const saved = savedDecks.find((deck) => deck.id === activeDeck.id);
+    if (!saved) return false;
+
+    if (normalizedName !== (saved.name ?? '').trim()) return true;
+    if (normalizedCode !== (saved.alysionDeckCode ?? '').trim()) return true;
+
+    const savedQtyById = new Map();
+    for (const item of saved.cards ?? []) {
+      if (item.cardId != null && item.quantity > 0) {
+        savedQtyById.set(
+          item.cardId,
+          (savedQtyById.get(item.cardId) ?? 0) + item.quantity
+        );
+      }
+    }
+
+    if (savedQtyById.size !== quantitiesByCardId.size) return true;
+    for (const [cardId, qty] of quantitiesByCardId.entries()) {
+      if (savedQtyById.get(cardId) !== qty) return true;
+    }
+
+    return false;
+  }, [activeDeck.id, activeDeck.name, activeDeck.alysionDeckCode, savedDecks, quantitiesByCardId]);
 
   const getCardQuantity = useCallback(
     (cardId) => quantitiesByCardId.get(cardId) ?? 0,
@@ -428,6 +481,14 @@ export function useDeckBuilder(
     }));
   }, []);
 
+  const setAlysionDeckCode = useCallback((rawCode) => {
+    const sanitized = sanitizeAlysionDeckCodeInput(rawCode);
+    setActiveDeck((prev) => ({
+      ...prev,
+      alysionDeckCode: sanitized,
+    }));
+  }, []);
+
   const clearDeck = useCallback(() => {
     setActiveDeck((prev) => ({
       ...prev,
@@ -440,6 +501,12 @@ export function useDeckBuilder(
     async ({ saveAsNew = false } = {}) => {
       if (!isAuthenticated) {
         onRequireAuth?.({ key: 'deck.requireAuthSave' });
+        return false;
+      }
+
+      const normalizedCode = (activeDeck.alysionDeckCode ?? '').trim();
+      if (normalizedCode && !ALYSION_DECK_CODE_REGEX.test(normalizedCode)) {
+        setApiError({ key: 'deck.alysionCodeInvalid' });
         return false;
       }
 
@@ -464,6 +531,7 @@ export function useDeckBuilder(
       const payload = {
         name: activeDeck.name.trim(),
         isPublic: isUpdating ? Boolean(activeDeck.isPublic) : false,
+        alysionDeckCode: normalizedCode || null,
         cards: payloadCards,
       };
 
@@ -680,6 +748,8 @@ export function useDeckBuilder(
     eggCount,
     mainCount,
     isDeckValid,
+    isAlysionCodeValid,
+    hasUnsavedChanges,
     isLoadingDecks,
     loadingDeckId,
     isSaving,
@@ -699,6 +769,7 @@ export function useDeckBuilder(
     addCard,
     removeCard,
     setDeckName,
+    setAlysionDeckCode,
     clearDeck,
     saveDeck,
     saveDeckAsNew,

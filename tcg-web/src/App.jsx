@@ -653,6 +653,8 @@ function App() {
                           eggCount={deckBuilder.eggCount}
                           mainCount={deckBuilder.mainCount}
                           isDeckValid={deckBuilder.isDeckValid}
+                          isAlysionCodeValid={deckBuilder.isAlysionCodeValid}
+                          hasUnsavedChanges={deckBuilder.hasUnsavedChanges}
                           isLoadingDecks={deckBuilder.isLoadingDecks}
                           loadingDeckId={deckBuilder.loadingDeckId}
                           isSaving={deckBuilder.isSaving}
@@ -671,6 +673,7 @@ function App() {
                           onRemoveCard={deckBuilder.removeCard}
                           onInspectCard={handleInspectCard}
                           onDeckNameChange={deckBuilder.setDeckName}
+                          onAlysionDeckCodeChange={deckBuilder.setAlysionDeckCode}
                           onSaveDeck={deckBuilder.saveDeck}
                           onSaveDeckAsNew={deckBuilder.saveDeckAsNew}
                           onToggleDeckVisibility={deckBuilder.toggleDeckVisibility}

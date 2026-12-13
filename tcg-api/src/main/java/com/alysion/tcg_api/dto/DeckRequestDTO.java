@@ -13,6 +13,9 @@ public record DeckRequestDTO(
 
         Boolean isPublic,
 
+        @Size(max = 32, message = "El código de mazo de Alysion no puede superar los 32 caracteres.")
+        String alysionDeckCode,
+
         @Size(max = 100, message = "El mazo no puede incluir más de 100 entradas de carta.")
         List<@NotNull(message = "Cada carta del mazo debe ser un objeto válido.") @Valid DeckCardItemDTO> cards
 ) {
