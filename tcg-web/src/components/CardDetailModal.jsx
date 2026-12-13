@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import VariantBadge from './VariantBadge';
 import {
   getVariantDisplayLabel,
-  isBoxTopperVariant,
+  getVariantFoilClass,
+  getVariantTabActiveClasses,
 } from '../utils/cardVariants';
 import { getSafeImageUrl } from '../utils/safeUrl';
 import { formatRarityLabel, isUnknownRarity } from '../utils/setOrder';
@@ -242,11 +243,7 @@ function CardDetailModal({
     : null;
 
   const safeImageUrl = getSafeImageUrl(card.imageUrl);
-  const foilClass = card.isAltArt
-    ? isBoxTopperVariant(card)
-      ? 'alt-art-foil alt-art-foil--box-topper'
-      : 'alt-art-foil'
-    : '';
+  const foilClass = getVariantFoilClass(card);
 
   return createPortal(
     <div
@@ -359,7 +356,7 @@ function CardDetailModal({
                 <VariantBadge card={card} className="py-1" />
               </div>
 
-              {/* Selector compacto de variantes (Normal | Alternate Art | Box Topper) */}
+              {/* Selector compacto de variantes oficiales de Digimon Alysion */}
               {variants.length > 1 && onSelectVariant && (
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -372,17 +369,11 @@ function CardDetailModal({
                   >
                     {variants.map((variantCard) => {
                       const isSelected = variantCard.id === card.id;
-                      const isBoxTopper = isBoxTopperVariant(variantCard);
                       const label = getVariantDisplayLabel(variantCard, {
                         compact: false,
                         t,
                       });
-
-                      const activeClass = !variantCard.isAltArt
-                        ? 'bg-[#00D1FF]/15 text-[#00D1FF] border-[#00D1FF]/60 shadow'
-                        : isBoxTopper
-                          ? 'bg-violet-600 text-white border-violet-300 shadow'
-                          : 'bg-[#FF8A00] text-[#0B0F17] border-[#FFB347] shadow';
+                      const activeClass = getVariantTabActiveClasses(variantCard);
 
                       return (
                         <button

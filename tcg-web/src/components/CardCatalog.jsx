@@ -1,16 +1,9 @@
 import { MAX_COPIES_PER_CARD } from '../hooks/useDeckBuilder';
 import VariantBadge from './VariantBadge';
-import { getSafeImageUrl } from '../utils/safeUrl';
+import CardThumbnailImage from './CardThumbnailImage';
 import { isUnknownRarity } from '../utils/setOrder';
-import { isBoxTopperVariant } from '../utils/cardVariants';
+import { getVariantFoilClass } from '../utils/cardVariants';
 import { useI18n } from '../i18n/useI18n';
-
-function getFoilClass(card) {
-  if (!card?.isAltArt) return '';
-  return isBoxTopperVariant(card)
-    ? 'alt-art-foil alt-art-foil--box-topper'
-    : 'alt-art-foil';
-}
 
 function CardCatalog({
   cards,
@@ -35,8 +28,7 @@ function CardCatalog({
       }
     >
       {cards.map((card) => {
-        const safeImageUrl = getSafeImageUrl(card.imageUrl);
-        const foilClass = getFoilClass(card);
+        const foilClass = getVariantFoilClass(card);
 
         if (!isBuilder) {
           return (
@@ -47,18 +39,11 @@ function CardCatalog({
               className="group text-left bg-[#111827] border border-[#233047] rounded-xl overflow-hidden shadow-md hover:scale-[1.03] hover:border-[#00D1FF]/70 hover:shadow-[0_12px_28px_-14px_rgba(0,209,255,0.4)] focus:outline-none focus:ring-2 focus:ring-[#00D1FF] transition-all duration-200 cursor-pointer"
             >
               <div className={`relative overflow-hidden bg-[#0B0F17] ${foilClass}`}>
-                {safeImageUrl ? (
-                  <img
-                    src={safeImageUrl}
-                    alt={card.name}
-                    loading="lazy"
-                    className="w-full h-auto"
-                  />
-                ) : (
-                  <div className="w-full aspect-[5/7] bg-[#0B0F17] flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-                    {t('common.noImage')}
-                  </div>
-                )}
+                <CardThumbnailImage
+                  imageUrl={card.imageUrl}
+                  alt={card.name}
+                  className="w-full h-auto"
+                />
                 <VariantBadge
                   card={card}
                   compact
@@ -161,19 +146,11 @@ function CardCatalog({
         className="text-left focus:outline-none group cursor-pointer"
       >
         <div className={`relative overflow-hidden bg-[#0B0F17] ${foilClass}`}>
-          {safeImageUrl ? (
-            <img
-              src={safeImageUrl}
-              alt={card.name}
-              loading="lazy"
-              className={`w-full h-auto transition-transform duration-200 group-hover:scale-[1.03] ${!canAdd ? 'opacity-70' : ''
-                }`}
-            />
-          ) : (
-            <div className="w-full aspect-[5/7] bg-[#0B0F17] flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-              {t('common.noImage')}
-            </div>
-          )}
+          <CardThumbnailImage
+            imageUrl={card.imageUrl}
+            alt={card.name}
+            className={`w-full h-auto transition-transform duration-200 group-hover:scale-[1.03] ${!canAdd ? 'opacity-70' : ''}`}
+          />
           <VariantBadge
             card={card}
             compact

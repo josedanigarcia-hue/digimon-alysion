@@ -179,13 +179,13 @@
             "play_cost": 7,
             "dp": 6000,
             "evolution_cost": 2,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
+            "evolution_level": 4,
+            "evolution_color": "Red",
+            "form": "Ultimate",
             "attribute": "Vaccine",
             "traits": "Dragon Warrior/ALYSION",
             "effect": null,
-            "inherited_effect": "[Once Per Turn] When any of your opponent's Digimon are deleted, this Digimon gains",
+            "inherited_effect": "[Your Turn] [Once Per Turn] When any of your opponent's Digimon are deleted, this Digimon gains ＜Security A. +1＞ for the turn. (This Digimon checks 1 additional security card.)",
             "image_url": "/images/cards/BD-01/BD01-05.webp"
         },
         {
@@ -551,8 +551,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-010",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Agumon",
             "color": "Red",
@@ -570,7 +570,7 @@
             "traits": "Reptile",
             "effect": "[On Play] Reveal the top 5 cards of your deck. Add 1 Tamer card among them to your hand. Place the rest at the bottom of the deck in any order.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-010_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-010_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -935,8 +935,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-025",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "WarGreymon",
             "color": "Red",
@@ -954,7 +954,7 @@
             "traits": "Dragonkin",
             "effect": "[When Digivolving] This Digimon gains ＜Security A. +1＞ for the turn. (This Digimon checks 1 additional security card.)\n[Your Turn] This Digimon doesn't activate [Security] skills on Option cards it checks.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-025_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-025_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -1055,8 +1055,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-029",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Gabumon",
             "color": "Blue",
@@ -1074,7 +1074,7 @@
             "traits": "Reptile",
             "effect": "[On Play] ＜Draw 1＞ (Draw 1 card from your deck.).",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-029_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-029_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -1439,8 +1439,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-044",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MetalGarurumon",
             "color": "Blue",
@@ -1458,7 +1458,7 @@
             "traits": "Cyborg",
             "effect": "[When Attacking] Play 1 level 4 or lower digivolution card under this card as another Digimon without paying its memory cost.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-044_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-044_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -1847,8 +1847,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-060",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MagnaAngemon",
             "color": "Yellow",
@@ -1866,7 +1866,7 @@
             "traits": "Archangel",
             "effect": "[On Play] ＜Recovery +1 (Deck)＞ (Place the top card of your deck on top of your security stack.)",
             "inherited_effect": "[Your Turn] For every 3 cards in your security stack, this Digimon gets +1000 DP.",
-            "image_url": "/images/cards/BD-01/BT1-060_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-060_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -2399,8 +2399,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-082",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Rosemon",
             "color": "Green",
@@ -2418,7 +2418,7 @@
             "traits": "Fairy",
             "effect": "[Opponent's Turn] When an opponent's Digimon attacks a player, if this Digimon is suspended, suspend 1 of your opponent's Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-082_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-082_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -2447,8 +2447,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-083",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "GranKuwagamon",
             "color": "Green",
@@ -2466,7 +2466,7 @@
             "traits": "Insectoid",
             "effect": "＜Piercing＞ (When this Digimon attacks and deletes an opponent's Digimon and survives the battle, it performs any security checks it normally would.) \n [Your Turn] This Digimon gets +4000 DP.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-083_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-083_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -2495,8 +2495,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-084",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Omnimon",
             "color": "White",
@@ -2514,7 +2514,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "[When Digivolving] Choose 1 of your opponent's Digimon. Delete all of your opponent's Digimon that share a name with it.\n[When Attacking] You can unsuspend this Digimon by returning 1 of this Digimon's level 6 digivolution cards to your hand.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-01/BT1-084_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-084_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -2542,30 +2542,6 @@
         },
         {
             "set_code": "BD-01",
-            "card_number": "BT1-085",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Tai Kamiya",
-            "color": "Red",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] All of your red Digimon with 4 or more digivolution cards gain ＜Security A. +1＞ (This Digimon checks 1 additional security card.)",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-01/BT1-085_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-01",
             "card_number": "BT1-086",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -2587,30 +2563,6 @@
             "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] When you play a blue Digimon, you can suspend this Tamer to trash the bottom digivolution card of 1 of your opponent's Digimon.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-01/BT1-086.webp"
-        },
-        {
-            "set_code": "BD-01",
-            "card_number": "BT1-086",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Matt Ishida",
-            "color": "Blue",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] When you play a blue Digimon, you can suspend this Tamer to trash the bottom digivolution card of 1 of your opponent's Digimon.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-01/BT1-086_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-01",
@@ -2638,30 +2590,6 @@
         },
         {
             "set_code": "BD-01",
-            "card_number": "BT1-087",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "T.K. Takaishi",
-            "color": "Yellow",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[On Play] Search your security stack, reveal 1 card among it and add it to your hand. If it's a yellow card, ＜Recovery +1 (Deck)＞. Then, shuffle your security stack.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-01/BT1-087_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-01",
             "card_number": "BT1-088",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -2686,30 +2614,6 @@
         },
         {
             "set_code": "BD-01",
-            "card_number": "BT1-088",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Izzy Izumi",
-            "color": "Green",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 2,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Main] If you have a level 5 or higher green Digimon in play, you can suspend this Tamer to reveal the top card of your deck. If that card is a Digimon card, add it to your hand. Otherwise place it at the bottom of your deck.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-01/BT1-088_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-01",
             "card_number": "BT1-089",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -2731,30 +2635,6 @@
             "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Main] If you have a level 5 or higher green Digimon in play, by suspending this Tamer, hatch 1 Digi-Egg card to an empty space in your breeding area, or move 1 level 3 or higher Digimon from your breeding area to your battle area.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-01/BT1-089.webp"
-        },
-        {
-            "set_code": "BD-01",
-            "card_number": "BT1-089",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Mimi Tachikawa",
-            "color": "Green",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Main] If you have a level 5 or higher green Digimon in play, by suspending this Tamer, hatch 1 Digi-Egg card to an empty space in your breeding area, or move 1 level 3 or higher Digimon from your breeding area to your battle area.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-01/BT1-089_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-01",
@@ -2903,8 +2783,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-095",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Brave Shield",
             "color": "Red",
@@ -2922,7 +2802,7 @@
             "traits": null,
             "effect": "[Main] Unsuspend 1 of your Digimon. Until the end of your opponent's next turn, that Digimon gains ＜Blocker＞ (This Digimon can block in the blocker timing.)",
             "inherited_effect": "[Security] Unsuspend 1 of your Digimon. That Digimon gains ＜Blocker＞ for the turn. (This Digimon can block in the blocker timing..)",
-            "image_url": "/images/cards/BD-01/BT1-095_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-095_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -3071,8 +2951,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-101",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Howling Crusher",
             "color": "Blue",
@@ -3090,7 +2970,7 @@
             "traits": null,
             "effect": "[Main] Trash all digivolution cards under all of your opponent's Digimon.",
             "inherited_effect": "[Security] Activate this card's [Main] effects.",
-            "image_url": "/images/cards/BD-01/BT1-101_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-101_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -3239,8 +3119,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-107",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Holy Wave",
             "color": "Yellow",
@@ -3258,7 +3138,7 @@
             "traits": null,
             "effect": "[Main] ＜Recovery +1 (Deck)＞ (Place the top card of your deck on top of your security stack.)",
             "inherited_effect": "[Security] Activate this card's [Main] effects.",
-            "image_url": "/images/cards/BD-01/BT1-107_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-107_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -3335,8 +3215,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-110",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Flower Cannon",
             "color": "Green",
@@ -3354,7 +3234,7 @@
             "traits": null,
             "effect": "[Main] Suspend 1 of your opponent's Digimon.",
             "inherited_effect": "[Security] Suspend all of your opponent's Digimon without ＜Blocker＞.",
-            "image_url": "/images/cards/BD-01/BT1-110_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-110_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -3455,8 +3335,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-114",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MetalGreymon",
             "color": "Red",
@@ -3474,7 +3354,7 @@
             "traits": "Cyborg",
             "effect": "＜Security A. +2＞ (This Digimon checks 2 additional security cards.)\n[When Attacking] Lose 5 memory.",
             "inherited_effect": "[Your Turn] This Digimon gets +3000 DP.",
-            "image_url": "/images/cards/BD-01/BT1-114_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-114_ALT_ART.webp"
         },
         {
             "set_code": "BD-01",
@@ -3503,8 +3383,8 @@
         {
             "set_code": "BD-01",
             "card_number": "BT1-115",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Veedramon",
             "color": "Blue",
@@ -3522,7 +3402,7 @@
             "traits": "Mythical Dragon",
             "effect": "[When Attacking] [Once Per Turn] If you have a Tamer in play, unsuspend this Digimon.",
             "inherited_effect": "[All Turns] While you have a blue Tamer in play, this Digimon gets +1000 DP.",
-            "image_url": "/images/cards/BD-01/BT1-115_ALT_1.webp"
+            "image_url": "/images/cards/BD-01/BT1-115_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -4247,8 +4127,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-020",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Gallantmon",
             "color": "Red",
@@ -4266,7 +4146,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "[When Digivolving] If you have a red Tamer in play, delete 1 of your opponent's Digimon with 6000 DP or less.\n[When Attacking] Trash 1 of your opponent's security cards for every 10 cards in their trash.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-020_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-020_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -4511,8 +4391,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-030",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MetalSeadramon",
             "color": "Blue",
@@ -4530,7 +4410,7 @@
             "traits": "Cyborg",
             "effect": "[On Play] Return up to 2 of your opponent's level 4 or lower Digimon to their hand.\n[Your Turn] This Digimon can't be blocked by your opponent's Digimon with no digivolution cards.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-030_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-030_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -4583,8 +4463,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-032",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "UlforceVeedramon",
             "color": "Blue",
@@ -4602,7 +4482,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "[Your Turn] When one of your blue Tamers becomes suspended, unsuspend this Digimon.\n[Your Turn] [Once Per Turn] When this Digimon becomes unsuspended during your main phase, gain 1 memory.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-032_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-032_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -4823,8 +4703,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-041",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "ShineGreymon",
             "color": "Yellow",
@@ -4842,7 +4722,7 @@
             "traits": "Light Dragon",
             "effect": "[When Digivolving] Suspend all of your yellow Tamers. For each yellow Tamer you suspend by this effect, activate the effect below.\n・1 of your opponent's Digimon gets -4000 DP for the turn.\n[Your Turn] This Digimon gets +1000 DP for each of your Tamers.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-041_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-041_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -4966,6 +4846,30 @@
         },
         {
             "set_code": "BD-02",
+            "card_number": "BT2-047",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Argomon",
+            "color": "Green",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "c",
+            "level": 5,
+            "play_cost": 8,
+            "dp": 6000,
+            "evolution_cost": 3,
+            "evolution_level": 4,
+            "evolution_color": "Green",
+            "form": "Ultimate",
+            "attribute": "Virus",
+            "traits": "Mutant",
+            "effect": "＜Digisorption -3＞ (When one of your Digimon would digivolve into this card from your hand, you may suspend 1 of your Digimon to reduce the memory cost of the digivolution by 3.)",
+            "inherited_effect": "[When Attacking] You may play 1 green level 3 Digimon card from your hand suspended without paying its memory cost.",
+            "image_url": "/images/cards/BD-02/BT2-047.webp"
+        },
+        {
+            "set_code": "BD-02",
             "card_number": "BT2-048",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -5015,8 +4919,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-049",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Puppetmon",
             "color": "Green",
@@ -5034,7 +4938,7 @@
             "traits": "Puppet",
             "effect": "[On Play] Suspend 1 of your opponent's Digimon. During your opponent's next unsuspend phase, none of your opponent's Digimon can unsuspend.\n [When Attacking] Gain 1 memory.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-049_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-049_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5423,8 +5327,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-065",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "WarGreymon",
             "color": "Black",
@@ -5442,7 +5346,7 @@
             "traits": "Dragonkin",
             "effect": "＜Blocker＞ (This Digimon can block in the blocker timing.)\n＜Reboot＞ (Unsuspend this Digimon during your opponent's unsuspend phase.)",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-065_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-065_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5471,8 +5375,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-066",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Machinedramon",
             "color": "Black",
@@ -5490,7 +5394,7 @@
             "traits": "Machine",
             "effect": "＜Blocker＞ (This Digimon can block in the blocker timing.)\n[On Play] ＜De-Digivolve 2＞ 2 of your opponent's Digimon. (Trash up to 2 cards from the top. You can't trash past level 3 cards.)",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-066_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-066_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5831,8 +5735,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-080",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Piedmon",
             "color": "Purple",
@@ -5850,7 +5754,7 @@
             "traits": "Wizard",
             "effect": "＜Retaliation＞ (When this Digimon is deleted after losing a battle, delete the Digimon it was battling.)\n[On Play] You may play up to 2 level 4 or lower purple Digimon cards from your trash without paying their memory costs. Any [On Play] effects on Digimon played with this effect don't activate.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-080_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-080_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5879,8 +5783,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-081",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MetalGarurumon",
             "color": "Purple",
@@ -5898,7 +5802,7 @@
             "traits": "Cyborg",
             "effect": "[When Attacking] You may play 1 purple level 3 Digimon card from your trash without paying its memory cost. Any [On Play] effects on Digimon played with this effect don't activate.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-081_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-081_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5927,8 +5831,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-082",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Diaboromon",
             "color": "White",
@@ -5946,7 +5850,7 @@
             "traits": "Unidentified",
             "effect": "[When Attacking] You may play 1 [Diaboromon] Token without paying the cost. (Digimon/Cost 14/Lv.6/White/Mega/Unknown/Unidentified/3000 DP)\n[All Turns] When this Digimon would be deleted in battle, you may delete one of your other [Diaboromon] to prevent this Digimon from being deleted.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-082_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-082_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -5998,30 +5902,6 @@
         },
         {
             "set_code": "BD-02",
-            "card_number": "BT2-084",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Sora Takenouchi",
-            "color": "Red",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Your Turn] When one of your red Digimon attacks a player, you may suspend this Tamer to give that Digimon +2000 DP for the turn.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-02/BT2-084_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-02",
             "card_number": "BT2-085",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -6043,30 +5923,6 @@
             "effect": "[Your Turn] When one of your opponent's digivolution cards is trashed, you may suspend this Tamer to gain 1 memory.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-02/BT2-085.webp"
-        },
-        {
-            "set_code": "BD-02",
-            "card_number": "BT2-085",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Joe Kido",
-            "color": "Blue",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Your Turn] When one of your opponent's digivolution cards is trashed, you may suspend this Tamer to gain 1 memory.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-02/BT2-085_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-02",
@@ -6118,30 +5974,6 @@
         },
         {
             "set_code": "BD-02",
-            "card_number": "BT2-087",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Kari Kamiya",
-            "color": "Yellow",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 3 or fewer security cards, gain 1 memory.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-02/BT2-087_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-02",
             "card_number": "BT2-088",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -6190,30 +6022,6 @@
         },
         {
             "set_code": "BD-02",
-            "card_number": "BT2-089",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Tai Kamiya",
-            "color": "Black",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Opponent's Turn] All of your black Digimon get +1000 DP.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-02/BT2-089_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-02",
             "card_number": "BT2-090",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -6235,30 +6043,6 @@
             "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[On Play] Return 1 purple Digimon card or Option card from your trash to the hand.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-02/BT2-090.webp"
-        },
-        {
-            "set_code": "BD-02",
-            "card_number": "BT2-090",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Matt Ishida",
-            "color": "Purple",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[On Play] Return 1 purple Digimon card or Option card from your trash to the hand.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-02/BT2-090_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-02",
@@ -6767,8 +6551,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-111",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Beelzemon",
             "color": "Purple",
@@ -6786,7 +6570,7 @@
             "traits": "Demon Lord/Seven Great Demon Lords",
             "effect": "While you have 10 or more cards in your trash, your [Impmon] can digivolve into this card in your hand for a memory cost of 4, ignoring this card's digivolution requirements.\n[When Digivolving] Delete 1 of your opponent's level 4 or lower Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-111_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-111_ALT_ART.webp"
         },
         {
             "set_code": "BD-02",
@@ -6815,8 +6599,8 @@
         {
             "set_code": "BD-02",
             "card_number": "BT2-112",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "BlackWarGreymon",
             "color": "Black",
@@ -6834,7 +6618,7 @@
             "traits": "Dragonkin",
             "effect": "When you would play this card from your hand, if your opponent has a Digimon with 10000 DP or more in play, reduce the memory cost by 6.\n[When Attacking] When you attack your opponent's Digimon with the highest DP, unsuspend this Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-02/BT2-112_ALT_1.webp"
+            "image_url": "/images/cards/BD-02/BT2-112_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -7342,30 +7126,6 @@
         },
         {
             "set_code": "BD-03",
-            "card_number": "BT3-011",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Greymon",
-            "color": "Red",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Red",
-            "form": "Champion",
-            "attribute": "Virus",
-            "traits": "Dinosaur",
-            "effect": "[Security] At the end of the battle, play this card without paying the cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-011_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-03",
             "card_number": "BT3-012",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -7535,8 +7295,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-018",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "BlitzGreymon",
             "color": "Red",
@@ -7554,7 +7314,7 @@
             "traits": "Cyborg",
             "effect": "＜Piercing＞ (When this Digimon attacks and deletes an opponent's Digimon and survives the battle, it performs any security checks it normally would.)\n[When Digivolving] ＜De-Digivolve 2＞ 1 of your opponent's Digimon. (Trash up to 2 cards from the top. You can't trash past level 3 cards.)",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-018_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-018_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -7583,8 +7343,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-019",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "RagnaLoardmon",
             "color": "Red",
@@ -7602,7 +7362,7 @@
             "traits": "Unique/Legend-Arms",
             "effect": "＜Security A. +1＞ (This Digimon checks 1 additional security card.)\n＜Reboot＞ (Unsuspend this Digimon during your opponent's unsuspend phase.)\n[When Digivolving] You may place 1 [Durandamon] or [BryweLudramon] from your hand on top of this card's digivolution cards to gain 3 memory.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-019_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-019_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -7723,30 +7483,6 @@
             "effect": "[Security] At the end of the battle, play this card without paying the cost.",
             "inherited_effect": null,
             "image_url": "/images/cards/BD-03/BT3-024.webp"
-        },
-        {
-            "set_code": "BD-03",
-            "card_number": "BT3-024",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Airdramon",
-            "color": "Blue",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Blue",
-            "form": "Champion",
-            "attribute": "Vaccine",
-            "traits": "Mythical Beast",
-            "effect": "[Security] At the end of the battle, play this card without paying the cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-024_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-03",
@@ -7895,8 +7631,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-030",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Leopardmon",
             "color": "Blue",
@@ -7914,7 +7650,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "[When Digivolving] You may play 1 level 4 or lower digivolution card of 1 of your Digimon cards as another Digimon without paying its memory cost.\n[Your Turn] All of your level 4 or lower Digimon gain ＜Jamming＞ (This Digimon can't be deleted in battles against Security Digimon.).",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-030_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-030_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -7943,8 +7679,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-031",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Imperialdramon Dragon Mode",
             "color": "Blue",
@@ -7962,7 +7698,7 @@
             "traits": "Ancient Dragon",
             "effect": "When one of your [Paildramon] or [Dinobeemon] would digivolve into this card in your hand, reduce the memory cost of the digivolution by 2.\n＜Jamming＞ (This Digimon can't be deleted in battles against Security Digimon.)\n[When Digivolving] Unsuspend all of your Digimon with ＜Jamming＞",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-031_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-031_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -8083,30 +7819,6 @@
             "effect": "[Security] At the end of the battle, play this card without paying its memory cost.",
             "inherited_effect": null,
             "image_url": "/images/cards/BD-03/BT3-036.webp"
-        },
-        {
-            "set_code": "BD-03",
-            "card_number": "BT3-036",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Ankylomon",
-            "color": "Yellow",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Yellow",
-            "form": "Champion",
-            "attribute": "Free",
-            "traits": "Ankylosaur",
-            "effect": "[Security] At the end of the battle, play this card without paying its memory cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-036_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-03",
@@ -8279,8 +7991,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-043",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Kentaurosmon",
             "color": "Yellow",
@@ -8298,7 +8010,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "[When Digivolving] Up to 5 of your opponent's Digimon gain ＜Security A. -2＞ (This Digimon checks 2 additional security cards.) until the end of your opponent's next turn.\n[On Deletion] 1 of your opponent's Digimon gets -11000 DP for the turn.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-043_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-043_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -8443,30 +8155,6 @@
             "effect": "[Security] At the end of the battle, play this card without paying the cost.",
             "inherited_effect": null,
             "image_url": "/images/cards/BD-03/BT3-049.webp"
-        },
-        {
-            "set_code": "BD-03",
-            "card_number": "BT3-049",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Flymon",
-            "color": "Green",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Green",
-            "form": null,
-            "attribute": "Virus",
-            "traits": "Insectoid",
-            "effect": "[Security] At the end of the battle, play this card without paying the cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-049_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-03",
@@ -8639,8 +8327,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-056",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Ceresmon",
             "color": "Green",
@@ -8658,7 +8346,7 @@
             "traits": "Shaman/Olympos XII",
             "effect": "＜Digisorption -3＞ (When one of your Digimon would digivolve into this card from your hand, you may suspend 1 of your Digimon to reduce the memory cost of the digivolution by 3.)\n[Your Turn] [Once Per Turn] When your ＜Digisorption＞ effect would suspend one of your Digimon, you may suspend your opponent's Digimon with that effect instead.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-056_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-056_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -8878,30 +8566,6 @@
         },
         {
             "set_code": "BD-03",
-            "card_number": "BT3-065",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Gururumon",
-            "color": "Black",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Black",
-            "form": "Champion",
-            "attribute": "Vaccine",
-            "traits": "Beast",
-            "effect": "[Security] At the end of the battle, play this card without paying the cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-065_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-03",
             "card_number": "BT3-066",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -9095,8 +8759,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-073",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "CresGarurumon",
             "color": "Black",
@@ -9114,7 +8778,7 @@
             "traits": "Beast Knight",
             "effect": "＜Reboot＞ (Unsuspend this Digimon during your opponent's unsuspend phase.)\n[When Digivolving] Reveal 1 card from the top of your deck for each Digimon your opponent has in play. You may play 1 black or red Digimon card with a level of 5 or less among them without paying its memory cost. Place the remaining cards on the bottom of your deck in any order.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-073_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-073_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -9167,8 +8831,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-075",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Craniamon",
             "color": "Black",
@@ -9186,7 +8850,7 @@
             "traits": "Holy Warrior/Royal Knight",
             "effect": "＜Blocker＞ (This Digimon can block in the blocker timing.)\n[All Turns] None of your Digimon with ＜Blocker＞ can be deleted by your opponent's effects.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-075_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-075_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -9355,30 +9019,6 @@
             "effect": "[Security] At the end of the battle, play this card without paying its memory cost.",
             "inherited_effect": null,
             "image_url": "/images/cards/BD-03/BT3-082.webp"
-        },
-        {
-            "set_code": "BD-03",
-            "card_number": "BT3-082",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "BlackGatomon",
-            "color": "Purple",
-            "color2": null,
-            "card_type": "Digimon",
-            "rarity": "u",
-            "level": 4,
-            "play_cost": 5,
-            "dp": 4000,
-            "evolution_cost": 2,
-            "evolution_level": 3,
-            "evolution_color": "Purple",
-            "form": "Champion",
-            "attribute": "Virus",
-            "traits": "Dark Animal",
-            "effect": "[Security] At the end of the battle, play this card without paying its memory cost.",
-            "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-082_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-03",
@@ -9575,8 +9215,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-090",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Mastemon",
             "color": "Purple",
@@ -9594,7 +9234,7 @@
             "traits": "Angel",
             "effect": "[When Digivolving] Trash 1 card from the top of both players' security stacks. Then, you may play 1 purple or yellow Digimon card with a level of 4 or less from your trash without paying its memory cost.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-090_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-090_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -9623,8 +9263,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-091",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Lilithmon",
             "color": "Purple",
@@ -9642,7 +9282,7 @@
             "traits": "Demon Lord/Seven Great Demon Lords",
             "effect": "[When Digivolving] If you have 10 or more cards in your trash, you may return up to 2 purple Option cards from your trash to your hand.\n[Your Turn] [Once Per Turn] When you use an Option card, gain 2 memory.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-091_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-091_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -9910,6 +9550,30 @@
         },
         {
             "set_code": "BD-03",
+            "card_number": "BT3-103",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Hidden Potential Discovered!",
+            "color": "Green",
+            "color2": null,
+            "card_type": "Option",
+            "rarity": "u",
+            "level": null,
+            "play_cost": 0,
+            "dp": null,
+            "evolution_cost": null,
+            "evolution_level": null,
+            "evolution_color": null,
+            "form": null,
+            "attribute": null,
+            "traits": null,
+            "effect": "[Main] For the turn, when one of your green Digimon would next digivolve, by suspending 1 of your Digimon, reduce the digivolution cost by 5.",
+            "inherited_effect": "[Security] Add this card to the hand.",
+            "image_url": "/images/cards/BD-03/BT3-103.webp"
+        },
+        {
+            "set_code": "BD-03",
             "card_number": "BT3-104",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -10103,8 +9767,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-111",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Imperialdramon Dragon Mode",
             "color": "Green",
@@ -10122,7 +9786,7 @@
             "traits": "Ancient Dragon",
             "effect": "When one of your [Paildramon] or [Dinobeemon] would digivolve into this card in your hand, reduce the memory cost of the digivolution by 2.\n＜Piercing＞ (When this Digimon attacks and deletes an opponent's Digimon and survives the battle, it performs any security checks it normally would.)\n[Your Turn] [Once Per Turn] When this Digimon deletes an opponent's Digimon in battle and survives, unsuspend this Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-111_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-111_ALT_ART.webp"
         },
         {
             "set_code": "BD-03",
@@ -10151,8 +9815,8 @@
         {
             "set_code": "BD-03",
             "card_number": "BT3-112",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Omnimon Alter-S",
             "color": "White",
@@ -10170,7 +9834,7 @@
             "traits": "Holy Warrior",
             "effect": "[When Digivolving] ＜De-Digivolve 1＞ all of your opponent's Digimon. (Trash the top card. You can't trash past level 3 cards.) Then, delete all of your opponent's Digimon with 5000 DP or less. \n[When Attacking] You may make this Digimon unblockable by your opponent for the turn by returning one of its level 6 digivolution cards to your hand.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-03/BT3-112_ALT_1.webp"
+            "image_url": "/images/cards/BD-03/BT3-112_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -10679,8 +10343,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-011",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Agunimon",
             "color": "Red",
@@ -10698,7 +10362,7 @@
             "traits": "Wizard",
             "effect": "You may digivolve this card from your hand onto one of your red Tamers as if the Tamer is a level 3 red Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-011_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-011_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -10847,8 +10511,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-017",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "RizeGreymon",
             "color": "Red",
@@ -10866,7 +10530,7 @@
             "traits": "Cyborg",
             "effect": "[Your Turn] This Digimon is also treated as yellow\n[Main] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・You may play 1 red or yellow Tamer card with a play cost of 4 or less from your hand without paying the cost.",
             "inherited_effect": "[When Attacking] If you have a Tamer, 1 of your opponent's Digimon gets -2000 DP for the turn.",
-            "image_url": "/images/cards/BD-04/BT4-017_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-017_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -10919,8 +10583,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-019",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "VictoryGreymon",
             "color": "Red",
@@ -10938,7 +10602,7 @@
             "traits": "Dragonkin",
             "effect": "[When Digivolving] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・Delete 1 of your opponent's Digimon with 8000 DP or less.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-019_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-019_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -11087,8 +10751,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-025",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Lobomon",
             "color": "Blue",
@@ -11106,7 +10770,7 @@
             "traits": "Warrior",
             "effect": "You may digivolve this card from your hand onto one of your blue Tamers as if the Tamer is a level 3 blue Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-025_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-025_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -11303,8 +10967,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-033",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "ZeedGarurumon",
             "color": "Blue",
@@ -11322,7 +10986,7 @@
             "traits": "Cyborg",
             "effect": "[When Digivolving] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・Return 1 of your opponent's level 5 or lower Digimon to its owner's hand.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-033_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-033_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -11375,8 +11039,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-035",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "MirageGaogamon",
             "color": "Blue",
@@ -11394,7 +11058,7 @@
             "traits": "Beast Knight",
             "effect": "[When Digivolving] Gain 1 memory for every 4 cards in your opponent's hand.\n[Your Turn] This Digimon is unblockable.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-035_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-035_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -11711,8 +11375,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-048",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "WarGreymon",
             "color": "Yellow",
@@ -11730,7 +11394,7 @@
             "traits": "Dragonkin",
             "effect": "[When Attacking] [Once Per Turn] You may add the top card of your security stack to your hand to unsuspend this Digimon and have 1 of your opponent's Digimon get -6000 DP for the turn.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-048_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-048_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -11999,8 +11663,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-059",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Lilamon",
             "color": "Green",
@@ -12018,7 +11682,7 @@
             "traits": "Fairy",
             "effect": "[Main] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・Suspend 1 of your opponent's Digimon.",
             "inherited_effect": "[When Attacking] If you have a Tamer in play, suspend 1 of your opponent's Digimon.",
-            "image_url": "/images/cards/BD-04/BT4-059_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-059_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -12095,8 +11759,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-062",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Nidhoggmon",
             "color": "Green",
@@ -12114,7 +11778,7 @@
             "traits": "Dark Dragon",
             "effect": "[When Digivolving] ＜Digi-Burst 4＞ (You may trash 4 of this Digimon's digivolution cards to activate the effect below.)\n・Suspend all of your opponent's Digimon with 5000 DP or less. Then, return all of your opponent's suspended Digimon to the bottom of the deck in any order.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-062_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-062_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -12431,8 +12095,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-075",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Blastmon",
             "color": "Black",
@@ -12450,7 +12114,7 @@
             "traits": "Mineral",
             "effect": "＜Security A. +1＞ (This Digimon checks 1 additional security card.).\n[When Attacking] Your opponent may choose 1 of their unsuspended Digimon. If they do, switch the target of attack to that Digimon.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-075_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-075_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -12767,8 +12431,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-088",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "DanDevimon",
             "color": "Purple",
@@ -12786,7 +12450,7 @@
             "traits": "Fallen Angel",
             "effect": "[Opponent's Turn] [Once Per Turn] When a card is removed from your security stack, trash the top card of your opponent's security stack. \n[On Deletion] Your opponent trashes 2 cards in their hand.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-088_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-088_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -12839,8 +12503,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-090",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Chaosmon",
             "color": "White",
@@ -12858,7 +12522,7 @@
             "traits": "Unique",
             "effect": "＜Piercing＞ (When this Digimon attacks and deletes an opponent's Digimon and survives the battle, it performs any security checks it normally would.)\n[When Digivolving] Unsuspend this Digimon. Then, it can attack your opponent's Digimon. This effect allows you to attack unsuspended Digimon as well.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-090_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-090_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -12910,30 +12574,6 @@
         },
         {
             "set_code": "BD-04",
-            "card_number": "BT4-092",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Marcus Damon",
-            "color": "Red",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3.\n[Your Turn] When one of your Digimon with [Greymon] in its name attacks (other than [DoruGreymon], [BurningGreymon] or [DexDoruGreymon]), you may suspend this Tamer to gain 1 memory.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-092_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-04",
             "card_number": "BT4-093",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -12955,30 +12595,6 @@
             "effect": "[On Play] ＜Draw 1＞ (Draw 1 card from your deck.)\n[Main] If your opponent has 8 or more cards in their hand, you may suspend this Tamer to unsuspend 1 of your Digimon with [Gao] in its name.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-04/BT4-093.webp"
-        },
-        {
-            "set_code": "BD-04",
-            "card_number": "BT4-093",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Thomas H. Norstein",
-            "color": "Blue",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[On Play] ＜Draw 1＞ (Draw 1 card from your deck.)\n[Main] If your opponent has 8 or more cards in their hand, you may suspend this Tamer to unsuspend 1 of your Digimon with [Gao] in its name.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-093_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-04",
@@ -13006,30 +12622,6 @@
         },
         {
             "set_code": "BD-04",
-            "card_number": "BT4-094",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Tai Kamiya",
-            "color": "Yellow",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Your Turn] While you have 3 or fewer security cards, all of your Digimon get +1000 DP. \n[Your Turn] When an opponent's Digimon is deleted by dropping to 0 DP, you may suspend this Tamer to gain 1 memory.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-094_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-04",
             "card_number": "BT4-095",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -13051,30 +12643,6 @@
             "effect": "[On Play] Return 1 Digi-Egg card from your trash to the bottom of your Digi-Egg deck. \n[Your Turn] When digivolving one of your Digimon into a Digimon card in your hand with ＜Digi-Burst＞, you may suspend this Tamer to reduce the digivolution cost by 1.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-04/BT4-095.webp"
-        },
-        {
-            "set_code": "BD-04",
-            "card_number": "BT4-095",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Yoshino Fujieda",
-            "color": "Green",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[On Play] Return 1 Digi-Egg card from your trash to the bottom of your Digi-Egg deck. \n[Your Turn] When digivolving one of your Digimon into a Digimon card in your hand with ＜Digi-Burst＞, you may suspend this Tamer to reduce the digivolution cost by 1.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-095_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-04",
@@ -13102,30 +12670,6 @@
         },
         {
             "set_code": "BD-04",
-            "card_number": "BT4-096",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Izzy Izumi",
-            "color": "Black",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 4,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[Start of Your Turn] If you have 2 or less memory, set it to 3. \n[On Play] Reveal the top 3 cards of your deck. If all of them are black, gain 1 memory. Place the cards at the top of the deck in any order.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-096_BOX_TOPPER.webp"
-        },
-        {
-            "set_code": "BD-04",
             "card_number": "BT4-097",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -13147,30 +12691,6 @@
             "effect": "[All Turns] When a card is removed from your security stack, by suspending this Tamer, gain 1 memory.",
             "inherited_effect": "[Security] Play this card without paying the cost.",
             "image_url": "/images/cards/BD-04/BT4-097.webp"
-        },
-        {
-            "set_code": "BD-04",
-            "card_number": "BT4-097",
-            "variant_code": "BOX_TOPPER",
-            "variant_label": "Box Topper",
-            "is_alt_art": 1,
-            "name": "Kari Kamiya",
-            "color": "Purple",
-            "color2": null,
-            "card_type": "Tamer",
-            "rarity": "r",
-            "level": null,
-            "play_cost": 3,
-            "dp": null,
-            "evolution_cost": null,
-            "evolution_level": null,
-            "evolution_color": null,
-            "form": null,
-            "attribute": null,
-            "traits": null,
-            "effect": "[All Turns] When a card is removed from your security stack, by suspending this Tamer, gain 1 memory.",
-            "inherited_effect": "[Security] Play this card without paying the cost.",
-            "image_url": "/images/cards/BD-04/BT4-097_BOX_TOPPER.webp"
         },
         {
             "set_code": "BD-04",
@@ -13559,8 +13079,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-113",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "AncientGreymon",
             "color": "Red",
@@ -13578,7 +13098,7 @@
             "traits": "Ancient Dragon/Ten Warriors",
             "effect": "[Your Turn] For each Digimon card in this Digimon's digivolution cards with [Greymon] in its name (other than [DoruGreymon], [BurningGreymon] or [DexDoruGreymon]) or [Hybrid] trait, this Digimon gains ＜Security A. +1＞ (This Digimon checks 1 additional security card.)\n[On Deletion] You may play 1 red level 4 or below Digimon card with the [Hybrid] trait from your hand without paying its cost.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-113_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-113_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -13607,8 +13127,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-114",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "AncientGarurumon",
             "color": "Blue",
@@ -13626,7 +13146,7 @@
             "traits": "Ancient Animal/Ten Warriors",
             "effect": "[When Attacking] [Once Per Turn] Unsuspend up to 2 of your Digimon with [Garurumon] in their names (other than [KendoGarurumon]) or [Hybrid] trait.\n[On Deletion] You may play 1 blue level 4 or below Digimon card with the [Hybrid] trait from your hand without paying its memory cost.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-114_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-114_ALT_ART.webp"
         },
         {
             "set_code": "BD-04",
@@ -13655,8 +13175,8 @@
         {
             "set_code": "BD-04",
             "card_number": "BT4-115",
-            "variant_code": "ALT_1",
-            "variant_label": "Alternate Art",
+            "variant_code": "ALT_ART",
+            "variant_label": "Alt-Art",
             "is_alt_art": 1,
             "name": "Lucemon",
             "color": "Yellow",
@@ -13674,7 +13194,7 @@
             "traits": "Angel",
             "effect": "When you would play this card from your hand, if you have 10 or more cards in your trash, reduce the play cost by 8.\n[On Play] ＜Recovery +1 (Deck)＞ (Place the top card of your deck on top of your security stack.)\n[All Turns] This Digimon can only digivolve into Digimon cards with [Lucemon] in their name.",
             "inherited_effect": null,
-            "image_url": "/images/cards/BD-04/BT4-115_ALT_1.webp"
+            "image_url": "/images/cards/BD-04/BT4-115_ALT_ART.webp"
         },
         {
             "set_code": "SD-01",
@@ -13826,7 +13346,7 @@
             "variant_code": "NORMAL",
             "variant_label": null,
             "is_alt_art": 0,
-            "name": "Burning Drive",
+            "name": "Crimson Impale",
             "color": "Red",
             "color2": null,
             "card_type": "Option",
@@ -16318,6 +15838,30 @@
         },
         {
             "set_code": "P",
+            "card_number": "P-001",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Agumon",
+            "color": "Red",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 3,
+            "play_cost": 5,
+            "dp": 3000,
+            "evolution_cost": 0,
+            "evolution_level": null,
+            "evolution_color": "Red",
+            "form": null,
+            "attribute": "Vaccine",
+            "traits": "Reptile",
+            "effect": "[On Play] Delete 1 of your opponent's Digimon with 3000 DP or less.",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-001.webp"
+        },
+        {
+            "set_code": "P",
             "card_number": "P-002",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -16342,6 +15886,30 @@
         },
         {
             "set_code": "P",
+            "card_number": "P-003",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Gabumon",
+            "color": "Blue",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 3,
+            "play_cost": 4,
+            "dp": 3000,
+            "evolution_cost": 0,
+            "evolution_level": 2,
+            "evolution_color": "Blue",
+            "form": "Rookie",
+            "attribute": "Data",
+            "traits": "Reptile",
+            "effect": "[On Play] Trash the bottom digivolution card of 1 of your opponent's Digimon.",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-003.webp"
+        },
+        {
+            "set_code": "P",
             "card_number": "P-004",
             "variant_code": "NORMAL",
             "variant_label": null,
@@ -16363,6 +15931,102 @@
             "effect": null,
             "inherited_effect": "[Your Turn] [Once Per Turn] When one of your opponent's digivolution cards is trashed, gain 1 memory.",
             "image_url": "/images/cards/P/P-004.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-005",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Patamon",
+            "color": "Yellow",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 3,
+            "play_cost": 4,
+            "dp": 2000,
+            "evolution_cost": 0,
+            "evolution_level": null,
+            "evolution_color": "Yellow",
+            "form": null,
+            "attribute": "Data",
+            "traits": "Mammal",
+            "effect": "[On Play] If you have 1 or fewer security cards, ＜Recovery +1 (Deck)＞ (Place the top card of your deck on top of your security stack.)",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-005.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-006",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Gatomon",
+            "color": "Yellow",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 4,
+            "play_cost": 4,
+            "dp": 4000,
+            "evolution_cost": 2,
+            "evolution_level": null,
+            "evolution_color": null,
+            "form": null,
+            "attribute": "Vaccine",
+            "traits": "Holy Beast",
+            "effect": null,
+            "inherited_effect": "[Your Turn] While you have 3 or more security cards, this Digimon gets +1000 DP.",
+            "image_url": "/images/cards/P/P-006.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-007",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Garurumon",
+            "color": "Blue",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 4,
+            "play_cost": 4,
+            "dp": 4000,
+            "evolution_cost": 2,
+            "evolution_level": 3,
+            "evolution_color": "Blue",
+            "form": "Champion",
+            "attribute": "Vaccine",
+            "traits": "Beast",
+            "effect": null,
+            "inherited_effect": "[When Attacking] If this Digimon has [Garurumon] in its name, ＜Draw 1＞ (Draw 1 card from your deck.)",
+            "image_url": "/images/cards/P/P-007.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-008",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "WereGarurumon",
+            "color": "Blue",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 5,
+            "play_cost": 7,
+            "dp": 6000,
+            "evolution_cost": 3,
+            "evolution_level": 4,
+            "evolution_color": "Blue",
+            "form": "Ultimate",
+            "attribute": "Vaccine",
+            "traits": "Beastkin",
+            "effect": "[When Attacking] [Once Per Turn] If [Garurumon] is in this Digimon's digivolution card, unsuspend this Digimon.",
+            "inherited_effect": "[Your Turn] While you have 8 or more cards in your hand, this Digimon gains ＜Security A. +1＞ (This Digimon checks 1 additional security card.)",
+            "image_url": "/images/cards/P/P-008.webp"
         },
         {
             "set_code": "P",
@@ -16675,6 +16339,150 @@
             "effect": "[Main] If you have [Mimi Tachikawa] in play, you may play a [Palmon] from your hand without paying its memory cost to return 1 of your [Mimi Tachikawa] cards to its owner's hand.",
             "inherited_effect": "[Security] Add this card to the hand.",
             "image_url": "/images/cards/P/P-021.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-022",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "DNA Digivolution - Hearts United",
+            "color": "Blue",
+            "color2": null,
+            "card_type": "Option",
+            "rarity": "p",
+            "level": null,
+            "play_cost": 0,
+            "dp": null,
+            "evolution_cost": null,
+            "evolution_level": null,
+            "evolution_color": null,
+            "form": null,
+            "attribute": null,
+            "traits": null,
+            "effect": "[Main] If you have [Davis Motomiya] and [Ken Ichijoji] in play, you may place 1 [ExVeemon] and 1 [Stingmon] from your hand at the bottom of your deck in any order to play 1 [Paildramon] from your hand without paying its memory cost.",
+            "inherited_effect": "[Security] Add this card to the hand.",
+            "image_url": "/images/cards/P/P-022.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-023",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Patamon's Confession",
+            "color": "Yellow",
+            "color2": null,
+            "card_type": "Option",
+            "rarity": "p",
+            "level": null,
+            "play_cost": 0,
+            "dp": null,
+            "evolution_cost": null,
+            "evolution_level": null,
+            "evolution_color": null,
+            "form": null,
+            "attribute": null,
+            "traits": null,
+            "effect": "[Main] If you have [T.K. Takaishi] in play, place 1 of your [Patamon] at the bottom of your security stack face down. Trash that Digimon's digivolution cards.",
+            "inherited_effect": "[Security] Add this card to the hand.",
+            "image_url": "/images/cards/P/P-023.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-024",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "Tai's Growing Up!",
+            "color": "Red",
+            "color2": null,
+            "card_type": "Option",
+            "rarity": "p",
+            "level": null,
+            "play_cost": 0,
+            "dp": null,
+            "evolution_cost": null,
+            "evolution_level": null,
+            "evolution_color": null,
+            "form": null,
+            "attribute": null,
+            "traits": null,
+            "effect": "[Main] If you have [Tai Kamiya] in play, place 1 of your [Agumon] at the bottom of its owner's deck to ＜Draw 3＞ (Draw 3 cards from your deck.) Trash that Digimon's digivolution cards.",
+            "inherited_effect": "[Security] Add this card to the hand.",
+            "image_url": "/images/cards/P/P-024.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-025",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "GranKuwagamon",
+            "color": "Green",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 6,
+            "play_cost": 11,
+            "dp": 11000,
+            "evolution_cost": 3,
+            "evolution_level": 5,
+            "evolution_color": "Green",
+            "form": "Mega",
+            "attribute": "Free",
+            "traits": "Insectoid",
+            "effect": "[Main] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・1 of your Digimon gains ＜Security A. +1＞ for the turn. (This Digimon checks 1 additional security card.)",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-025.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-026",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "BlackWarGreymon",
+            "color": "Black",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 6,
+            "play_cost": 11,
+            "dp": 11000,
+            "evolution_cost": 3,
+            "evolution_level": 5,
+            "evolution_color": "Black",
+            "form": "Mega",
+            "attribute": "Virus",
+            "traits": "Dragonkin",
+            "effect": "[Main] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・Unsuspend this Digimon.",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-026.webp"
+        },
+        {
+            "set_code": "P",
+            "card_number": "P-027",
+            "variant_code": "NORMAL",
+            "variant_label": null,
+            "is_alt_art": 0,
+            "name": "MetalGarurumon",
+            "color": "Purple",
+            "color2": null,
+            "card_type": "Digimon",
+            "rarity": "p",
+            "level": 6,
+            "play_cost": 11,
+            "dp": 11000,
+            "evolution_cost": 3,
+            "evolution_level": 5,
+            "evolution_color": "Purple",
+            "form": "Mega",
+            "attribute": "Virus",
+            "traits": "Cyborg",
+            "effect": "[Main] ＜Digi-Burst 2＞ (You may trash 2 of this Digimon's digivolution cards to activate the effect below.)\n・Use a purple Option card with a memory cost of 7 or less in your hand without paying its memory cost.",
+            "inherited_effect": null,
+            "image_url": "/images/cards/P/P-027.webp"
         }
     ]
 }

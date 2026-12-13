@@ -11,9 +11,12 @@ import {
 } from '../utils/collectionExportImport';
 import CollectionImportModal from './CollectionImportModal';
 import VariantBadge from './VariantBadge';
-import { getSafeImageUrl } from '../utils/safeUrl';
+import CardThumbnailImage from './CardThumbnailImage';
 import { groupSetsByCategory, isUnknownRarity } from '../utils/setOrder';
-import { isBoxTopperVariant } from '../utils/cardVariants';
+import {
+  getVariantFoilClass,
+  matchesCollectionScope,
+} from '../utils/cardVariants';
 import { useI18n } from '../i18n/useI18n';
 
 const SET_CATEGORY_ACCENTS = {
@@ -36,11 +39,7 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
 
   const isOwned = ownedQuantity > 0;
   const isPlayset = ownedQuantity >= PLAYSET_QTY;
-  const foilClass = card.isAltArt
-    ? isBoxTopperVariant(card)
-      ? 'alt-art-foil alt-art-foil--box-topper'
-      : 'alt-art-foil'
-    : '';
+  const foilClass = getVariantFoilClass(card);
 
   const commitDraftValue = (rawValue) => {
     const trimmed = rawValue.trim();
@@ -175,21 +174,14 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
   className="text-left focus:outline-none group cursor-pointer"
 >
   <div className={`relative overflow-hidden bg-[#0B0F17] ${foilClass}`}>
-    {getSafeImageUrl(card.imageUrl) ? (
-      <img
-        src={getSafeImageUrl(card.imageUrl)}
-        alt={card.name}
-        loading="lazy"
-        className={`w-full h-auto transition-all duration-300 group-hover:scale-[1.03] ${isOwned
-          ? 'opacity-100 grayscale-0'
-          : 'opacity-45 grayscale group-hover:opacity-75 group-hover:grayscale-[35%]'
-          }`}
-      />
-    ) : (
-      <div className="w-full aspect-[5/7] bg-[#0B0F17] flex items-center justify-center text-xs text-slate-500 px-2 text-center">
-        {t('common.noImage')}
-      </div>
-    )}
+    <CardThumbnailImage
+      imageUrl={card.imageUrl}
+      alt={card.name}
+      className={`w-full h-auto transition-all duration-300 group-hover:scale-[1.03] ${isOwned
+        ? 'opacity-100 grayscale-0'
+        : 'opacity-45 grayscale group-hover:opacity-75 group-hover:grayscale-[35%]'
+        }`}
+    />
     <VariantBadge
       card={card}
       compact
@@ -253,8 +245,8 @@ function BinderCard({ card, ownedQuantity, onSetQuantity, onInspectCard }) {
 function CollectionView({
   allCards,
   filteredCards,
-  includeAltArts,
-  onToggleIncludeAltArts,
+  binderScope = 'base',
+  onChangeBinderScope,
   activeSetCode,
   onSelectSet,
   isAuthenticated,
@@ -282,18 +274,16 @@ function CollectionView({
     dismissError,
   } = collection;
 
-  // Ámbito del Binder: Set Base (sin Alternate Arts) o Master Set (con Alternate Arts)
+  // Ámbito del Binder en 3 niveles: Set Base (NORMAL), + Alt-Arts, Master Completo
   const scopedAllCards = useMemo(
-    () => (includeAltArts ? allCards : allCards.filter((card) => !card.isAltArt)),
-    [allCards, includeAltArts]
+    () => allCards.filter((card) => matchesCollectionScope(card, binderScope)),
+    [allCards, binderScope]
   );
 
   const scopedFilteredCards = useMemo(
     () =>
-      includeAltArts
-        ? filteredCards
-        : filteredCards.filter((card) => !card.isAltArt),
-    [filteredCards, includeAltArts]
+      filteredCards.filter((card) => matchesCollectionScope(card, binderScope)),
+    [filteredCards, binderScope]
   );
 
   // Progreso global y por expansión respetando el toggle Set Base / Master Set
@@ -374,7 +364,6 @@ function CollectionView({
     return { visibleCards: result, statusCounts: counts };
   }, [scopedFilteredCards, getOwnedQuantity, statusFilter]);
 
-  const totalAltArtsInCatalog = allCards.length - scopedAllCards.length;
   const hasAnyOwnedCard = fullCatalogStats.ownedUniqueCount > 0;
 
   const handleExportJson = () => {
@@ -447,15 +436,20 @@ function CollectionView({
                 {t('collection.progressTitle')}
               </h2>
               <span
-              className={`font-mono-code px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${includeAltArts
-                  ? 'bg-[#FF8A00]/15 text-[#FFB347] border-[#FF8A00]/50'
-                  : 'bg-[#0B0F17] text-slate-300 border-[#233047]'
+                className={`font-mono-code px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  binderScope === 'master'
+                    ? 'bg-violet-500/15 text-violet-200 border-violet-400/50'
+                    : binderScope === 'alt_arts'
+                      ? 'bg-[#FF8A00]/15 text-[#FFB347] border-[#FF8A00]/50'
+                      : 'bg-[#0B0F17] text-slate-300 border-[#233047]'
                 }`}
-                >
-              {includeAltArts
-                ? t('collection.masterSet')
-                : t('collection.baseSet')}
-            </span>
+              >
+                {binderScope === 'master'
+                  ? t('collection.scopeMaster')
+                  : binderScope === 'alt_arts'
+                    ? t('collection.scopeAltArts')
+                    : t('collection.scopeBase')}
+              </span>
             {hasActiveCatalogFilters && (
               <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#00D1FF]/12 text-[#00D1FF] border border-[#00D1FF]/40">
                 {t('collection.filteredBadge')}
@@ -491,37 +485,55 @@ function CollectionView({
           )}
         </div>
 
-        {/* Interruptor independiente Set Base / Master Set + Exportar / Importar / Sincronizar */}
+        {/* Selector de 3 niveles (Set Base / + Alt-Arts / Master Completo) + Exportar / Importar / Sincronizar */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={includeAltArts}
-            onClick={() => onToggleIncludeAltArts?.(!includeAltArts)}
-            title={
-              includeAltArts
-                ? t('collection.includeAltArtsOnTitle')
-                : t('collection.includeAltArtsOffTitle', {
-                  hidden: totalAltArtsInCatalog,
-                })
-            }
-            className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${includeAltArts
-                ? 'bg-[#FF8A00]/15 border-[#FF8A00]/65 text-[#FFB347] hover:bg-[#FF8A00]/25'
-                : 'bg-[#0B0F17] border-[#233047] text-slate-200 hover:border-[#FF8A00]/55'
-              }`}
+          <div
+            role="group"
+            aria-label={t('collection.scopeAria')}
+            className="inline-flex flex-wrap rounded-lg bg-[#0B0F17] border border-[#233047] p-0.5"
           >
-            <span
-              aria-hidden="true"
-          className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${includeAltArts ? 'bg-[#FF8A00]' : 'bg-[#233047]'
-            }`}
+            {[
+              {
+                id: 'base',
+                labelKey: 'collection.scopeBase',
+                titleKey: 'collection.scopeBaseTitle',
+                activeClass:
+                  'bg-[#161F30] text-[#00D1FF] border border-[#00D1FF]/45',
+              },
+              {
+                id: 'alt_arts',
+                labelKey: 'collection.scopeAltArts',
+                titleKey: 'collection.scopeAltArtsTitle',
+                activeClass:
+                  'bg-[#FF8A00]/15 text-[#FFB347] border border-[#FF8A00]/55',
+              },
+              {
+                id: 'master',
+                labelKey: 'collection.scopeMaster',
+                titleKey: 'collection.scopeMasterTitle',
+                activeClass:
+                  'bg-violet-500/20 text-violet-200 border border-violet-400/55',
+              },
+            ].map((option) => {
+              const isSelected = binderScope === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  title={t(option.titleKey)}
+                  onClick={() => onChangeBinderScope?.(option.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    isSelected
+                      ? option.activeClass
+                      : 'text-slate-400 hover:text-white border border-transparent'
+                  }`}
                 >
-          <span
-            className={`inline-block h-3 w-3 transform rounded-full bg-[#0B0F17] transition-transform ${includeAltArts ? 'translate-x-3.5' : 'translate-x-0.5'
-              }`}
-          />
-        </span>
-        <span>{t('collection.includeAltArts')}</span>
-      </button>
+                  {t(option.labelKey)}
+                </button>
+              );
+            })}
+          </div>
 
       <button
         type="button"

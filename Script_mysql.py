@@ -8,7 +8,9 @@ from mysql.connector import Error
 
 from etl_images import (
     DEFAULT_STORAGE_ROOT,
+    DEFAULT_THUMBS_ROOT,
     calculate_directory_size_bytes,
+    count_webp_files,
     format_bytes,
     normalize_variant_code,
 )
@@ -269,7 +271,7 @@ def poblar_base_de_datos(input_json=DEFAULT_INPUT_JSON):
                 f"{alt_updated} actualizadas, {alt_unchanged} sin cambios"
             )
 
-            # 3. Validación post-carga de solo lectura agrupada por expansión
+            # 3. Validación post-carga de solo lectura agrupada por expansión y las 6 variantes de Alysion
             #    (aislada tras el commit para que un fallo al imprimir nunca revierta la carga)
             try:
                 cursor.execute(
@@ -278,8 +280,12 @@ def poblar_base_de_datos(input_json=DEFAULT_INPUT_JSON):
                         s.set_code,
                         s.name,
                         COUNT(c.id) AS total,
-                        SUM(c.is_alt_art = 0) AS total_base,
-                        SUM(c.is_alt_art = 1) AS total_alt,
+                        SUM(c.variant_code = 'NORMAL') AS cnt_normal,
+                        SUM(c.variant_code = 'SHINY' OR (c.variant_code LIKE 'SHINY\\_%' AND c.variant_code NOT LIKE 'SHINY\\_PLUS%')) AS cnt_shiny,
+                        SUM(c.variant_code = 'SHINY_PLUS' OR c.variant_code LIKE 'SHINY\\_PLUS\\_%') AS cnt_shiny_plus,
+                        SUM(c.variant_code = 'ALT_ART' OR c.variant_code LIKE 'ALT\\_ART\\_%' OR c.variant_code LIKE 'ALT\\_%') AS cnt_alt_art,
+                        SUM(c.variant_code = 'DELUXE_ALT_ART' OR c.variant_code LIKE 'DELUXE\\_ALT\\_ART\\_%') AS cnt_deluxe,
+                        SUM(c.variant_code = 'PREMIUM_ALT_ART' OR c.variant_code LIKE 'PREMIUM\\_ALT\\_ART\\_%') AS cnt_premium,
                         SUM(c.image_url LIKE %s) AS total_local_webp
                     FROM sets s
                     LEFT JOIN cards c ON c.set_id = s.id
@@ -292,29 +298,82 @@ def poblar_base_de_datos(input_json=DEFAULT_INPUT_JSON):
 
                 total_db_cards = 0
                 total_db_local = 0
-                total_disk_bytes = 0
+                total_hd_files = 0
+                total_thumb_files = 0
+                total_hd_bytes = 0
+                total_thumb_bytes = 0
+                category_totals = {
+                    "NORMAL": 0,
+                    "SHINY": 0,
+                    "SHINY_PLUS": 0,
+                    "ALT_ART": 0,
+                    "DELUXE_ALT_ART": 0,
+                    "PREMIUM_ALT_ART": 0,
+                }
 
-                print("\nResumen por expansión en MySQL:")
-                for set_code, set_name, total, base_cnt, alt_cnt, local_cnt in per_set_rows:
-                    # En MySQL SUM(...) devuelve Decimal; convertir explícitamente a int antes de :d
+                print("\nResumen por expansión y variantes de Digimon Alysion en MySQL:")
+                for (
+                    set_code,
+                    set_name,
+                    total,
+                    normal_cnt,
+                    shiny_cnt,
+                    shiny_plus_cnt,
+                    alt_art_cnt,
+                    deluxe_cnt,
+                    premium_cnt,
+                    local_cnt,
+                ) in per_set_rows:
                     total_val = int(total or 0)
-                    base_val = int(base_cnt or 0)
-                    alt_val = int(alt_cnt or 0)
+                    n_val = int(normal_cnt or 0)
+                    s_val = int(shiny_cnt or 0)
+                    sp_val = int(shiny_plus_cnt or 0)
+                    aa_val = int(alt_art_cnt or 0)
+                    da_val = int(deluxe_cnt or 0)
+                    pa_val = int(premium_cnt or 0)
                     local_val = int(local_cnt or 0)
+
                     total_db_cards += total_val
                     total_db_local += local_val
-                    set_dir = Path(DEFAULT_STORAGE_ROOT) / str(set_code)
-                    set_bytes = calculate_directory_size_bytes(set_dir)
-                    total_disk_bytes += set_bytes
+                    category_totals["NORMAL"] += n_val
+                    category_totals["SHINY"] += s_val
+                    category_totals["SHINY_PLUS"] += sp_val
+                    category_totals["ALT_ART"] += aa_val
+                    category_totals["DELUXE_ALT_ART"] += da_val
+                    category_totals["PREMIUM_ALT_ART"] += pa_val
+
+                    hd_dir = Path(DEFAULT_STORAGE_ROOT) / str(set_code)
+                    thumb_dir = Path(DEFAULT_THUMBS_ROOT) / str(set_code)
+                    hd_count = count_webp_files(hd_dir)
+                    thumb_count = count_webp_files(thumb_dir)
+                    hd_bytes = calculate_directory_size_bytes(hd_dir)
+                    thumb_bytes = calculate_directory_size_bytes(thumb_dir)
+
+                    total_hd_files += hd_count
+                    total_thumb_files += thumb_count
+                    total_hd_bytes += hd_bytes
+                    total_thumb_bytes += thumb_bytes
+
                     print(
-                        f"  - {str(set_code):<6} ({str(set_name or ''):<20}): total={total_val:3d} "
-                        f"(base={base_val:3d}, alt={alt_val:2d}) | "
-                        f"webp_local={local_val:3d}/{total_val:3d} ({format_bytes(set_bytes)})"
+                        f"  - {str(set_code):<6} ({str(set_name or ''):<18}): total={total_val:3d} "
+                        f"[N={n_val:3d}, SH={s_val:2d}, SH+={sp_val:2d}, AA={aa_val:2d}, DAA={da_val:2d}, PAA={pa_val:2d}] | "
+                        f"HD={hd_count:3d}/{total_val:3d} ({format_bytes(hd_bytes)}), "
+                        f"Thumbs={thumb_count:3d}/{total_val:3d} ({format_bytes(thumb_bytes)})"
                     )
 
                 print(
-                    f"\nTotales en BD -> {total_db_cards} cartas ({total_db_local} con .webp local) | "
-                    f"Peso total en '{DEFAULT_STORAGE_ROOT}': {format_bytes(total_disk_bytes)}"
+                    "\nTotales por categoría -> "
+                    f"NORMAL={category_totals['NORMAL']}, "
+                    f"SHINY={category_totals['SHINY']}, "
+                    f"SHINY_PLUS={category_totals['SHINY_PLUS']}, "
+                    f"ALT_ART={category_totals['ALT_ART']}, "
+                    f"DELUXE_ALT_ART={category_totals['DELUXE_ALT_ART']}, "
+                    f"PREMIUM_ALT_ART={category_totals['PREMIUM_ALT_ART']}"
+                )
+                print(
+                    f"Totales en BD/Disco -> {total_db_cards} cartas ({total_db_local} con ruta local) | "
+                    f"HD: {total_hd_files} archivos ({format_bytes(total_hd_bytes)}) | "
+                    f"Thumbs: {total_thumb_files} archivos ({format_bytes(total_thumb_bytes)})"
                 )
             except Exception as summary_err:
                 print(

@@ -1,5 +1,9 @@
 import { getSafeImageUrl } from './safeUrl';
-import { getVariantDisplayLabel, isBoxTopperVariant } from './cardVariants';
+import {
+  compareCardVariants,
+  getVariantCanvasStyle,
+  getVariantDisplayLabel,
+} from './cardVariants';
 import { computeDeckStats } from './deckStats';
 
 const CANVAS_WIDTH = 1600;
@@ -146,11 +150,7 @@ function loadSameOriginImage(rawUrl) {
 }
 
 function compareVariantOrder(a, b) {
-  const altDiff = (a.card.isAltArt ? 1 : 0) - (b.card.isAltArt ? 1 : 0);
-  if (altDiff !== 0) return altDiff;
-  return (a.card.variantCode ?? 'NORMAL').localeCompare(
-    b.card.variantCode ?? 'NORMAL'
-  );
+  return compareCardVariants(a.card, b.card);
 }
 
 function sortEggEntries(a, b) {
@@ -437,7 +437,7 @@ function drawCardTile(ctx, entry, loadedImg, x, y, width, height, t) {
 
   // Etiqueta discreta de variante desacoplada vía cardVariants.js
   if (card.isAltArt) {
-    const isBoxTopper = isBoxTopperVariant(card);
+    const canvasStyle = getVariantCanvasStyle(card);
     const rawVariantText = getVariantDisplayLabel(card, { compact: true, t });
     const variantText = truncateText(
       ctx,
@@ -455,15 +455,13 @@ function drawCardTile(ctx, entry, loadedImg, x, y, width, height, t) {
     const pillY = y + height - pillH - 8;
 
     drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 6);
-    ctx.fillStyle = isBoxTopper
-      ? 'rgba(88, 28, 135, 0.92)'
-      : 'rgba(120, 53, 15, 0.92)';
+    ctx.fillStyle = canvasStyle.fill;
     ctx.fill();
-    ctx.strokeStyle = isBoxTopper ? COLORS.violet : COLORS.amber;
+    ctx.strokeStyle = canvasStyle.stroke;
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    ctx.fillStyle = COLORS.white;
+    ctx.fillStyle = canvasStyle.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(variantText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);

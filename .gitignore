@@ -16,5 +16,8 @@ deploy/backups/
 *zip
 cookies*.txt
 
-# Imágenes locales servidas desde disco (no subir binarios pesados a Git)
-storage/
+# Imágenes locales servidas desde disco (no subir binarios pesados a Git; conservar README de overrides)
+storage/*
+!storage/overrides/
+storage/overrides/*
+!storage/overrides/README.md

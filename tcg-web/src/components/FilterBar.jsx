@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
 import { formatRarityLabel, groupSetsByCategory } from '../utils/setOrder';
+import {
+  ALYSION_VARIANT_ORDER,
+  getVariantDisplayLabel,
+} from '../utils/cardVariants';
 import { useI18n } from '../i18n/useI18n';
 
 export const NO_LEVEL_VALUE = 'NONE';
@@ -204,11 +208,11 @@ function FilterBar({
                 {t('filters.showingCards')}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 {showAltArtToggle && (
                   <label
                     htmlFor="filter-include-alt-arts"
-                    className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#0B0F17] border border-[#233047] hover:border-[#FF8A00]/60 text-xs font-medium text-slate-200 select-none transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0B0F17] border border-[#233047] hover:border-[#FF8A00]/60 text-xs font-medium text-slate-200 select-none transition-colors cursor-pointer"
                   >
                     <input
                       id="filter-include-alt-arts"
@@ -219,9 +223,37 @@ function FilterBar({
                       }
                       className="w-4 h-4 accent-[#FF8A00] rounded cursor-pointer"
                     />
-                    <span>{t('filters.includeAltArts')}</span>
+                    <span>{t('filters.includeVariants')}</span>
                   </label>
                 )}
+
+                <div className="inline-flex items-center gap-1.5">
+                  <label
+                    htmlFor="filter-variant-type"
+                    className="sr-only"
+                  >
+                    {t('filters.variantType')}
+                  </label>
+                  <select
+                    id="filter-variant-type"
+                    aria-label={t('filters.variantType')}
+                    value={filters.variantType ?? ''}
+                    onChange={(e) =>
+                      onFilterChange('variantType', e.target.value)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0B0F17] border border-[#233047] hover:border-[#00D1FF]/50 text-xs font-medium text-slate-200 focus:outline-none focus:border-[#00D1FF] transition-colors cursor-pointer"
+                  >
+                    <option value="">{t('filters.allVariants')}</option>
+                    {ALYSION_VARIANT_ORDER.map((category) => (
+                      <option key={category} value={category}>
+                        {getVariantDisplayLabel(
+                          { variantCode: category, isAltArt: category !== 'NORMAL' },
+                          { compact: false, t }
+                        )}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <button
                   type="button"

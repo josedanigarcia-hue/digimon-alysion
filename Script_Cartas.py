@@ -7,6 +7,7 @@ import time
 import requests
 
 from etl_images import (
+    DEFAULT_OVERRIDES_ROOT,
     DEFAULT_STORAGE_ROOT,
     format_bytes,
     normalize_variant_code,
@@ -16,6 +17,30 @@ from etl_images import (
 DEFAULT_SERIES = "Digimon Alysion"
 DEFAULT_OUTPUT_FILENAME = "alysion_catalog_listo_para_mysql.json"
 OVERRIDES_PATH = Path(__file__).resolve().parent / "data" / "card_variants_overrides.json"
+SUPPORTED_OVERRIDE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+
+# Categorías oficiales de variantes en Digimon Alysion (sin BOX_TOPPER)
+VALID_ALYSION_VARIANT_BASE_CODES = (
+    "NORMAL",
+    "SHINY",
+    "SHINY_PLUS",
+    "ALT_ART",
+    "DELUXE_ALT_ART",
+    "PREMIUM_ALT_ART",
+)
+
+DEFAULT_VARIANT_LABELS = {
+    "NORMAL": None,
+    "SHINY": "Shiny",
+    "SHINY_PLUS": "Shiny+",
+    "ALT_ART": "Alt-Art",
+    "DELUXE_ALT_ART": "Deluxe Alt-Art",
+    "PREMIUM_ALT_ART": "Premium Alt-Art",
+}
+
+VALID_VARIANT_CODE_RE = re.compile(
+    r"^(NORMAL|SHINY|SHINY_PLUS|ALT_ART|DELUXE_ALT_ART|PREMIUM_ALT_ART)(?:_([2-9]\d*))?$"
+)
 
 # Catálogo oficial de sets de lanzamiento de Digimon Alysion (13 sets -> 617 cartas base + 75 Alt Arts)
 ALYSION_SETS = [
@@ -323,11 +348,43 @@ def map_card_record(card, set_code):
     }
 
 
+def parse_alysion_variant_code(raw_code):
+    """
+    Valida y normaliza un variant_code oficial de Digimon Alysion.
+    Acepta NORMAL, SHINY, SHINY_PLUS, ALT_ART, DELUXE_ALT_ART, PREMIUM_ALT_ART
+    y sufijos numéricos opcionales (_2, _3...) para múltiples artes de una categoría.
+    Devuelve (normalized_code, base_category, suffix_num_or_none) o None si es inválido.
+    """
+    normalized = normalize_variant_code(raw_code)
+    if normalized == "BOX_TOPPER" or normalized.startswith("BOX_TOPPER_"):
+        return None
+    match = VALID_VARIANT_CODE_RE.match(normalized)
+    if not match:
+        return None
+    base_category = match.group(1)
+    suffix_num = int(match.group(2)) if match.group(2) else None
+    if base_category == "NORMAL" and suffix_num is not None:
+        return None
+    return normalized, base_category, suffix_num
+
+
+def default_label_for_variant_code(variant_code):
+    """Genera una etiqueta legible coherente con las 6 categorías oficiales de Alysion."""
+    parsed = parse_alysion_variant_code(variant_code)
+    if not parsed:
+        return "Alt-Art"
+    _, base_category, suffix_num = parsed
+    base_label = DEFAULT_VARIANT_LABELS.get(base_category)
+    if base_label is None:
+        return None
+    return f"{base_label} {suffix_num}" if suffix_num else base_label
+
+
 def allocate_unique_variant_code(base_code, used_codes, numbered_from_one=False):
     """
     Asigna un variant_code único para una carta evitando colisiones en (card_number, variant_code).
-    - Si numbered_from_one=True (ej. base_code='ALT'): prueba ALT_1, ALT_2, ALT_3...
-    - Si numbered_from_one=False (ej. base_code='BOX_TOPPER'): prueba BOX_TOPPER, BOX_TOPPER_2...
+    - Si numbered_from_one=False (ej. base_code='ALT_ART'): prueba ALT_ART, ALT_ART_2, ALT_ART_3...
+    - Si numbered_from_one=True: prueba <BASE>_1, <BASE>_2...
     """
     clean_base = re.sub(r"[^A-Z0-9_]+", "_", base_code.strip().upper()).strip("_") or "ALT"
 
@@ -393,15 +450,15 @@ def build_api_alt_variants(raw_card, base_record, target_set_name, used_codes):
             continue
         seen_image_urls.add(alt_image_url)
 
-        raw_variant_type = clean_str(alt.get("variant_type"), max_len=64) or "Alternate Art"
+        raw_variant_type = clean_str(alt.get("variant_type"), max_len=64) or "Alt-Art"
         variant_type_lower = raw_variant_type.lower()
 
-        if "box topper" in variant_type_lower:
-            variant_code = allocate_unique_variant_code("BOX_TOPPER", used_codes, numbered_from_one=False)
-            variant_label = "Box Topper"
-        else:
-            variant_code = allocate_unique_variant_code("ALT", used_codes, numbered_from_one=True)
-            variant_label = raw_variant_type
+        # En Digimon Alysion NO existe BOX_TOPPER: omitimos cualquier entrada de ese tipo
+        if "box topper" in variant_type_lower or "box_topper" in variant_type_lower:
+            continue
+
+        variant_code = allocate_unique_variant_code("ALT_ART", used_codes, numbered_from_one=False)
+        variant_label = default_label_for_variant_code(variant_code)
 
         variant_record = dict(base_record)
         variant_record["variant_code"] = variant_code
@@ -476,10 +533,17 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
 
         raw_variant_code = clean_str(override.get("variant_code"), max_len=32)
         if raw_variant_code:
-            variant_code = normalize_variant_code(raw_variant_code)
+            parsed_code = parse_alysion_variant_code(raw_variant_code)
+            if not parsed_code:
+                print(
+                    f"[AVISO] Se omite override con variant_code no válido en Alysion: "
+                    f"{card_num} -> '{raw_variant_code}'."
+                )
+                continue
+            variant_code = parsed_code[0]
         else:
             used_set = used_codes_by_card.setdefault(norm_num, {"NORMAL"})
-            variant_code = allocate_unique_variant_code("ALT", used_set, numbered_from_one=True)
+            variant_code = allocate_unique_variant_code("ALT_ART", used_set, numbered_from_one=False)
 
         existing = by_key.get((norm_num, variant_code))
         if existing is not None:
@@ -523,7 +587,7 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
         new_record["is_alt_art"] = is_alt
         new_record["variant_label"] = clean_str(
             override.get("variant_label"), max_len=64
-        ) or ("Alternate Art" if is_alt else None)
+        ) or (default_label_for_variant_code(variant_code) if is_alt else None)
 
         if clean_str(override.get("image_url")):
             new_record["image_url"] = clean_str(override.get("image_url"))
@@ -534,6 +598,93 @@ def apply_variant_overrides(records, set_code, overrides_path=OVERRIDES_PATH):
         applied_count += 1
 
     return records, applied_count
+
+
+def apply_storage_overrides(records, set_code, overrides_root=DEFAULT_OVERRIDES_ROOT):
+    """
+    Escanea `storage/overrides/<SET_CODE>/` buscando archivos .png/.jpg/.jpeg/.webp:
+    - `<CARD_NUMBER>.<ext>` (ej. BD1-06.png): sustituye con prioridad absoluta la imagen de la carta NORMAL.
+    - `<CARD_NUMBER>__<VARIANT_CODE>.<ext>` (ej. BT1-025__DELUXE_ALT_ART.png, BT1-025__SHINY_PLUS.png,
+      o BT1-025__ALT_ART_2.webp): crea o actualiza esa variante heredando los metadatos de NORMAL (is_alt_art=1).
+    """
+    set_dir = Path(overrides_root) / str(set_code).strip().upper()
+    if not set_dir.exists() or not set_dir.is_dir():
+        return records, {"replaced_normal": 0, "variants_upserted": 0, "ignored": 0}
+
+    by_key = {}
+    base_by_card_number = {}
+    for rec in records:
+        card_num = clean_str(rec.get("card_number"))
+        if not card_num:
+            continue
+        norm_num = card_num.upper()
+        norm_var = normalize_variant_code(rec.get("variant_code"))
+        by_key[(norm_num, norm_var)] = rec
+        if norm_var == "NORMAL" and norm_num not in base_by_card_number:
+            base_by_card_number[norm_num] = rec
+
+    stats = {"replaced_normal": 0, "variants_upserted": 0, "ignored": 0}
+
+    for file_path in sorted(set_dir.iterdir()):
+        if not file_path.is_file():
+            continue
+        if file_path.suffix.lower() not in SUPPORTED_OVERRIDE_EXTENSIONS:
+            continue
+
+        stem = file_path.stem.strip()
+        if not stem:
+            stats["ignored"] += 1
+            continue
+
+        if "__" in stem:
+            raw_card_num, raw_variant_code = stem.split("__", 1)
+            card_num = clean_str(raw_card_num, max_len=32)
+            parsed_variant = parse_alysion_variant_code(raw_variant_code)
+            if not card_num or not parsed_variant:
+                print(
+                    f"[AVISO] Override ignorado en '{file_path}': nombre o variante no válida "
+                    f"(usa <CARD_NUMBER>.<ext> o <CARD_NUMBER>__<VARIANT_CODE>.<ext> con variantes oficiales de Alysion)."
+                )
+                stats["ignored"] += 1
+                continue
+            variant_code = parsed_variant[0]
+        else:
+            card_num = clean_str(stem, max_len=32)
+            variant_code = "NORMAL"
+
+        norm_num = card_num.upper()
+        existing = by_key.get((norm_num, variant_code))
+
+        if existing is not None:
+            existing["_override_image_path"] = str(file_path)
+            if variant_code == "NORMAL":
+                stats["replaced_normal"] += 1
+            else:
+                existing["is_alt_art"] = 1
+                if not existing.get("variant_label"):
+                    existing["variant_label"] = default_label_for_variant_code(variant_code)
+                stats["variants_upserted"] += 1
+            continue
+
+        base = base_by_card_number.get(norm_num)
+        if base is None:
+            print(
+                f"[AVISO] Override '{file_path.name}' en {set_code}: no existe carta NORMAL "
+                f"'{norm_num}' en este set para heredar metadatos. Se omite."
+            )
+            stats["ignored"] += 1
+            continue
+
+        new_variant = dict(base)
+        new_variant["variant_code"] = variant_code
+        new_variant["variant_label"] = default_label_for_variant_code(variant_code)
+        new_variant["is_alt_art"] = 0 if variant_code == "NORMAL" else 1
+        new_variant["_override_image_path"] = str(file_path)
+        records.append(new_variant)
+        by_key[(norm_num, variant_code)] = new_variant
+        stats["variants_upserted"] += 1
+
+    return records, stats
 
 
 def fetch_raw_cards_from_api(series_name):
@@ -645,7 +796,12 @@ def parse_args():
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Re-descarga y regenera todos los archivos .webp aunque ya existan en disco.",
+        help="Re-descarga y regenera todos los archivos .webp (HD y thumbs) aunque ya existan en disco.",
+    )
+    parser.add_argument(
+        "--rebuild-images",
+        action="store_true",
+        help="Regenera todas las imágenes HD (800px) y miniaturas (360px) desde las fuentes originales y storage/overrides/.",
     )
     parser.add_argument(
         "--skip-images",
@@ -713,6 +869,8 @@ def main():
     exported_sets = []
     all_cards = []
     total_downloaded = 0
+    total_overrides = 0
+    total_thumbs_gen = 0
     total_skipped = 0
     total_fallback = 0
     total_disk_bytes = 0
@@ -723,7 +881,15 @@ def main():
 
         set_cards, overrides_applied = apply_variant_overrides(set_cards, set_code)
         if overrides_applied:
-            print(f"  [{set_code}] Aplicados {overrides_applied} overrides desde '{OVERRIDES_PATH}'.")
+            print(f"  [{set_code}] Aplicados {overrides_applied} overrides JSON desde '{OVERRIDES_PATH}'.")
+
+        set_cards, file_override_stats = apply_storage_overrides(set_cards, set_code)
+        if file_override_stats["replaced_normal"] or file_override_stats["variants_upserted"]:
+            print(
+                f"  [{set_code}] Overrides locales en storage/overrides/{set_code}/: "
+                f"base_reemplazadas={file_override_stats['replaced_normal']}, "
+                f"variantes={file_override_stats['variants_upserted']}"
+            )
 
         set_cards.sort(key=lambda c: (c["card_number"], c["is_alt_art"], c["variant_code"]))
 
@@ -740,23 +906,34 @@ def main():
         )
 
         if not args.skip_images:
-            img_stats = process_card_images(set_cards, set_code, force=args.force)
+            img_stats = process_card_images(
+                set_cards,
+                set_code,
+                force=args.force,
+                rebuild_images=args.rebuild_images,
+            )
             total_downloaded += img_stats["downloaded"]
+            total_overrides += img_stats["overrides_processed"]
+            total_thumbs_gen += img_stats["thumbs_generated"]
             total_skipped += img_stats["skipped_existing"]
             total_fallback += img_stats["fallback_remote"]
             total_disk_bytes += img_stats["total_bytes"]
             print(
                 f"  [{set_code:<5}] {len(set_cards):3d} cartas "
                 f"(base={sum(1 for c in set_cards if c['is_alt_art'] == 0)}, "
-                f"alt={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | "
-                f"img: nuevas={img_stats['downloaded']}, caché={img_stats['skipped_existing']}, "
+                f"var={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | "
+                f"img: dl={img_stats['downloaded']}, ovr={img_stats['overrides_processed']}, "
+                f"thumbs={img_stats['thumbs_generated']}, caché={img_stats['skipped_existing']}, "
                 f"fallback={img_stats['fallback_remote']}, peso={format_bytes(img_stats['total_bytes'])}"
             )
         else:
+            # Limpiar claves internas de override antes de serializar JSON
+            for card in set_cards:
+                card.pop("_override_image_path", None)
             print(
                 f"  [{set_code:<5}] {len(set_cards):3d} cartas "
                 f"(base={sum(1 for c in set_cards if c['is_alt_art'] == 0)}, "
-                f"alt={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | imágenes omitidas"
+                f"var={sum(1 for c in set_cards if c['is_alt_art'] == 1)}) | imágenes omitidas"
             )
 
         all_cards.extend(set_cards)
@@ -775,12 +952,13 @@ def main():
 
     print(
         f"\n¡Misión cumplida! Guardadas {len(all_cards)} entradas en '{args.output}' "
-        f"({len(exported_sets)} sets · {base_total} cartas base + {alt_total} Alternate Arts)."
+        f"({len(exported_sets)} sets · {base_total} cartas base + {alt_total} variantes)."
     )
     if not args.skip_images:
         print(
-            f"Imágenes WebP en '{DEFAULT_STORAGE_ROOT}': "
-            f"descargadas={total_downloaded}, reutilizadas={total_skipped}, "
+            f"Imágenes WebP (HD 800px + Thumbs 360px) en '{DEFAULT_STORAGE_ROOT}': "
+            f"descargadas={total_downloaded}, overrides={total_overrides}, "
+            f"thumbs_nuevos={total_thumbs_gen}, reutilizadas={total_skipped}, "
             f"respaldo_remoto={total_fallback}, peso_total={format_bytes(total_disk_bytes)}"
         )
 

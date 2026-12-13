@@ -15,6 +15,13 @@ import { useAuth } from './context/useAuth';
 import { useI18n } from './i18n/useI18n';
 import { apiUrl } from './config/api';
 import { compareSetCodes } from './utils/setOrder';
+import {
+  ALT_ART_VARIANT_CATEGORIES,
+  SHINY_VARIANT_CATEGORIES,
+  compareCardVariants,
+  getVariantCategory,
+  matchesCollectionScope,
+} from './utils/cardVariants';
 
 const INITIAL_FILTERS = {
   search: '',
@@ -23,6 +30,7 @@ const INITIAL_FILTERS = {
   level: '',
   rarity: '',
   setCode: '',
+  variantType: '',
   includeAltArts: true,
 };
 
@@ -55,8 +63,8 @@ function App() {
 
   const [cards, setCards] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  // Interruptor independiente de Mi Colección: arranca en Set Base (false) vs Master Set (true)
-  const [binderIncludeAltArts, setBinderIncludeAltArts] = useState(false);
+  // Selector de 3 niveles de Mi Colección: 'base' (NORMAL) | 'alt_arts' (+ Alt-Arts) | 'master' (Master Completo)
+  const [binderScope, setBinderScope] = useState('base');
   const [selectedShareCode, setSelectedShareCode] = useState(() =>
     getShareCodeFromUrl()
   );
@@ -291,30 +299,33 @@ function App() {
         return false;
       }
 
+      if (filters.variantType && getVariantCategory(card) !== filters.variantType) {
+        return false;
+      }
+
       return true;
     });
   }, [cards, filters]);
 
   const catalogFilteredCards = useMemo(
     () =>
-      filters.includeAltArts
+      filters.includeAltArts || (filters.variantType && filters.variantType !== 'NORMAL')
         ? baseFilteredCards
         : baseFilteredCards.filter((card) => !card.isAltArt),
-    [baseFilteredCards, filters.includeAltArts]
+    [baseFilteredCards, filters.includeAltArts, filters.variantType]
   );
 
   const binderScopeCards = useMemo(
-    () =>
-      binderIncludeAltArts ? cards : cards.filter((card) => !card.isAltArt),
-    [cards, binderIncludeAltArts]
+    () => cards.filter((card) => matchesCollectionScope(card, binderScope)),
+    [cards, binderScope]
   );
 
   const binderFilteredCards = useMemo(
     () =>
-      binderIncludeAltArts
-        ? baseFilteredCards
-        : baseFilteredCards.filter((card) => !card.isAltArt),
-    [baseFilteredCards, binderIncludeAltArts]
+      baseFilteredCards.filter((card) =>
+        matchesCollectionScope(card, binderScope)
+      ),
+    [baseFilteredCards, binderScope]
   );
 
   const binderHeaderStats = useMemo(
@@ -329,7 +340,8 @@ function App() {
     filters.cardType !== '' ||
     filters.level !== '' ||
     filters.rarity !== '' ||
-    filters.setCode !== '';
+    filters.setCode !== '' ||
+    filters.variantType !== '';
 
   const hasActiveCatalogFilters =
     viewMode === 'collection'
@@ -368,13 +380,7 @@ function App() {
           card.cardNumber &&
           card.cardNumber.trim().toUpperCase() === targetNumber
       )
-      .sort((a, b) => {
-        const altDiff = (a.isAltArt ? 1 : 0) - (b.isAltArt ? 1 : 0);
-        if (altDiff !== 0) return altDiff;
-        return (a.variantCode ?? 'NORMAL').localeCompare(
-          b.variantCode ?? 'NORMAL'
-        );
-      });
+      .sort(compareCardVariants);
   }, [cards, selectedCard]);
 
   const isSelectedInFiltered = selectedIndex >= 0;
@@ -383,7 +389,32 @@ function App() {
     isSelectedInFiltered && selectedIndex < modalNavigationCards.length - 1;
 
   const handleFilterChange = (field, value) => {
-    setFilters((prev) => ({ ...prev, [field]: value }));
+    setFilters((prev) => {
+      // Coherencia entre el desplegable de variante y el checkbox "Incluir variantes":
+      // elegir una variante específica activa automáticamente includeAltArts para no mostrar 0 cartas.
+      if (field === 'variantType') {
+        const nextInclude =
+          value && value !== 'NORMAL' ? true : prev.includeAltArts;
+        return { ...prev, variantType: value, includeAltArts: nextInclude };
+      }
+      if (field === 'includeAltArts' && !value) {
+        const nextVariant =
+          prev.variantType && prev.variantType !== 'NORMAL'
+            ? ''
+            : prev.variantType;
+        return { ...prev, includeAltArts: false, variantType: nextVariant };
+      }
+      return { ...prev, [field]: value };
+    });
+
+    // En Mi Colección, si se selecciona una variante concreta en FilterBar, amplía el ámbito para no contradecirse
+    if (field === 'variantType' && viewMode === 'collection') {
+      if (SHINY_VARIANT_CATEGORIES.has(value)) {
+        setBinderScope('master');
+      } else if (ALT_ART_VARIANT_CATEGORIES.has(value)) {
+        setBinderScope((prev) => (prev === 'base' ? 'alt_arts' : prev));
+      }
+    }
   };
 
   const handleClearFilters = () => {
@@ -625,8 +656,8 @@ function App() {
                     <CollectionView
                       allCards={cards}
                       filteredCards={baseFilteredCards}
-                      includeAltArts={binderIncludeAltArts}
-                      onToggleIncludeAltArts={setBinderIncludeAltArts}
+                      binderScope={binderScope}
+                      onChangeBinderScope={setBinderScope}
                       activeSetCode={filters.setCode}
                       onSelectSet={(setCode) => handleFilterChange('setCode', setCode)}
                       isAuthenticated={isAuthenticated}
